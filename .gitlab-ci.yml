@@ -1,0 +1,79 @@
+stages:
+  - test
+  - build
+
+# --- Serveur NestJS ---------------------------------------------------------
+
+backend:test:
+  stage: test
+  image: node:22
+  services:
+    - name: postgres:16-alpine
+      alias: db
+  variables:
+    POSTGRES_USER: corso
+    POSTGRES_PASSWORD: corso
+    POSTGRES_DB: corso
+    DATABASE_URL: postgres://corso:corso@db:5432/corso
+  cache:
+    key:
+      files: [backend/package-lock.json]
+    paths: [backend/.npm/]
+  before_script:
+    - cd backend
+    # npm 10 (fourni avec Node 22) plante sur l'arbre de dépendances : on utilise npm 11.
+    - npm install -g npm@11
+    - if [ -f package-lock.json ]; then npm ci --cache .npm --prefer-offline; else npm install --cache .npm; fi
+  script:
+    - npm run lint
+    - npx tsc --noEmit -p tsconfig.json
+    - npm test
+    - npm run db:migrate
+    - npm run test:e2e
+    - npm run build
+  rules:
+    - changes: [backend/**/*, .gitlab-ci.yml]
+
+backend:image:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA" backend
+    - docker push "$CI_REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [backend/**/*]
+
+# --- Applis Flutter ---------------------------------------------------------
+
+.flutter:
+  stage: test
+  image: ghcr.io/cirruslabs/flutter:stable
+  rules:
+    - changes: [mobile/**/*, .gitlab-ci.yml]
+
+mobile:core:
+  extends: .flutter
+  script:
+    - cd mobile/packages/corso_core
+    - flutter pub get
+    - flutter analyze
+    - flutter test
+
+mobile:client:
+  extends: .flutter
+  script:
+    - cd mobile/client_app
+    - flutter pub get
+    - flutter analyze
+    - flutter test
+
+mobile:driver:
+  extends: .flutter
+  script:
+    - cd mobile/driver_app
+    - flutter pub get
+    - flutter analyze
+    - flutter test
