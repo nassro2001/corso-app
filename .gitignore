@@ -1,0 +1,17 @@
+# Node
+node_modules/
+dist/
+coverage/
+.env
+*.tsbuildinfo
+
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+
+# OS
+.DS_Store
