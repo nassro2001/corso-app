@@ -1,0 +1,54 @@
+{
+  // Ouvrir avec : Fichier > Ouvrir l'espace de travail à partir d'un fichier… > corso.code-workspace
+  "folders": [
+    { "name": "🖥️ backend (NestJS)", "path": "backend" },
+    { "name": "📱 client_app (Flutter)", "path": "mobile/client_app" },
+    { "name": "🚚 driver_app (Flutter)", "path": "mobile/driver_app" },
+    { "name": "📦 corso_core (Dart)", "path": "mobile/packages/corso_core" },
+    { "name": "🗂️ racine du dépôt", "path": "." }
+  ],
+  "settings": {
+    "editor.formatOnSave": true,
+    "files.eol": "\n",
+    "files.insertFinalNewline": true,
+    "files.trimTrailingWhitespace": true,
+
+    // Le dossier racine n'affiche pas les sous-projets déjà ouverts comme racines séparées.
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/.dart_tool": true
+    },
+    "search.exclude": {
+      "**/dist": true,
+      "**/build": true,
+      "**/coverage": true
+    },
+
+    "[typescript]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" }
+    },
+    "[json][jsonc]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+
+    "[dart]": {
+      "editor.defaultFormatter": "Dart-Code.dart-code",
+      "editor.rulers": [80],
+      "editor.codeActionsOnSave": { "source.fixAll": "explicit" }
+    },
+    "dart.lineLength": 80
+  },
+  "extensions": {
+    "recommendations": [
+      "Dart-Code.dart-code",
+      "Dart-Code.flutter",
+      "oxc.oxc-vscode",
+      "esbenp.prettier-vscode",
+      "vitest.explorer",
+      "ms-azuretools.vscode-docker",
+      "gitlab.gitlab-workflow",
+      "editorconfig.editorconfig"
+    ]
+  }
+}

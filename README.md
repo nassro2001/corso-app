@@ -14,6 +14,13 @@ Le périmètre du MVP est celui du document de cadrage v2 signé par le client.
 | `mobile/packages/corso_core/` | Code Dart partagé : modèles, client API, thème |
 | `docker-compose.yml` | PostgreSQL + API pour le développement local |
 | `.gitlab-ci.yml` | Lint, tests et build à chaque push |
+| `corso.code-workspace` | Espace de travail VS Code : une racine par projet |
+
+## Ouvrir dans VS Code
+
+Ouvrir `corso.code-workspace` (Fichier › Ouvrir l'espace de travail à partir d'un fichier…). Chaque projet apparaît comme une racine séparée (backend, client_app, driver_app, corso_core, racine du dépôt) avec ses propres réglages et outils : Prettier + oxlint pour le backend, Dart/Flutter pour les applis. VS Code propose d'installer les extensions recommandées à la première ouverture.
+
+On peut aussi ouvrir un seul dossier (par exemple `backend/` ou `mobile/client_app/`) : ses réglages sont dans son propre `.vscode/`.
 
 ## Architecture du serveur
 
@@ -46,8 +53,8 @@ docker compose up -d db
 cd backend
 cp .env.example .env
 npm ci
-DATABASE_URL=postgres://corso:corso@localhost:5432/corso npm run db:migrate
-npm run start:dev          # http://localhost:3000/api/health
+npm run db:migrate         # lit backend/.env
+npm run start:dev          # http://localhost:3000/api/health (lit aussi backend/.env)
 npm test                   # tests unitaires + règle d'architecture
 npm run test:e2e           # nécessite la base
 ```

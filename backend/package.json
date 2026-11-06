@@ -19,7 +19,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "db:migrate": "node --experimental-strip-types scripts/migrate.ts"
+    "db:migrate": "node --env-file-if-exists=.env --experimental-strip-types scripts/migrate.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
