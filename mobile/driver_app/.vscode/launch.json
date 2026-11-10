@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Émulateur Android (API locale)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=API_BASE_URL=http://10.0.2.2:3000/api"]
+    },
+    {
+      // Plan B : lancer d'abord `flutter run` dans le terminal, puis cette config.
+      "name": "Attacher à l'appli lancée",
+      "type": "dart",
+      "request": "attach",
+      "program": "lib/main.dart"
+    }
+  ]
+}
