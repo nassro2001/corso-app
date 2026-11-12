@@ -17,13 +17,10 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   static const _items = [
-    PillNavItem(icon: Icons.home_rounded, label: 'Accueil'),
-    PillNavItem(icon: Icons.local_shipping_outlined, label: 'Courses'),
-    PillNavItem(
-      icon: Icons.account_balance_wallet_outlined,
-      label: 'Paiements',
-    ),
-    PillNavItem(icon: Icons.person_outline_rounded, label: 'Compte'),
+    NavItem(icon: Icons.home_rounded, label: 'Accueil'),
+    NavItem(icon: Icons.local_shipping_outlined, label: 'Courses'),
+    NavItem(icon: Icons.account_balance_wallet_outlined, label: 'Paiements'),
+    NavItem(icon: Icons.person_outline_rounded, label: 'Compte'),
   ];
 
   int _tab = 0;
@@ -44,7 +41,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final navSpace = 68 + 12 + bottom + 12;
+    final navSpace = 72 + 30 + bottom + 12;
     return Scaffold(
       backgroundColor: CorsoColors.background,
       body: Stack(
@@ -86,10 +83,11 @@ class _HomeShellState extends State<HomeShell> {
             child: FadeSlideIn(
               delay: const Duration(milliseconds: 250),
               offset: 40,
-              child: PillNavBar(
+              child: CommandNavBar(
                 items: _items,
                 currentIndex: _tab,
                 onTap: (i) => setState(() => _tab = i),
+                onOrder: () => _notYet("La commande d'un camion"),
               ),
             ),
           ),
