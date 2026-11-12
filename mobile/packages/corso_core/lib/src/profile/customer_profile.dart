@@ -23,6 +23,11 @@ class CustomerProfile {
   final CustomerType type;
   final String? companyName;
 
+  /// « AK » pour Awa Koné.
+  String get initials =>
+      '${firstName.isEmpty ? "" : firstName[0]}${lastName.isEmpty ? "" : lastName[0]}'
+          .toUpperCase();
+
   Map<String, Object?> toJson() => {
     'firstName': firstName,
     'lastName': lastName,
@@ -32,6 +37,9 @@ class CustomerProfile {
 }
 
 abstract interface class ProfileService {
+  /// Profil du client connecté, s'il en a créé un.
+  CustomerProfile? get current;
+
   Future<void> save(CustomerProfile profile);
 }
 
@@ -41,6 +49,9 @@ class FakeProfileService implements ProfileService {
 
   final Duration latency;
   CustomerProfile? saved;
+
+  @override
+  CustomerProfile? get current => saved;
 
   @override
   Future<void> save(CustomerProfile profile) async {

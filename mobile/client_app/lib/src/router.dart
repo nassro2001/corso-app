@@ -5,7 +5,7 @@ import 'auth/code_screen.dart';
 import 'auth/login_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
-import 'home/home_pending_screen.dart';
+import 'home/home_shell.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
@@ -42,7 +42,7 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: '/accueil',
-        builder: (context, state) => const HomePendingScreen(),
+        builder: (context, state) => HomeShell(profiles: profiles),
       ),
     ],
   );

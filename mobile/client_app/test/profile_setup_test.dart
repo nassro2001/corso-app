@@ -71,8 +71,16 @@ void main() {
     expect(profiles.saved?.type, CustomerType.individual);
     expect(profiles.saved?.companyName, isNull);
 
-    await tapOn(tester, find.text('Commander un camion'));
-    expect(find.text('Accueil'), findsOneWidget);
+    // L'Accueil anime la carte en boucle : pas de pumpAndSettle ici.
+    await tester.ensureVisible(find.text('Commander un camion'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Commander un camion'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      find.text("Qu'est-ce qu'on transporte aujourd'hui ?"),
+      findsOneWidget,
+    );
+    expect(find.text('Awa'), findsOneWidget, reason: 'salutation');
   });
 
   testWidgets('business adds a company step', (tester) async {

@@ -1,0 +1,145 @@
+import 'package:corso_core/corso_core.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/fade_slide_in.dart';
+import 'home_tab.dart';
+import 'pill_nav_bar.dart';
+
+/// Écran 5 : Accueil, avec la barre de navigation flottante (pilule sombre).
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key, required this.profiles});
+
+  final ProfileService profiles;
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  static const _items = [
+    PillNavItem(icon: Icons.home_rounded, label: 'Accueil'),
+    PillNavItem(icon: Icons.local_shipping_outlined, label: 'Courses'),
+    PillNavItem(
+      icon: Icons.account_balance_wallet_outlined,
+      label: 'Paiements',
+    ),
+    PillNavItem(icon: Icons.person_outline_rounded, label: 'Compte'),
+  ];
+
+  int _tab = 0;
+
+  void _notYet(String what) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$what arrive à la prochaine étape.'),
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          backgroundColor: CorsoColors.navy,
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final navSpace = 68 + 12 + bottom + 12;
+    return Scaffold(
+      backgroundColor: CorsoColors.background,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                HomeTab(
+                  profile: widget.profiles.current,
+                  bottomInset: navSpace,
+                  onNotYetAvailable: _notYet,
+                ),
+                const _ComingSoon(
+                  icon: Icons.local_shipping_outlined,
+                  title: 'Vos courses',
+                  text:
+                      'Vos commandes en cours et passées apparaîtront ici, '
+                      'avec le suivi en direct.',
+                ),
+                const _ComingSoon(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: 'Paiements',
+                  text:
+                      'Vos paiements Mobile Money et vos reçus apparaîtront ici.',
+                ),
+                const _ComingSoon(
+                  icon: Icons.person_outline_rounded,
+                  title: 'Votre compte',
+                  text: 'Profil, adresses enregistrées et réglages.',
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: bottom + 12,
+            child: FadeSlideIn(
+              delay: const Duration(milliseconds: 250),
+              offset: 40,
+              child: PillNavBar(
+                items: _items,
+                currentIndex: _tab,
+                onTap: (i) => setState(() => _tab = i),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Onglets pas encore conçus : état vide qui explique ce qui viendra.
+class _ComingSoon extends StatelessWidget {
+  const _ComingSoon({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: CorsoColors.orangeSoft,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: Icon(icon, size: 34, color: CorsoColors.orangeDark),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              style: theme.headlineMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(text, style: theme.bodyLarge, textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    );
+  }
+}
