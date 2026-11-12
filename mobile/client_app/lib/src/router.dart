@@ -5,10 +5,16 @@ import 'auth/code_screen.dart';
 import 'auth/login_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
-import 'profile/profile_pending_screen.dart';
+import 'home/home_pending_screen.dart';
+import 'profile/profile_setup_screen.dart';
 
-GoRouter buildRouter({required AuthService auth}) {
+GoRouter buildRouter({
+  required AuthService auth,
+  required ProfileService profiles,
+  String initialLocation = '/',
+}) {
   return GoRouter(
+    initialLocation: initialLocation,
     routes: [
       GoRoute(path: '/', builder: (context, state) => const LaunchScreen()),
       GoRoute(
@@ -29,7 +35,11 @@ GoRouter buildRouter({required AuthService auth}) {
       ),
       GoRoute(
         path: '/profil',
-        builder: (context, state) => const ProfilePendingScreen(),
+        builder: (context, state) => ProfileSetupScreen(profiles: profiles),
+      ),
+      GoRoute(
+        path: '/accueil',
+        builder: (context, state) => const HomePendingScreen(),
       ),
     ],
   );

@@ -9,7 +9,10 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      CorsoClientApp(auth: FakeAuthService(latency: Duration.zero)),
+      CorsoClientApp(
+        auth: FakeAuthService(latency: Duration.zero),
+        profiles: FakeProfileService(latency: Duration.zero),
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -29,7 +32,10 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      CorsoClientApp(auth: FakeAuthService(latency: Duration.zero)),
+      CorsoClientApp(
+        auth: FakeAuthService(latency: Duration.zero),
+        profiles: FakeProfileService(latency: Duration.zero),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 900));
     expect(find.text("L'APPLI QUI TRANSPORTE VOS AMBITIONS"), findsOneWidget);
@@ -105,7 +111,7 @@ void main() {
 
     await tapOn(tester, find.text('Continuer'));
     await tester.pumpAndSettle();
-    expect(find.text('Vous êtes connecté'), findsOneWidget);
+    expect(find.text('Comment vous appelez-vous ?'), findsOneWidget);
   });
 
   testWidgets('resend becomes available after the countdown', (tester) async {

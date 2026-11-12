@@ -5,22 +5,28 @@ import 'package:go_router/go_router.dart';
 import 'src/router.dart';
 
 void main() {
-  // Le module Identity du serveur n'existe pas encore : faux service,
-  // code de test 123456.
-  runApp(CorsoClientApp(auth: FakeAuthService()));
+  // Les modules Identity et Profil du serveur n'existent pas encore :
+  // faux services (code de test 123456).
+  runApp(
+    CorsoClientApp(auth: FakeAuthService(), profiles: FakeProfileService()),
+  );
 }
 
 class CorsoClientApp extends StatefulWidget {
-  const CorsoClientApp({super.key, required this.auth});
+  const CorsoClientApp({super.key, required this.auth, required this.profiles});
 
   final AuthService auth;
+  final ProfileService profiles;
 
   @override
   State<CorsoClientApp> createState() => _CorsoClientAppState();
 }
 
 class _CorsoClientAppState extends State<CorsoClientApp> {
-  late final GoRouter _router = buildRouter(auth: widget.auth);
+  late final GoRouter _router = buildRouter(
+    auth: widget.auth,
+    profiles: widget.profiles,
+  );
 
   @override
   void dispose() {
