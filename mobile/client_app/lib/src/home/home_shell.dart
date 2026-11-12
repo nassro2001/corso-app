@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../order/order_draft.dart';
 import 'home_tab.dart';
 import 'pill_nav_bar.dart';
 
 /// Écran 5 : Accueil, avec la barre de navigation flottante (pilule sombre).
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.profiles});
+  const HomeShell({super.key, required this.profiles, required this.draft});
 
   final ProfileService profiles;
+  final OrderDraft draft;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -53,6 +55,7 @@ class _HomeShellState extends State<HomeShell> {
               children: [
                 HomeTab(
                   profile: widget.profiles.current,
+                  draft: widget.draft,
                   bottomInset: navSpace,
                   onNotYetAvailable: _notYet,
                 ),

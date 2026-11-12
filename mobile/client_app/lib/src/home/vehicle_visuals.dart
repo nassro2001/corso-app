@@ -21,6 +21,17 @@ extension VehicleVisuals on VehicleCategory {
     VehicleCategory.truck10t => '10 t',
   };
 
+  /// Nom complet sur l'écran du prix fixe.
+  String get quoteName => switch (this) {
+    //   : espace insécable, « 1,5 t » ne se coupe pas en fin de ligne.
+    VehicleCategory.tricycle => 'Tricycle · 500 kg',
+    VehicleCategory.pickup => 'Pick-up · 1 t',
+    VehicleCategory.van => 'Fourgonnette · 1,5 t',
+    VehicleCategory.truck3_5t => 'Camion 3,5 t · bâché',
+    VehicleCategory.truck5t => 'Camion 5 t',
+    VehicleCategory.truck10t => 'Camion 10 t',
+  };
+
   /// Pour quoi on le choisit, affiché quand il est sélectionné.
   String get useCase => switch (this) {
     VehicleCategory.tricycle => 'Petits colis, marché',

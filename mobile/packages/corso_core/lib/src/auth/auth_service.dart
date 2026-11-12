@@ -6,6 +6,9 @@ enum LoginChannel { sms, email }
 /// Le module Identity du serveur n'existe pas encore : les écrans utilisent
 /// [FakeAuthService] en attendant, et passeront à l'API sans changer.
 abstract interface class AuthService {
+  /// Numéro (10 chiffres) ou e-mail vérifié lors de la dernière connexion.
+  String? get verifiedContact;
+
   /// Envoie un code à [destination] (numéro à 10 chiffres ou e-mail).
   Future<void> requestCode({
     required LoginChannel channel,
@@ -31,6 +34,9 @@ class FakeAuthService implements AuthService {
   final Duration latency;
 
   @override
+  String? verifiedContact;
+
+  @override
   Future<void> requestCode({
     required LoginChannel channel,
     required String destination,
@@ -43,6 +49,8 @@ class FakeAuthService implements AuthService {
     required String code,
   }) async {
     await Future<void>.delayed(latency);
-    return code == validCode;
+    final ok = code == validCode;
+    if (ok) verifiedContact = destination;
+    return ok;
   }
 }

@@ -4,6 +4,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:corso_client/src/order/order_draft.dart';
 import 'package:corso_client/src/router.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ void main() {
     ('accueil-petit', null, 740.0, null),
     ('adresse', '/adresse', 844.0, null),
     ('adresse-choisie', '/adresse', 844.0, 'port'),
+    ('devis', '/devis', 844.0, null),
   ]) {
     testWidgets('screenshot $name', (tester) async {
       await tester.runAsync(_loadFonts);
@@ -51,7 +53,9 @@ void main() {
           type: CustomerType.individual,
         );
       final router = buildRouter(
-        auth: FakeAuthService(latency: Duration.zero),
+        auth: FakeAuthService(latency: Duration.zero)
+          ..verifiedContact = '0708123456',
+        draft: OrderDraft()..setDestination(FakePlaceSearch().byId('port')!),
         profiles: profiles,
         initialLocation: '/accueil',
       );

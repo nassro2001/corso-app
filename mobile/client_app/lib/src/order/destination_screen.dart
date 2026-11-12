@@ -6,16 +6,19 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import 'order_draft.dart';
 
 /// Écran 6 : saisie de l'adresse de livraison.
 class DestinationScreen extends StatefulWidget {
   const DestinationScreen({
     super.key,
     required this.places,
+    required this.draft,
     this.initialPlaceId,
   });
 
   final PlaceSearch places;
+  final OrderDraft draft;
 
   /// Adresse déjà choisie (raccourci de l'Accueil).
   final String? initialPlaceId;
@@ -170,7 +173,13 @@ class _DestinationScreenState extends State<DestinationScreen> {
                       : _PickPanel(
                           place: _pick!,
                           landmark: _landmark,
-                          onConfirm: () => _notYet('Le devis à prix fixe'),
+                          onConfirm: () {
+                            widget.draft.setDestination(
+                              _pick!,
+                              landmark: _landmark.text,
+                            );
+                            context.push('/devis');
+                          },
                         ),
                 ),
               ),

@@ -7,15 +7,21 @@ import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
+import 'order/order_draft.dart';
+import 'order/quote_screen.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
   required AuthService auth,
   required ProfileService profiles,
   PlaceSearch? places,
+  QuoteService? quotes,
+  OrderDraft? draft,
   String initialLocation = '/',
 }) {
   final placeSearch = places ?? FakePlaceSearch();
+  final quoteService = quotes ?? FakeQuoteService();
+  final order = draft ?? OrderDraft();
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
@@ -45,15 +51,25 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: '/accueil',
-        builder: (context, state) => HomeShell(profiles: profiles),
+        builder: (context, state) =>
+            HomeShell(profiles: profiles, draft: order),
       ),
       GoRoute(
         path: '/adresse',
         // `extra` : identifiant d'une adresse déjà choisie (raccourci).
         builder: (context, state) => DestinationScreen(
           places: placeSearch,
+          draft: order,
           initialPlaceId: state.extra is String ? state.extra! as String : null,
         ),
+      ),
+      GoRoute(
+        path: '/devis',
+        // Sans adresse choisie (redémarrage), on revient à la saisie.
+        redirect: (context, state) =>
+            order.destination == null ? '/adresse' : null,
+        builder: (context, state) =>
+            QuoteScreen(draft: order, quotes: quoteService, auth: auth),
       ),
     ],
   );

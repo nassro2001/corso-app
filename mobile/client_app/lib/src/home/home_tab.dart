@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../order/order_draft.dart';
 import 'city_map.dart';
 import 'vehicle_visuals.dart';
 
@@ -14,11 +15,13 @@ class HomeTab extends StatefulWidget {
   const HomeTab({
     super.key,
     required this.profile,
+    required this.draft,
     required this.bottomInset,
     required this.onNotYetAvailable,
   });
 
   final CustomerProfile? profile;
+  final OrderDraft draft;
 
   /// Place laissée en bas pour la barre de navigation flottante.
   final double bottomInset;
@@ -31,7 +34,7 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  VehicleCategory _vehicle = VehicleCategory.truck3_5t;
+  VehicleCategory get _vehicle => widget.draft.vehicle;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +203,7 @@ class _HomeTabState extends State<HomeTab> {
                       selected: v == _vehicle,
                       onTap: () {
                         HapticFeedback.selectionClick();
-                        setState(() => _vehicle = v);
+                        setState(() => widget.draft.vehicle = v);
                       },
                     );
                   },
