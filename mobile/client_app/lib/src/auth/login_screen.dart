@@ -9,9 +9,12 @@ import 'code_screen.dart';
 
 /// Écran 2 : Connexion par numéro (par défaut) ou par e-mail.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.auth});
+  const LoginScreen({super.key, required this.auth, this.returning = false});
 
   final AuthService auth;
+
+  /// Arrivé par « J'ai déjà un compte ».
+  final bool returning;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -96,20 +99,46 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Scaffold(
         body: SafeArea(
           child: FillScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
             children: [
-              const Align(alignment: Alignment.centerLeft, child: CorsoLogo()),
+              Row(
+                children: [
+                  // Retour à Bienvenue, pour changer d'avis
+                  // (« Commencer » ou « J'ai déjà un compte »).
+                  if (context.canPop()) ...[
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      tooltip: 'Retour',
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(48),
+                        foregroundColor: CorsoColors.navy,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  const CorsoLogo(),
+                ],
+              ),
               const SizedBox(height: 24),
               const _RoadIllustration(),
               const SizedBox(height: 28),
               Text(
-                'Commandez un camion en quelques minutes',
+                widget.returning
+                    ? 'Content de vous revoir'
+                    : 'Commandez un camion en quelques minutes',
                 style: text.headlineMedium,
               ),
               const SizedBox(height: 8),
               Text(
-                'Connectez-vous pour envoyer vos marchandises partout '
-                'en Côte d\'Ivoire.',
+                widget.returning
+                    ? 'Connectez-vous avec le numéro ou l\'e-mail '
+                          'de votre compte CORSO.'
+                    : 'Connectez-vous pour envoyer vos marchandises partout '
+                          'en Côte d\'Ivoire.',
                 style: text.bodyLarge,
               ),
               const SizedBox(height: 24),

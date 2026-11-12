@@ -81,7 +81,8 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       TextButton(
-                        onPressed: () => context.push('/connexion'),
+                        onPressed: () =>
+                            context.push('/connexion?compte=existant'),
                         child: const Text('J\'ai déjà un compte'),
                       ),
                     ],

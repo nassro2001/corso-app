@@ -55,6 +55,24 @@ void main() {
     expect(find.text('Votre numéro de téléphone'), findsOneWidget);
   });
 
+  testWidgets('existing account: can go back and choose Commencer', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tapOn(tester, find.text("J'ai déjà un compte"));
+    await tester.pumpAndSettle();
+    expect(find.text('Content de vous revoir'), findsOneWidget);
+
+    await tapOn(tester, find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('Commencer'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Commandez un camion en quelques minutes'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('phone number is formatted and checked', (tester) async {
     await openApp(tester);
     await tapOn(tester, find.text('Commencer'));

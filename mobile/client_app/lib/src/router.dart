@@ -23,7 +23,10 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: '/connexion',
-        builder: (context, state) => LoginScreen(auth: auth),
+        builder: (context, state) => LoginScreen(
+          auth: auth,
+          returning: state.uri.queryParameters['compte'] == 'existant',
+        ),
       ),
       GoRoute(
         path: '/code',
