@@ -1,5 +1,6 @@
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
 import 'home_tab.dart';
@@ -87,7 +88,7 @@ class _HomeShellState extends State<HomeShell> {
                 items: _items,
                 currentIndex: _tab,
                 onTap: (i) => setState(() => _tab = i),
-                onOrder: () => _notYet("La commande d'un camion"),
+                onOrder: () => context.push('/adresse'),
               ),
             ),
           ),

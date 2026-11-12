@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
 import 'city_map.dart';
@@ -138,8 +139,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: _Shortcut(
                       icon: Icons.warehouse_outlined,
                       label: 'Entrepôt Yopougon',
-                      onTap: () =>
-                          widget.onNotYetAvailable('Les adresses enregistrées'),
+                      onTap: () => context.push('/adresse', extra: 'ziyop'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -147,8 +147,7 @@ class _HomeTabState extends State<HomeTab> {
                     child: _Shortcut(
                       icon: Icons.history_rounded,
                       label: 'Port, Vridi',
-                      onTap: () =>
-                          widget.onNotYetAvailable('Les adresses récentes'),
+                      onTap: () => context.push('/adresse', extra: 'port'),
                     ),
                   ),
                 ],
@@ -425,7 +424,7 @@ class _RouteBox extends StatelessWidget {
             color: CorsoColors.orangeSoft,
             child: InkWell(
               key: const Key('destination'),
-              onTap: () => onTap('La saisie de l\'adresse de livraison'),
+              onTap: () => context.push('/adresse'),
               child: SizedBox(
                 height: 60,
                 child: Padding(

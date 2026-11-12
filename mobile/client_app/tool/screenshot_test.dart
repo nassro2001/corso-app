@@ -31,9 +31,12 @@ Future<void> _loadFonts() async {
 }
 
 void main() {
-  for (final (name, location, height) in const [
-    ('accueil', '/accueil', 844.0),
-    ('accueil-petit', '/accueil', 740.0),
+  // (nom, écran ouvert par-dessus l'Accueil, hauteur, `extra`)
+  for (final (name, location, height, extra) in const [
+    ('accueil', null, 844.0, null),
+    ('accueil-petit', null, 740.0, null),
+    ('adresse', '/adresse', 844.0, null),
+    ('adresse-choisie', '/adresse', 844.0, 'port'),
   ]) {
     testWidgets('screenshot $name', (tester) async {
       await tester.runAsync(_loadFonts);
@@ -50,7 +53,7 @@ void main() {
       final router = buildRouter(
         auth: FakeAuthService(latency: Duration.zero),
         profiles: profiles,
-        initialLocation: location,
+        initialLocation: '/accueil',
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -63,6 +66,8 @@ void main() {
           ),
         ),
       );
+      await tester.pump(const Duration(milliseconds: 100));
+      if (location != null) router.push(location, extra: extra);
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

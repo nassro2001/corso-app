@@ -6,13 +6,16 @@ import 'auth/login_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
 import 'home/home_shell.dart';
+import 'order/destination_screen.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
   required AuthService auth,
   required ProfileService profiles,
+  PlaceSearch? places,
   String initialLocation = '/',
 }) {
+  final placeSearch = places ?? FakePlaceSearch();
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
@@ -43,6 +46,14 @@ GoRouter buildRouter({
       GoRoute(
         path: '/accueil',
         builder: (context, state) => HomeShell(profiles: profiles),
+      ),
+      GoRoute(
+        path: '/adresse',
+        // `extra` : identifiant d'une adresse déjà choisie (raccourci).
+        builder: (context, state) => DestinationScreen(
+          places: placeSearch,
+          initialPlaceId: state.extra is String ? state.extra! as String : null,
+        ),
       ),
     ],
   );
