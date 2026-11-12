@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../home/vehicle_visuals.dart';
 import '../widgets/fade_slide_in.dart';
 import 'order_draft.dart';
+import 'trip.dart';
 
 /// Écran 7 : prix fixe. Choix du véhicule (prix de chacun), du moment, des
 /// manutentionnaires, puis « Commander ».
@@ -15,11 +16,13 @@ class QuoteScreen extends StatelessWidget {
     required this.draft,
     required this.quotes,
     required this.auth,
+    required this.trip,
   });
 
   final OrderDraft draft;
   final QuoteService quotes;
   final AuthService auth;
+  final TripController trip;
 
   void _notYet(BuildContext context, String what) {
     ScaffoldMessenger.of(context)
@@ -150,7 +153,11 @@ class QuoteScreen extends StatelessWidget {
                   payer: auth.verifiedContact,
                   onChangePayment: () =>
                       _notYet(context, 'Le choix du moyen de paiement'),
-                  onOrder: () => _notYet(context, 'La recherche d\'un camion'),
+                  onOrder: () {
+                    // Aucun paiement ici : on lance la recherche.
+                    trip.start(draft, total);
+                    context.push('/recherche');
+                  },
                 ),
               ],
             );

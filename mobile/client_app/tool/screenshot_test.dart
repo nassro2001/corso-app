@@ -2,9 +2,11 @@
 //   flutter test tool/screenshot_test.dart
 // Les images sont écrites dans build/screenshots/.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:corso_client/src/order/order_draft.dart';
+import 'package:corso_client/src/order/trip.dart';
 import 'package:corso_client/src/router.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
@@ -75,16 +77,82 @@ void main() {
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(const Key('shot')),
-      );
-      await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: 2);
-        final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('build/screenshots/$name.png')
-          ..parent.createSync(recursive: true)
-          ..writeAsBytesSync(png!.buffer.asUint8List());
-      });
+      await _capture(tester, name);
     });
   }
+
+  // Course : recherche, transporteur trouvé, puis chaque étape du suivi.
+  testWidgets('screenshot course', (tester) async {
+    await tester.runAsync(_loadFonts);
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 48, bottom: 32);
+    addTearDown(tester.view.reset);
+    final draft = OrderDraft()..setDestination(FakePlaceSearch().byId('port')!);
+    final trip = TripController(
+      searchDuration: const Duration(minutes: 5),
+      legDuration: const Duration(minutes: 5),
+      paymentDuration: const Duration(minutes: 5),
+      random: math.Random(4729),
+    );
+    addTearDown(trip.dispose);
+    final router = buildRouter(
+      auth: FakeAuthService(latency: Duration.zero),
+      profiles: FakeProfileService(latency: Duration.zero),
+      draft: draft,
+      trip: trip,
+      initialLocation: '/accueil',
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('shot'),
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: corsoTheme(),
+          routerConfig: router,
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    trip.start(draft, 38500);
+    router.push('/recherche');
+    await settle();
+    await _capture(tester, 'recherche');
+    trip.skip();
+    await settle();
+    await _capture(tester, 'recherche-trouve');
+    router.push('/suivi');
+    await settle();
+    await _capture(tester, 'suivi');
+    for (final name in ['suivi-paiement', 'suivi-confirmation']) {
+      trip.skip();
+      await settle();
+      await _capture(tester, name);
+    }
+    trip.skip();
+    await settle();
+    await _capture(tester, 'suivi-livraison');
+    trip.skip();
+    await settle();
+    await _capture(tester, 'suivi-livre');
+  });
+}
+
+Future<void> _capture(WidgetTester tester, String name) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(const Key('shot')),
+  );
+  await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('build/screenshots/$name.png')
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync(png!.buffer.asUint8List());
+  });
 }

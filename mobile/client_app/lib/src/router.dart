@@ -9,6 +9,9 @@ import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
 import 'order/order_draft.dart';
 import 'order/quote_screen.dart';
+import 'order/search_screen.dart';
+import 'order/tracking_screen.dart';
+import 'order/trip.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
@@ -17,11 +20,13 @@ GoRouter buildRouter({
   PlaceSearch? places,
   QuoteService? quotes,
   OrderDraft? draft,
+  TripController? trip,
   String initialLocation = '/',
 }) {
   final placeSearch = places ?? FakePlaceSearch();
   final quoteService = quotes ?? FakeQuoteService();
   final order = draft ?? OrderDraft();
+  final course = trip ?? TripController();
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
@@ -68,8 +73,25 @@ GoRouter buildRouter({
         // Sans adresse choisie (redémarrage), on revient à la saisie.
         redirect: (context, state) =>
             order.destination == null ? '/adresse' : null,
-        builder: (context, state) =>
-            QuoteScreen(draft: order, quotes: quoteService, auth: auth),
+        builder: (context, state) => QuoteScreen(
+          draft: order,
+          quotes: quoteService,
+          auth: auth,
+          trip: course,
+        ),
+      ),
+      GoRoute(
+        path: '/recherche',
+        redirect: (context, state) =>
+            order.destination == null ? '/adresse' : null,
+        builder: (context, state) => SearchScreen(trip: course),
+      ),
+      GoRoute(
+        path: '/suivi',
+        // Pas de course en cours (redémarrage) : retour à l'accueil.
+        redirect: (context, state) =>
+            course.carrier == null ? '/accueil' : null,
+        builder: (context, state) => TrackingScreen(trip: course),
       ),
     ],
   );
