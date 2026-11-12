@@ -7,7 +7,7 @@ Deux fichiers, à importer dans Postman (ou Insomnia, Bruno, Hoppscotch…) :
 | `CORSO.postman_collection.json` | Collection prête à l'emploi : requêtes dans l'ordre, exemples de réponses (succès et erreurs), jetons enregistrés automatiquement après la connexion. |
 | `openapi.json` | Description complète au format OpenAPI 3 (standard) : chaque URL, chaque champ, chaque réponse. Générée depuis le code du serveur, donc toujours à jour. |
 
-Avec le serveur lancé en développement, la même documentation est consultable et testable dans le navigateur : <http://localhost:3000/api/docs>.
+Avec le serveur lancé en développement, la même documentation est consultable et testable dans le navigateur : <http://localhost:3001/api/docs>.
 
 ## Tester la connexion dans Postman
 
@@ -18,7 +18,7 @@ Avec le serveur lancé en développement, la même documentation est consultable
 4. Recopier ce code dans les variables de la collection (onglet **Variables**, `code`).
 5. **2. Vérifier le code** : les jetons sont enregistrés automatiquement. Les requêtes suivantes (**3. Mon compte**, **5. Déconnexion**) les utilisent.
 
-Variables de la collection : `baseUrl` (par défaut `http://localhost:3000/api`), `phone`, `code`, `accessToken`, `refreshToken`.
+Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`), `phone`, `code`, `accessToken`, `refreshToken`.
 
 ## Les routes
 

@@ -9,7 +9,7 @@
     "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "baseUrl", "value": "http://localhost:3001/api" },
     { "key": "phone", "value": "0708123456" },
     { "key": "code", "value": "" },
     { "key": "accessToken", "value": "" },

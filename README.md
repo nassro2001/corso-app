@@ -46,7 +46,7 @@ git add backend/package-lock.json mobile && git commit -m "Ajoute le lockfile np
 
 ## Documentation des API
 
-Chaque route est décrite dans [docs/api](docs/api/README.md) : collection Postman prête à l'emploi et description OpenAPI. Serveur lancé en développement : <http://localhost:3000/api/docs>.
+Chaque route est décrite dans [docs/api](docs/api/README.md) : collection Postman prête à l'emploi et description OpenAPI. Serveur lancé en développement : <http://localhost:3001/api/docs>.
 
 ## Démarrer en local
 
@@ -58,7 +58,7 @@ cd backend
 cp .env.example .env
 npm ci
 npm run db:migrate         # lit backend/.env
-npm run start:dev          # http://localhost:3000/api/health (lit aussi backend/.env)
+npm run start:dev          # http://localhost:3001/api/health (lit aussi backend/.env)
 npm test                   # tests unitaires + règle d'architecture
 npm run test:e2e           # nécessite la base
 ```
@@ -68,7 +68,7 @@ Applis mobiles (Flutter 3.47 ou plus) :
 ```bash
 cd mobile/client_app       # ou mobile/driver_app
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001/api
 flutter test
 ```
 

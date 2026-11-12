@@ -58,8 +58,8 @@ export function openApiDocument(app: INestApplication): OpenAPIObject {
         'renouvelé avec `POST /api/auth/renouveler`. En production : HTTPS uniquement.',
     )
     .setVersion('0.1.0')
-    .addServer('http://localhost:3000', 'Développement (ordinateur)')
-    .addServer('http://10.0.2.2:3000', 'Développement (émulateur Android)')
+    .addServer('http://localhost:3001', 'Développement (ordinateur)')
+    .addServer('http://10.0.2.2:3001', 'Développement (émulateur Android)')
     .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
     .build();
   return SwaggerModule.createDocument(app, config);
