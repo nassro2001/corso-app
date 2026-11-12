@@ -32,7 +32,7 @@ class CorsoMark extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-          painter: _MarkPainter(
+          painter: CorsoMarkPainter(
             withTile: withTile,
             withRoadHighlight: withRoadHighlight,
           ),
@@ -42,8 +42,9 @@ class CorsoMark extends StatelessWidget {
   }
 }
 
-class _MarkPainter extends CustomPainter {
-  _MarkPainter({required this.withTile, required this.withRoadHighlight});
+/// Dessin de la marque, réutilisé pour générer les icônes de l'appli.
+class CorsoMarkPainter extends CustomPainter {
+  CorsoMarkPainter({required this.withTile, required this.withRoadHighlight});
 
   final bool withTile;
   final bool withRoadHighlight;
@@ -139,7 +140,7 @@ class _MarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MarkPainter old) =>
+  bool shouldRepaint(CorsoMarkPainter old) =>
       old.withTile != withTile || old.withRoadHighlight != withRoadHighlight;
 }
 
@@ -189,6 +190,8 @@ class CorsoLogo extends StatelessWidget {
     this.withRoadHighlight = false,
     this.textColor = CorsoColors.navy,
     this.accent = CorsoColors.orange,
+    this.markKey,
+    this.showMark = true,
   });
 
   final double markSize;
@@ -198,6 +201,12 @@ class CorsoLogo extends StatelessWidget {
   final Color textColor;
   final Color accent;
 
+  /// Permet de mesurer la position de la marque (animation de lancement).
+  final Key? markKey;
+
+  /// Masque la marque sans changer la mise en page.
+  final bool showMark;
+
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
@@ -205,10 +214,14 @@ class CorsoLogo extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(
-            child: CorsoMark(
-              size: markSize,
-              withTile: withTile,
-              withRoadHighlight: withRoadHighlight,
+            child: Opacity(
+              key: markKey,
+              opacity: showMark ? 1 : 0,
+              child: CorsoMark(
+                size: markSize,
+                withTile: withTile,
+                withRoadHighlight: withRoadHighlight,
+              ),
             ),
           ),
           const SizedBox(width: 10),

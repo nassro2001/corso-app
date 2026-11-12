@@ -24,6 +24,22 @@ void main() {
   FilledButton button(WidgetTester tester, String label) =>
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, label));
 
+  testWidgets('launch screen shows the logo, then welcome', (tester) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      CorsoClientApp(auth: FakeAuthService(latency: Duration.zero)),
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.text("L'APPLI QUI TRANSPORTE VOS AMBITIONS"), findsOneWidget);
+    expect(find.bySemanticsLabel('Chargement'), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text("L'APPLI QUI TRANSPORTE VOS AMBITIONS"), findsNothing);
+    expect(find.text('Commencer'), findsOneWidget);
+  });
+
   testWidgets('welcome leads to the login screen', (tester) async {
     await openApp(tester);
     expect(find.text('Prix connu avant de commander'), findsOneWidget);

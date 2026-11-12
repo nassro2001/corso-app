@@ -7,7 +7,17 @@ import '../widgets/fill_scroll_view.dart';
 
 /// Écran 1 : Bienvenue (première ouverture).
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
+  const WelcomeScreen({
+    super.key,
+    this.headerKey,
+    this.markKey,
+    this.showMark = true,
+  });
+
+  /// Utilisés par l'animation de lancement pour mesurer le bandeau et le logo.
+  final Key? headerKey;
+  final Key? markKey;
+  final bool showMark;
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +28,7 @@ class WelcomeScreen extends StatelessWidget {
         backgroundColor: CorsoColors.background,
         body: FillScrollView(
           children: [
-            const _Header(),
+            _Header(key: headerKey, markKey: markKey, showMark: showMark),
             Expanded(
               child: SafeArea(
                 top: false,
@@ -87,7 +97,10 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({super.key, this.markKey, this.showMark = true});
+
+  final Key? markKey;
+  final bool showMark;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +129,7 @@ class _Header extends StatelessWidget {
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(24, top + 24, 24, 28),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CorsoLogo(
@@ -124,9 +137,11 @@ class _Header extends StatelessWidget {
                     withTile: false,
                     withRoadHighlight: true,
                     accent: Colors.white,
+                    markKey: markKey,
+                    showMark: showMark,
                   ),
-                  SizedBox(height: 24),
-                  _ExampleTrip(),
+                  const SizedBox(height: 24),
+                  const _ExampleTrip(),
                 ],
               ),
             ),
