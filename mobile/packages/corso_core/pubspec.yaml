@@ -16,3 +16,15 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope.ttf
+    - family: Saira
+      fonts:
+        - asset: assets/fonts/Saira.ttf
+    - family: SairaItalic
+      fonts:
+        - asset: assets/fonts/Saira-Italic.ttf
