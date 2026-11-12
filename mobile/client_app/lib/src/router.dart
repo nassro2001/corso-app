@@ -9,6 +9,7 @@ import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
 import 'order/order_draft.dart';
 import 'order/quote_screen.dart';
+import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
 import 'order/tracking_screen.dart';
 import 'order/trip.dart';
@@ -92,6 +93,13 @@ GoRouter buildRouter({
         redirect: (context, state) =>
             course.carrier == null ? '/accueil' : null,
         builder: (context, state) => TrackingScreen(trip: course),
+      ),
+      GoRoute(
+        path: '/notation',
+        // On ne note qu'une course livrée.
+        redirect: (context, state) =>
+            course.phase == TripPhase.delivered ? null : '/accueil',
+        builder: (context, state) => RatingScreen(trip: course),
       ),
     ],
   );

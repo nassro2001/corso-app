@@ -709,7 +709,7 @@ class _Delivered extends StatelessWidget {
         ),
         const Spacer(),
         FilledButton(
-          onPressed: () => showNotYet(context, 'La notation du chauffeur'),
+          onPressed: () => context.push('/notation'),
           child: Text('Noter $name'),
         ),
         const SizedBox(height: 4),

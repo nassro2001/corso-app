@@ -141,6 +141,23 @@ void main() {
     trip.skip();
     await settle();
     await _capture(tester, 'suivi-livre');
+    router.push('/notation');
+    await settle();
+    await _capture(tester, 'notation');
+    for (final finder in [
+      find.byKey(const Key('star-5')),
+      find.text('Ponctuel'),
+      find.byKey(const Key('tip-1000')),
+    ]) {
+      await tester.ensureVisible(finder);
+      await settle();
+      await tester.tap(finder);
+      await settle();
+    }
+    await _capture(tester, 'notation-5');
+    await tester.tap(find.byKey(const Key('send-rating')));
+    await settle();
+    await _capture(tester, 'notation-merci');
   });
 }
 
