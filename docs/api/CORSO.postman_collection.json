@@ -1,0 +1,203 @@
+{
+  "info": {
+    "name": "CORSO API",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 4. Renouveler → 5. Déconnexion.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "phone", "value": "0708123456" },
+    { "key": "code", "value": "" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Santé du serveur",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "response": [
+        {
+          "name": "OK",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"status\": \"ok\",\n  \"database\": \"up\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "1. Demander un code",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/otp/demande",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\"\n}"
+        },
+        "description": "Envoie un code à 6 chiffres (10 min). Limites : 1 toutes les 30 s et 5 par heure pour un même numéro, 10 par 15 min par adresse IP.\n\nRecopiez ensuite le code reçu dans la variable `code` de la collection."
+      },
+      "response": [
+        {
+          "name": "Code envoyé",
+          "status": "Accepted",
+          "code": 202,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"expiresIn\": 600,\n  \"resendIn\": 30\n}"
+        },
+        {
+          "name": "Numéro invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DESTINATION_INVALIDE\",\n  \"message\": \"Numéro invalide : un mobile ivoirien commence par 01, 05 ou 07.\"\n}"
+        },
+        {
+          "name": "Trop de demandes",
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            { "key": "Content-Type", "value": "application/json" },
+            { "key": "Retry-After", "value": "30" }
+          ],
+          "body": "{\n  \"statusCode\": 429,\n  \"error\": \"TROP_DE_DEMANDES\",\n  \"message\": \"Trop de demandes. Réessayez dans 30 s.\",\n  \"retryAfter\": 30\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Vérifier le code (connexion)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Enregistre les jetons pour les requêtes suivantes.",
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/otp/verification",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\",\n  \"code\": \"{{code}}\",\n  \"deviceName\": \"Postman\"\n}"
+        },
+        "description": "Crée le compte au premier passage (isNewUser = true). Code à usage unique, 5 essais maximum."
+      },
+      "response": [
+        {
+          "name": "Connecté",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…\",\n  \"accessTokenExpiresIn\": 900,\n  \"tokenType\": \"Bearer\",\n  \"refreshToken\": \"q7mY0Zx3…\",\n  \"isNewUser\": true,\n  \"user\": {\n    \"id\": \"6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90\",\n    \"phone\": \"+2250708123456\",\n    \"email\": null,\n    \"role\": \"client\",\n    \"createdAt\": \"2026-11-12T16:30:00.000Z\"\n  }\n}"
+        },
+        {
+          "name": "Code incorrect",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"CODE_INVALIDE\",\n  \"message\": \"Code incorrect ou expiré.\",\n  \"attemptsLeft\": 4\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Mon compte",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/moi",
+        "description": "Exige `Authorization: Bearer {{accessToken}}` (géré par la collection)."
+      },
+      "response": [
+        {
+          "name": "OK",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"id\": \"6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90\",\n  \"phone\": \"+2250708123456\",\n  \"email\": null,\n  \"role\": \"client\",\n  \"createdAt\": \"2026-11-12T16:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Renouveler les jetons",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/renouveler",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        },
+        "description": "Rotation : l'ancien jeton de renouvellement devient inutilisable. S'il est présenté une deuxième fois (vol probable), toute la session est révoquée."
+      },
+      "response": [
+        {
+          "name": "Nouveaux jetons",
+          "status": "OK",
+          "code": 200,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…\",\n  \"accessTokenExpiresIn\": 900,\n  \"tokenType\": \"Bearer\",\n  \"refreshToken\": \"Zb81Kq…\"\n}"
+        },
+        {
+          "name": "Session invalide",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"SESSION_INVALIDE\",\n  \"message\": \"Session expirée. Reconnectez-vous.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Déconnexion",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/deconnexion",
+        "description": "Révoque la session côté serveur : le jeton d'accès et le jeton de renouvellement ne marchent plus."
+      },
+      "response": [
+        { "name": "Déconnecté", "status": "No Content", "code": 204, "header": [], "body": "" }
+      ]
+    }
+  ]
+}

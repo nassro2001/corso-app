@@ -44,6 +44,10 @@ npm install -g npm@11      # npm 10 plante sur ce projet
 git add backend/package-lock.json mobile && git commit -m "Ajoute le lockfile npm et les dossiers natifs" && git push
 ```
 
+## Documentation des API
+
+Chaque route est décrite dans [docs/api](docs/api/README.md) : collection Postman prête à l'emploi et description OpenAPI. Serveur lancé en développement : <http://localhost:3000/api/docs>.
+
 ## Démarrer en local
 
 Serveur :

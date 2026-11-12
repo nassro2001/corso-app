@@ -1,0 +1,86 @@
+# Documentation des API CORSO
+
+Deux fichiers, à importer dans Postman (ou Insomnia, Bruno, Hoppscotch…) :
+
+| Fichier | Contenu |
+| --- | --- |
+| `CORSO.postman_collection.json` | Collection prête à l'emploi : requêtes dans l'ordre, exemples de réponses (succès et erreurs), jetons enregistrés automatiquement après la connexion. |
+| `openapi.json` | Description complète au format OpenAPI 3 (standard) : chaque URL, chaque champ, chaque réponse. Générée depuis le code du serveur, donc toujours à jour. |
+
+Avec le serveur lancé en développement, la même documentation est consultable et testable dans le navigateur : <http://localhost:3000/api/docs>.
+
+## Tester la connexion dans Postman
+
+1. Démarrer la base et le serveur : `docker compose up -d db`, puis dans `backend/` : `npm run start:dev`.
+2. Postman › **Import** › choisir `docs/api/CORSO.postman_collection.json`.
+3. Ouvrir **1. Demander un code** › **Send**. En développement, le code apparaît dans le terminal du serveur :
+   `WARN [Messages (dev)] SMS pour +225 07 •• •• 56 : CORSO : votre code de connexion est 482913…`
+4. Recopier ce code dans les variables de la collection (onglet **Variables**, `code`).
+5. **2. Vérifier le code** : les jetons sont enregistrés automatiquement. Les requêtes suivantes (**3. Mon compte**, **5. Déconnexion**) les utilisent.
+
+Variables de la collection : `baseUrl` (par défaut `http://localhost:3000/api`), `phone`, `code`, `accessToken`, `refreshToken`.
+
+## Les routes
+
+| Méthode | URL | Connexion requise | Rôle |
+| --- | --- | --- | --- |
+| GET | `/api/health` | non | État du serveur et de la base |
+| POST | `/api/auth/otp/demande` | non | Envoyer un code par SMS ou e-mail |
+| POST | `/api/auth/otp/verification` | non | Vérifier le code, créer le compte si besoin, ouvrir une session |
+| POST | `/api/auth/renouveler` | non (jeton de renouvellement) | Nouvelle paire de jetons (rotation) |
+| POST | `/api/auth/deconnexion` | oui | Révoquer la session de cet appareil |
+| GET | `/api/moi` | oui | Mon compte |
+
+Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
+
+## Sécurité
+
+**Contre l'interception :**
+- En production, HTTPS uniquement : toute requête en HTTP clair est refusée (`HTTPS_OBLIGATOIRE`).
+- En-tête HSTS : une fois venu, l'appareil refuse toute connexion non chiffrée pendant 2 ans.
+- Dans l'appli, épinglage du certificat en production : un faux certificat, même installé sur le téléphone, ne permet pas de lire le trafic.
+- Aucun secret dans les URL : codes et jetons passent uniquement dans le corps de la requête ou l'en-tête `Authorization`.
+- `Cache-Control: no-store` : aucune réponse ne reste dans un cache intermédiaire.
+
+**Codes de connexion :**
+- Codes à 6 chiffres tirés au hasard (générateur cryptographique), valables 10 min, à usage unique.
+- 5 essais maximum, puis il faut en redemander un.
+- Jamais stockés en clair : empreinte HMAC-SHA256 avec un secret du serveur, comparée à temps constant.
+- Limites : 1 code toutes les 30 s et 5 par heure pour un même numéro, 10 demandes de code et 30 vérifications par 15 min pour une même adresse IP.
+- La réponse est identique que le compte existe ou non : on ne peut pas deviner qui est inscrit.
+
+**Sessions :**
+- Jeton d'accès : JWT signé ES256, 15 min.
+- Jeton de renouvellement : 256 bits aléatoires, stocké seulement haché, 30 jours prolongés à chaque usage.
+- Rotation à chaque renouvellement ; réutiliser un ancien jeton révoque toute la session.
+- Chaque requête vérifie aussi que la session est toujours active en base : une déconnexion ou une suspension prend effet immédiatement.
+- Toutes les routes sont protégées par défaut ; seules celles marquées `@Public()` ne le sont pas.
+
+**Divers :**
+- Corps de requête limité à 20 ko ; tout champ inconnu est refusé.
+- En-têtes de sécurité (helmet).
+- Les journaux masquent les numéros (`+225 07 •• •• 56`) et ne contiennent jamais un code, sauf le faux SMS du mode développement.
+
+## SMS Orange
+
+Pour envoyer de vrais SMS, renseigner dans `backend/.env` (en production : dans le coffre de secrets) :
+
+```
+SMS_PROVIDER=orange
+ORANGE_SMS_CLIENT_ID=…
+ORANGE_SMS_CLIENT_SECRET=…
+ORANGE_SMS_SENDER_NUMBER=+225…
+ORANGE_SMS_SENDER_NAME=CORSO
+```
+
+Ces identifiants viennent de l'espace Orange Developer (offre SMS Côte d'Ivoire). En production, le serveur refuse de démarrer sans fournisseur SMS réel et sans clés de signature.
+
+## Mettre à jour cette documentation
+
+Après avoir modifié une route, dans `backend/` :
+
+```
+npm run docs:openapi
+```
+
+Cela régénère `openapi.json`. La collection Postman se met à jour à la main, ou en réimportant `openapi.json` dans Postman.

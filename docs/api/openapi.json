@@ -1,0 +1,513 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/auth/otp/demande": {
+      "post": {
+        "description": "Envoie un code à 6 chiffres par SMS (Orange) ou par e-mail, valable 10 min. La réponse est la même que le compte existe ou non. Limites : 1 code toutes les 30 s et 5 par heure pour une même destination, 10 demandes par 15 min par adresse IP.",
+        "operationId": "AuthController_requestCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code envoyé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DESTINATION_INVALIDE ou REQUETE_INVALIDE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TROP_DE_DEMANDES (voir Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Envoyer un code de connexion",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/otp/verification": {
+      "post": {
+        "description": "Crée le compte au premier passage (isNewUser = true). Un code est à usage unique ; après 5 erreurs, il faut en redemander un.",
+        "operationId": "AuthController_verifyCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connecté.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CODE_INVALIDE (avec attemptsLeft), DESTINATION_INVALIDE ou REQUETE_INVALIDE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "COMPTE_SUSPENDU.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vérifier le code et ouvrir une session",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/renouveler": {
+      "post": {
+        "description": "Échange le jeton de renouvellement contre une nouvelle paire. L'ancien jeton devient inutilisable ; s'il est présenté de nouveau (vol probable), toute la session est révoquée.",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SESSION_INVALIDE : il faut se reconnecter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renouveler les jetons",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/deconnexion": {
+      "post": {
+        "description": "Révoque la session de cet appareil côté serveur.",
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Déconnecté."
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Se déconnecter",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/moi": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mon compte",
+        "tags": [
+          "Connexion",
+          "Compte"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "API CORSO",
+    "description": "API de l'application CORSO (transport de marchandises, Côte d'Ivoire).\n\nAuthentification : `Authorization: Bearer <accessToken>` (jeton de 15 min), renouvelé avec `POST /api/auth/renouveler`. En production : HTTPS uniquement.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Développement (ordinateur)"
+    },
+    {
+      "url": "http://10.0.2.2:3000",
+      "description": "Développement (émulateur Android)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RequestCodeBody": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "example": "sms",
+            "description": "Canal de réception du code."
+          },
+          "destination": {
+            "type": "string",
+            "example": "0708123456",
+            "description": "Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail."
+          }
+        },
+        "required": [
+          "channel",
+          "destination"
+        ]
+      },
+      "RequestCodeResponse": {
+        "type": "object",
+        "properties": {
+          "expiresIn": {
+            "type": "number",
+            "example": 600,
+            "description": "Validité du code, en secondes."
+          },
+          "resendIn": {
+            "type": "number",
+            "example": 30,
+            "description": "Délai avant de pouvoir redemander un code, en secondes."
+          }
+        },
+        "required": [
+          "expiresIn",
+          "resendIn"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "CODE_INVALIDE",
+            "description": "Code d'erreur stable, à utiliser dans l'appli."
+          },
+          "message": {
+            "type": "string",
+            "example": "Code incorrect ou expiré."
+          },
+          "attemptsLeft": {
+            "type": "number",
+            "example": 4
+          },
+          "retryAfter": {
+            "type": "number",
+            "example": 30,
+            "description": "Secondes à attendre (erreur 429), aussi dans l'en-tête Retry-After."
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ]
+      },
+      "VerifyCodeBody": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "example": "sms",
+            "description": "Canal de réception du code."
+          },
+          "destination": {
+            "type": "string",
+            "example": "0708123456",
+            "description": "Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail."
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "Code à 6 chiffres reçu."
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 8 de Awa",
+            "description": "Nom de l'appareil, affiché dans « Mes appareils »."
+          }
+        },
+        "required": [
+          "channel",
+          "destination",
+          "code"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+2250708123456"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "client",
+              "carrier",
+              "operator",
+              "admin"
+            ],
+            "example": "client"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-12T16:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "email",
+          "role",
+          "createdAt"
+        ]
+      },
+      "VerifyCodeResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…",
+            "description": "Jeton d'accès (JWT ES256), à envoyer dans « Authorization: Bearer … »."
+          },
+          "accessTokenExpiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "Durée de vie du jeton d'accès, en secondes."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…",
+            "description": "Jeton de renouvellement (opaque, usage unique). À garder dans le coffre-fort du téléphone."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          },
+          "isNewUser": {
+            "type": "boolean",
+            "example": true,
+            "description": "true : premier passage, l'appli ouvre le Profil ; false : direction l'Accueil."
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserResponse"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresIn",
+          "refreshToken",
+          "tokenType",
+          "isNewUser",
+          "user"
+        ]
+      },
+      "RefreshBody": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokensResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…",
+            "description": "Jeton d'accès (JWT ES256), à envoyer dans « Authorization: Bearer … »."
+          },
+          "accessTokenExpiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "Durée de vie du jeton d'accès, en secondes."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…",
+            "description": "Jeton de renouvellement (opaque, usage unique). À garder dans le coffre-fort du téléphone."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresIn",
+          "refreshToken",
+          "tokenType"
+        ]
+      }
+    }
+  }
+}
