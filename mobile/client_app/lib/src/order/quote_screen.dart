@@ -74,7 +74,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
     try {
       final quote = await widget.quotes.quote(
         from: draft.pickup,
-        to: draft.destination!.position,
+        to: draft.destination!.position!,
         handlers: draft.handlers,
       );
       if (!mounted || request != _request) return;

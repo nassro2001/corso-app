@@ -413,6 +413,131 @@
           "Commande"
         ]
       }
+    },
+    "/api/lieux": {
+      "get": {
+        "description": "Suggestions Google Places en Côte d'Ivoire, au plus près de lat/lng si donnés. « session » : jeton choisi par l’appli (8 à 64 caractères), le même pour la recherche et le choix du lieu (facturation Google par session).",
+        "operationId": "PlacesController_search",
+        "parameters": [
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": -3.9862
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5.2939
+            }
+          },
+          {
+            "name": "session",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "a1b2c3d4e5f6"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "port autonome"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE (pas de clé Google, ou Google en panne)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rechercher une adresse",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/lieux/{id}": {
+      "get": {
+        "description": "Adresse complète et coordonnées GPS d'une suggestion (même « session » que la recherche).",
+        "operationId": "PlacesController_locate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "a1b2c3d4e5f6"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceLocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "404": {
+            "description": "LIEU_INTROUVABLE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Position d’une adresse",
+        "tags": [
+          "Commande"
+        ]
+      }
     }
   },
   "info": {
@@ -913,6 +1038,69 @@
           "handlers",
           "urgent",
           "options"
+        ]
+      },
+      "PlaceSuggestionDoc": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4"
+          },
+          "name": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan"
+          },
+          "area": {
+            "type": "string",
+            "example": "Vridi, Abidjan"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "area"
+        ]
+      },
+      "PlaceSearchResponse": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceSuggestionDoc"
+            }
+          }
+        },
+        "required": [
+          "suggestions"
+        ]
+      },
+      "PlaceLocationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4"
+          },
+          "address": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan, Abidjan, Côte d'Ivoire"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2605
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.002
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "lat",
+          "lng"
         ]
       }
     }

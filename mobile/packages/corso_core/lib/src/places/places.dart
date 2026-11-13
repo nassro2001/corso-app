@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:math' as math;
+
+import '../api_client.dart';
+import '../auth/session.dart';
 
 /// Coordonnées GPS.
 class LatLng {
@@ -34,8 +38,8 @@ class Place {
     required this.id,
     required this.name,
     required this.area,
-    required this.position,
-    required this.km,
+    this.position,
+    this.km,
     this.label,
   });
 
@@ -59,20 +63,23 @@ class Place {
   /// Commune ou quartier (« Port-Bouët »).
   final String area;
 
-  final LatLng position;
+  /// `null` pour une suggestion de recherche pas encore choisie
+  /// (voir [PlaceSearch.resolve]).
+  final LatLng? position;
 
   /// Distance estimée par la route depuis le point de chargement (le devis
-  /// du serveur donne la distance exacte).
-  final double km;
+  /// du serveur donne la distance exacte) ; `null` sans position.
+  final double? km;
 
   /// Nom donné par le client à une adresse enregistrée (« Entrepôt Yopougon »).
   final String? label;
 
-  /// « 14,2 km ».
-  String get kmLabel => '${km.toStringAsFixed(1).replaceAll('.', ',')} km';
+  /// « 14,2 km » (vide sans position).
+  String get kmLabel =>
+      km == null ? '' : '${km!.toStringAsFixed(1).replaceAll('.', ',')} km';
 
   /// Durée estimée en ville (environ 3,2 min par km à Abidjan).
-  String get minutesLabel => '~${(km * 3.2).round()} min';
+  String get minutesLabel => km == null ? '' : '~${(km! * 3.2).round()} min';
 
   Place withLabel(String label) => Place(
     id: id,
@@ -87,7 +94,12 @@ class Place {
 abstract interface class PlaceSearch {
   List<Place> get saved;
   List<Place> get recent;
+
+  /// Suggestions pour [query] ; elles peuvent être sans position.
   Future<List<Place>> search(String query);
+
+  /// Lieu choisi, avec sa position et sa distance. Lève [ApiException].
+  Future<Place> resolve(Place place);
   Place? byId(String id);
 }
 
@@ -175,6 +187,9 @@ class FakePlaceSearch implements PlaceSearch {
   List<Place> get recent => [byId('adjame')!, byId('riviera')!];
 
   @override
+  Future<Place> resolve(Place place) async => place;
+
+  @override
   Future<List<Place>> search(String query) async {
     final q = normalizeForSearch(query.trim());
     if (q.isEmpty) return const [];
@@ -196,4 +211,101 @@ String normalizeForSearch(String text) {
     out.write(i >= 0 ? to[i] : ch);
   }
   return out.toString();
+}
+
+/// Recherche d'adresse Google Places, relayée par le serveur CORSO (la clé
+/// Google n'est jamais dans l'appli). Les adresses enregistrées viendront
+/// du serveur ; en attendant, celles d'exemple.
+class ApiPlaceSearch implements PlaceSearch {
+  ApiPlaceSearch({
+    required this.api,
+    required this.session,
+    required this.origin,
+  });
+
+  final CorsoApiClient api;
+  final SessionManager session;
+
+  /// Point de chargement actuel (biais de recherche et distance).
+  final LatLng Function() origin;
+
+  final _examples = FakePlaceSearch();
+  final List<Place> _recent = [];
+  final Map<String, Place> _known = {};
+
+  /// Jeton de session Google : le même pour toutes les frappes d'une
+  /// recherche et pour le lieu choisi ; renouvelé après chaque choix.
+  String _token = _newToken();
+
+  static String _newToken() {
+    final r = math.Random.secure();
+    return base64Url
+        .encode(List.generate(18, (_) => r.nextInt(256)))
+        .replaceAll('=', '');
+  }
+
+  @override
+  List<Place> get saved => _examples.saved;
+
+  @override
+  List<Place> get recent =>
+      _recent.isEmpty ? _examples.recent : List.unmodifiable(_recent);
+
+  @override
+  Place? byId(String id) => _known[id] ?? _examples.byId(id);
+
+  @override
+  Future<List<Place>> search(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return const [];
+    final from = origin();
+    final query0 = Uri(
+      queryParameters: {
+        'q': q,
+        'session': _token,
+        'lat': '${from.lat}',
+        'lng': '${from.lng}',
+      },
+    ).query;
+    final body = await session.authorized(
+      (token) => api.get('/lieux?$query0', bearer: token),
+    );
+    return [
+      for (final s
+          in (body['suggestions'] as List<dynamic>)
+              .cast<Map<String, dynamic>>())
+        Place(
+          id: s['id'] as String,
+          name: s['name'] as String,
+          area: s['area'] as String? ?? '',
+        ),
+    ];
+  }
+
+  @override
+  Future<Place> resolve(Place place) async {
+    if (place.position != null) return place;
+    final id = Uri.encodeComponent(place.id);
+    final body = await session.authorized(
+      (token) => api.get('/lieux/$id?session=$_token', bearer: token),
+    );
+    _token = _newToken();
+    final position = LatLng(
+      (body['lat'] as num).toDouble(),
+      (body['lng'] as num).toDouble(),
+    );
+    final resolved = Place(
+      id: place.id,
+      name: place.name,
+      area: place.area,
+      position: position,
+      km: (estimateRoadKm(origin(), position) * 10).round() / 10,
+    );
+    _known[resolved.id] = resolved;
+    _recent
+      ..removeWhere((p) => p.id == resolved.id)
+      ..insert(0, resolved);
+    if (_recent.length > 5) _recent.removeLast();
+    return resolved;
+  }
 }

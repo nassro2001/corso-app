@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'src/location/location_service.dart';
+import 'src/order/order_draft.dart';
 import 'src/router.dart';
 
 /// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
@@ -14,6 +15,9 @@ void main() {
   final AuthService auth;
   final ProfileService profiles;
   final QuoteService quotes;
+  PlaceSearch? places;
+  // Partagé avec l'écran Adresse (point de chargement de la recherche).
+  final draft = OrderDraft();
   if (_demo) {
     auth = FakeAuthService();
     profiles = FakeProfileService();
@@ -26,12 +30,19 @@ void main() {
     auth = ApiAuthService(api: api, session: session);
     profiles = ApiProfileService(api: api, session: session);
     quotes = ApiQuoteService(api: api, session: session);
+    places = ApiPlaceSearch(
+      api: api,
+      session: session,
+      origin: () => draft.pickup,
+    );
   }
   runApp(
     CorsoClientApp(
       auth: auth,
       profiles: profiles,
       quotes: quotes,
+      places: places,
+      draft: draft,
       location: DeviceLocationService(),
       googleMaps: true,
     ),
@@ -44,6 +55,8 @@ class CorsoClientApp extends StatefulWidget {
     required this.auth,
     required this.profiles,
     this.quotes,
+    this.places,
+    this.draft,
     this.location = const FakeLocationService(),
     this.googleMaps = false,
   });
@@ -53,6 +66,10 @@ class CorsoClientApp extends StatefulWidget {
 
   /// Par défaut : devis de démonstration (tests).
   final QuoteService? quotes;
+
+  /// Par défaut : lieux d'exemple (tests, démonstration).
+  final PlaceSearch? places;
+  final OrderDraft? draft;
 
   /// GPS du téléphone (point de chargement) ; aucun dans les tests.
   final LocationService location;
@@ -69,6 +86,8 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     auth: widget.auth,
     profiles: widget.profiles,
     quotes: widget.quotes,
+    places: widget.places,
+    draft: widget.draft,
     location: widget.location,
     googleMaps: widget.googleMaps,
   );

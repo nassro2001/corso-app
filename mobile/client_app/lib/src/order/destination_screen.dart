@@ -59,15 +59,44 @@ class _DestinationScreenState extends State<DestinationScreen> {
   Future<void> _onQuery(String value) async {
     final id = ++_searchId;
     setState(() => _pick = null);
-    final found = await widget.places.search(value);
-    if (mounted && id == _searchId) setState(() => _results = found);
+    // Petite pause : on ne cherche pas à chaque lettre tapée.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    if (!mounted || id != _searchId) return;
+    try {
+      final found = await widget.places.search(value);
+      if (mounted && id == _searchId) setState(() => _results = found);
+    } on ApiException catch (e) {
+      if (mounted && id == _searchId) {
+        setState(() => _results = const []);
+        _say(e.message);
+      }
+    }
   }
 
-  void _choose(Place place) {
+  Future<void> _choose(Place place) async {
     HapticFeedback.selectionClick();
     _focus.unfocus();
     _query.text = place.name;
-    setState(() => _pick = place);
+    final id = ++_searchId;
+    try {
+      // Suggestion Google : on récupère sa position avant d'aller plus loin.
+      final resolved = await widget.places.resolve(place);
+      if (mounted && id == _searchId) setState(() => _pick = resolved);
+    } on ApiException catch (e) {
+      if (mounted) _say(e.message);
+    }
+  }
+
+  void _say(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: CorsoColors.navy,
+        ),
+      );
   }
 
   void _clear() {
@@ -268,7 +297,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
             icon: Icons.location_on_outlined,
             title: p.name,
             subtitle: p.area,
-            trailing: p.kmLabel,
+            trailing: p.km == null ? null : p.kmLabel,
             onTap: () => _choose(p),
           ),
       ],

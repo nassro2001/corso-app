@@ -32,6 +32,8 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/moi` | oui | Mon compte (avec `profileComplete`) |
 | GET | `/api/moi/profil` | oui (client) | Mon profil ; 404 `PROFIL_ABSENT` s'il n'est pas encore renseigné |
 | PUT | `/api/moi/profil` | oui (client) | Créer ou modifier mon profil (prénom, nom, particulier ou entreprise) |
+| GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
+| GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | POST | `/api/devis` | oui (client) | Prix fixe de chaque véhicule entre deux points GPS ; devis enregistré 15 min |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
@@ -67,6 +69,10 @@ Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`
 ## Google Maps (itinéraires des devis)
 
 Sans clé, le serveur estime la distance (vol d'oiseau × 1,4, environ 3,2 min par km en ville) : tout fonctionne gratuitement en développement, et la réponse indique `routeSource: "estimation"`. Avec `GOOGLE_MAPS_API_KEY` dans `backend/.env` (clé restreinte à « Routes API »), la distance et la durée viennent de Google Routes (`routeSource: "google"`), avec repli sur l'estimation si Google ne répond pas. Les itinéraires sont gardés 10 min : changer le nombre de manutentionnaires ne refait pas payer d'appel à Google.
+
+La recherche d'adresse (`/api/lieux`) passe aussi par le serveur : la clé Google n'est jamais dans l'appli. Sans clé, elle répond 503 `RECHERCHE_INDISPONIBLE`. L'appli envoie un jeton de session (le même pour la recherche et le choix du lieu) pour que Google facture la recherche entière et non chaque frappe. Les tests automatiques n'appellent jamais Google (clé retirée dans `vitest.config.e2e.ts`).
+
+La carte de l'appli Android a sa propre clé, restreinte à l'appli : dans `mobile/client_app/android/local.properties`, ligne `MAPS_API_KEY=…` (fichier jamais commité).
 
 ## E-mails
 

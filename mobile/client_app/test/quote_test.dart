@@ -9,7 +9,7 @@ void main() {
   late OrderDraft draft;
   // Prix attendus : même grille et même estimation que le faux devis.
   final grid = FakeQuoteService();
-  final km = FakePlaceSearch().byId('port')!.km;
+  final km = FakePlaceSearch().byId('port')!.km!;
   int expected(VehicleCategory v, {int handlers = 0}) =>
       grid.price(v, km, handlers: handlers);
 

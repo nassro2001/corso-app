@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { PricingService } from './pricing.service.js';
+import {
+  GooglePlacesProvider,
+  NoPlacesProvider,
+  PLACES_PROVIDER,
+} from './places.js';
+import { PlacesController } from './places.controller.js';
 import { QuoteController } from './quote.controller.js';
 import {
   CachedRouteProvider,
@@ -16,7 +22,7 @@ import {
 // devis à prix fixe (itinéraire Google Routes si GOOGLE_MAPS_API_KEY est
 // renseignée, sinon estimation locale).
 @Module({
-  controllers: [QuoteController],
+  controllers: [QuoteController, PlacesController],
   providers: [
     PricingService,
     { provide: TARIFF_REPOSITORY, useClass: InMemoryTariffRepository },
@@ -27,6 +33,13 @@ import {
         return new CachedRouteProvider(
           key ? new GoogleRoutesProvider(key) : new EstimatedRouteProvider(),
         );
+      },
+    },
+    {
+      provide: PLACES_PROVIDER,
+      useFactory: () => {
+        const key = process.env.GOOGLE_MAPS_API_KEY;
+        return key ? new GooglePlacesProvider(key) : new NoPlacesProvider();
       },
     },
   ],

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CORSO API",
-    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 6. Devis.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Devis.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -37,6 +37,14 @@
     },
     {
       "key": "quoteId",
+      "value": ""
+    },
+    {
+      "key": "placeSession",
+      "value": "postman-session-01"
+    },
+    {
+      "key": "placeId",
       "value": ""
     }
   ],
@@ -415,6 +423,169 @@
           "code": 204,
           "header": [],
           "body": ""
+        }
+      ]
+    },
+    {
+      "name": "5a. Rechercher une adresse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la première suggestion pour « 5b. Position d’une adresse ».",
+              "if (pm.response.code === 200) {",
+              "  const s = pm.response.json().suggestions;",
+              "  if (s.length) pm.collectionVariables.set('placeId', s[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/lieux?q=port autonome&session={{placeSession}}&lat=5.2939&lng=-3.9862",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lieux"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "port autonome",
+              "description": "2 à 100 caractères."
+            },
+            {
+              "key": "session",
+              "value": "{{placeSession}}",
+              "description": "Jeton choisi par l'appli (8 à 64 caractères), le même pour la recherche et le choix du lieu."
+            },
+            {
+              "key": "lat",
+              "value": "5.2939",
+              "description": "Facultatif : rechercher près de ce point."
+            },
+            {
+              "key": "lng",
+              "value": "-3.9862"
+            }
+          ]
+        },
+        "description": "Suggestions Google Places en Côte d'Ivoire, relayées par le serveur (la clé Google reste sur le serveur). Exige GOOGLE_MAPS_API_KEY côté serveur, sinon 503 RECHERCHE_INDISPONIBLE."
+      },
+      "response": [
+        {
+          "name": "Suggestions",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"suggestions\": [\n    {\n      \"id\": \"ChIJq6qqZdHrwQ8R5qQ5xiZy6b4\",\n      \"name\": \"Port autonome d'Abidjan\",\n      \"area\": \"Vridi, Abidjan\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Requête invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"q\",\n      \"message\": \"Too small: expected string to have >=2 characters\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Recherche indisponible",
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5b. Position d’une adresse",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/lieux/{{placeId}}?session={{placeSession}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lieux",
+            "{{placeId}}"
+          ],
+          "query": [
+            {
+              "key": "session",
+              "value": "{{placeSession}}"
+            }
+          ]
+        },
+        "description": "Adresse complète et coordonnées GPS d'une suggestion. À utiliser ensuite dans « 6. Devis » (to)."
+      },
+      "response": [
+        {
+          "name": "Position",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"ChIJq6qqZdHrwQ8R5qQ5xiZy6b4\",\n  \"address\": \"Port autonome d'Abidjan, Abidjan, Côte d'Ivoire\",\n  \"lat\": 5.2605,\n  \"lng\": -4.002\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"LIEU_INTROUVABLE\",\n  \"message\": \"Adresse introuvable.\"\n}"
+        },
+        {
+          "name": "Recherche indisponible",
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
         }
       ]
     },

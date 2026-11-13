@@ -73,13 +73,27 @@ void main() {
     // Devis : prix fixe calculé par le serveur.
     final quote = await ApiQuoteService(api: api, session: session).quote(
       from: defaultPickup,
-      to: FakePlaceSearch().byId('port')!.position,
+      to: FakePlaceSearch().byId('port')!.position!,
       handlers: 1,
     );
     expect(quote.distanceKm, greaterThan(1));
     expect(quote.prices, hasLength(6));
     expect(quote.priceFor(VehicleCategory.truck3_5t) % 500, 0);
     expect(quote.handlingPerPerson[VehicleCategory.truck3_5t], 3000);
+
+    // Recherche d'adresse Google Places relayée par le serveur (si le
+    // serveur a une clé Google).
+    final places = ApiPlaceSearch(
+      api: api,
+      session: session,
+      origin: () => defaultPickup,
+    );
+    final found = await places.search('port autonome abidjan');
+    expect(found, isNotEmpty);
+    final chosen = await places.resolve(found.first);
+    expect(chosen.position, isNotNull);
+    expect(chosen.km, greaterThan(0));
+    expect(places.recent.first.id, chosen.id);
 
     // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.
     final reopened = SessionManager(api: api, store: store);
