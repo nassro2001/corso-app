@@ -25,7 +25,7 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | Méthode | URL | Connexion requise | Rôle |
 | --- | --- | --- | --- |
 | GET | `/api/health` | non | État du serveur et de la base |
-| POST | `/api/auth/otp/demande` | non | Envoyer un code par SMS ou e-mail |
+| POST | `/api/auth/otp/demande` | non | Envoyer un code par SMS ou e-mail ; avec `purpose: "login"`, 404 `COMPTE_INTROUVABLE` si aucun compte n'existe |
 | POST | `/api/auth/otp/verification` | non | Vérifier le code, créer le compte si besoin, ouvrir une session |
 | POST | `/api/auth/renouveler` | non (jeton de renouvellement) | Nouvelle paire de jetons (rotation) |
 | POST | `/api/auth/deconnexion` | oui | Révoquer la session de cet appareil |
@@ -49,7 +49,7 @@ Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`
 - 5 essais maximum, puis il faut en redemander un.
 - Jamais stockés en clair : empreinte HMAC-SHA256 avec un secret du serveur, comparée à temps constant.
 - Limites : 1 code toutes les 30 s et 5 par heure pour un même numéro, 10 demandes de code et 30 vérifications par 15 min pour une même adresse IP.
-- La réponse est identique que le compte existe ou non : on ne peut pas deviner qui est inscrit.
+- Inscription : la réponse est identique que le compte existe ou non. Connexion (`purpose: "login"`, « J'ai déjà un compte ») : un numéro sans compte est refusé (`COMPTE_INTROUVABLE`) sans envoyer de SMS ; les limites par adresse IP empêchent de tester des numéros en masse.
 
 **Sessions :**
 - Jeton d'accès : JWT signé ES256, 15 min.

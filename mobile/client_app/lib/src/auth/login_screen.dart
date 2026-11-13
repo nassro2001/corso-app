@@ -43,7 +43,10 @@ class _LoginScreenState extends State<LoginScreen> {
     _email.addListener(_onChanged);
   }
 
-  void _onChanged() => setState(() => _error = null);
+  void _onChanged() => setState(() {
+    _error = null;
+    _noAccount = false;
+  });
 
   @override
   void dispose() {
@@ -57,18 +60,26 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _channel = _isPhone ? LoginChannel.email : LoginChannel.sms;
       _error = null;
+      _noAccount = false;
     });
     _focus.requestFocus();
   }
 
-  Future<void> _submit() async {
+  /// « J'ai déjà un compte » avec un numéro inconnu : proposer l'inscription.
+  bool _noAccount = false;
+
+  Future<void> _submit({bool signUp = false}) async {
     if (!_valid || _sending) return;
     final destination = _isPhone ? _phoneDigits : _email.text.trim();
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _noAccount = false;
+    });
     try {
       await widget.auth.requestCode(
         channel: _channel,
         destination: destination,
+        existingAccount: widget.returning && !signUp,
       );
       if (!mounted) return;
       context.push(
@@ -76,8 +87,12 @@ class _LoginScreenState extends State<LoginScreen> {
         extra: CodeRequest(channel: _channel, destination: destination),
       );
     } on ApiException catch (e) {
-      // Message du serveur (numéro invalide, trop de demandes, réseau…).
-      setState(() => _error = e.message);
+      // Message du serveur (numéro invalide, compte introuvable, trop de
+      // demandes, réseau…).
+      setState(() {
+        _error = e.message;
+        _noAccount = e.code == 'COMPTE_INTROUVABLE';
+      });
     } catch (_) {
       setState(
         () => _error =
@@ -166,6 +181,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   color: _error == null ? null : CorsoColors.error,
                 ),
               ),
+              if (_noAccount)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('create-account'),
+                    onPressed: _sending ? null : () => _submit(signUp: true),
+                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+                    label: Text(
+                      _isPhone
+                          ? 'Créer mon compte avec ce numéro'
+                          : 'Créer mon compte avec cette adresse',
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: CorsoColors.orangeDark,
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
+                ),
               const Spacer(),
               const SizedBox(height: 24),
               FilledButton(
