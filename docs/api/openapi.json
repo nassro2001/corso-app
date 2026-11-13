@@ -17,7 +17,7 @@
     },
     "/api/auth/otp/demande": {
       "post": {
-        "description": "Envoie un code à 6 chiffres par SMS (Orange) ou par e-mail, valable 10 min. Avec purpose = login (« J'ai déjà un compte »), le compte doit exister : sinon 404 COMPTE_INTROUVABLE, sans envoi. Limites : 1 code toutes les 30 s et 5 par heure pour une même destination, 10 demandes par 15 min par adresse IP.",
+        "description": "Envoie un code à 6 chiffres par SMS (Orange) ou par e-mail, valable 10 min. La réponse est la même que le compte existe ou non. Limites : 1 code toutes les 30 s et 5 par heure pour une même destination, 10 demandes par 15 min par adresse IP.",
         "operationId": "AuthController_requestCode",
         "parameters": [],
         "requestBody": {
@@ -25,7 +25,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RequestCodeBodyWithPurpose"
+                "$ref": "#/components/schemas/RequestCodeBody"
               }
             }
           }
@@ -43,16 +43,6 @@
           },
           "400": {
             "description": "DESTINATION_INVALIDE ou REQUETE_INVALIDE.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "COMPTE_INTROUVABLE (purpose = login uniquement).",
             "content": {
               "application/json": {
                 "schema": {
@@ -404,7 +394,7 @@
       }
     },
     "schemas": {
-      "RequestCodeBodyWithPurpose": {
+      "RequestCodeBody": {
         "type": "object",
         "properties": {
           "channel": {
@@ -420,15 +410,6 @@
             "type": "string",
             "example": "0708123456",
             "description": "Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail."
-          },
-          "purpose": {
-            "type": "string",
-            "enum": [
-              "login",
-              "signup"
-            ],
-            "example": "login",
-            "description": "login (« J'ai déjà un compte ») : refusé avec 404 COMPTE_INTROUVABLE si aucun compte n'utilise ce numéro ou cet e-mail, et aucun code n'est envoyé. signup ou absent : le compte est créé à la vérification du code s’il n’existe pas."
           }
         },
         "required": [

@@ -5,7 +5,6 @@ import {
   Inject,
   Injectable,
   Logger,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { IDENTITY_CONFIG, type IdentityConfig } from './identity.config.js';
@@ -86,33 +85,16 @@ export class AuthService {
   }
 
   /**
-   * Envoie un code. En connexion (`purpose: 'login'`), le compte doit exister :
-   * sinon 404 COMPTE_INTROUVABLE et aucun SMS n'est payé. Les limites par
-   * adresse IP freinent qui voudrait tester des numéros en masse.
+   * Envoie un code. La réponse est la même qu'un compte existe ou non :
+   * impossible de savoir qui est inscrit.
    */
   async requestCode(
     channel: Channel,
     rawDestination: string,
     client: ClientInfo,
-    purpose?: 'login' | 'signup',
   ): Promise<{ expiresIn: number; resendIn: number }> {
     const destination = this.destinationFor(channel, rawDestination);
     const c = this.config;
-
-    if (
-      purpose === 'login' &&
-      !(await this.repo.userExists(
-        channel === 'sms' ? { phone: destination } : { email: destination },
-      ))
-    ) {
-      throw new NotFoundException({
-        error: 'COMPTE_INTROUVABLE',
-        message:
-          channel === 'sms'
-            ? 'Aucun compte CORSO avec ce numéro. Créez un compte pour commencer.'
-            : 'Aucun compte CORSO avec cette adresse. Créez un compte pour commencer.',
-      });
-    }
 
     if (
       await this.repo.countRecentChallenges(destination, c.otpResendSeconds)

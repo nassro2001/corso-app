@@ -8,11 +8,7 @@ import { z } from 'zod';
 const channel = z.enum(['sms', 'email']);
 
 export const requestCodeSchema = z
-  .object({
-    channel,
-    destination: z.string().min(3).max(254),
-    purpose: z.enum(['login', 'signup']).optional(),
-  })
+  .object({ channel, destination: z.string().min(3).max(254) })
   .strict();
 
 export const verifyCodeSchema = z
@@ -61,17 +57,6 @@ export class RequestCodeBody {
       'Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail.',
   })
   destination: string;
-}
-
-export class RequestCodeBodyWithPurpose extends RequestCodeBody {
-  @ApiPropertyOptional({
-    enum: ['login', 'signup'],
-    example: 'login',
-    description:
-      "login (« J'ai déjà un compte ») : refusé avec 404 COMPTE_INTROUVABLE si aucun compte n'utilise ce numéro ou cet e-mail, et aucun code n'est envoyé. " +
-      'signup ou absent : le compte est créé à la vérification du code s’il n’existe pas.',
-  })
-  purpose?: 'login' | 'signup';
 }
 
 export class RequestCodeResponse {

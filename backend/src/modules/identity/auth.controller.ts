@@ -17,7 +17,6 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiNoContentResponse,
-  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -37,7 +36,7 @@ import {
   parseBody,
   RefreshBody,
   refreshSchema,
-  RequestCodeBodyWithPurpose,
+  RequestCodeBody,
   RequestCodeResponse,
   requestCodeSchema,
   TokensResponse,
@@ -87,10 +86,10 @@ export class AuthController {
     summary: 'Envoyer un code de connexion',
     description:
       'Envoie un code à 6 chiffres par SMS (Orange) ou par e-mail, valable 10 min. ' +
-      "Avec purpose = login (« J'ai déjà un compte »), le compte doit exister : sinon 404 COMPTE_INTROUVABLE, sans envoi. " +
+      'La réponse est la même que le compte existe ou non. ' +
       'Limites : 1 code toutes les 30 s et 5 par heure pour une même destination, 10 demandes par 15 min par adresse IP.',
   })
-  @ApiBody({ type: RequestCodeBodyWithPurpose })
+  @ApiBody({ type: RequestCodeBody })
   @ApiAcceptedResponse({
     type: RequestCodeResponse,
     description: 'Code envoyé.',
@@ -98,10 +97,6 @@ export class AuthController {
   @ApiBadRequestResponse({
     type: ErrorResponse,
     description: 'DESTINATION_INVALIDE ou REQUETE_INVALIDE.',
-  })
-  @ApiNotFoundResponse({
-    type: ErrorResponse,
-    description: 'COMPTE_INTROUVABLE (purpose = login uniquement).',
   })
   @ApiTooManyRequestsResponse({
     type: ErrorResponse,
@@ -114,7 +109,6 @@ export class AuthController {
       input.channel,
       input.destination,
       clientInfo(req),
-      input.purpose,
     );
   }
 

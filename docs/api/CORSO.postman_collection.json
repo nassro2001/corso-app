@@ -77,9 +77,9 @@
         "url": "{{baseUrl}}/auth/otp/demande",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\",\n  \"purpose\": \"login\"\n}"
+          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\"\n}"
         },
-        "description": "Envoie un code à 6 chiffres (10 min). `purpose` : `login` pour « J'ai déjà un compte » (404 COMPTE_INTROUVABLE si le numéro n'a pas de compte, aucun SMS envoyé) ; `signup` ou absent pour une inscription (le compte est créé à la vérification). Limites : 1 toutes les 30 s et 5 par heure pour un même numéro, 10 par 15 min par adresse IP.\n\nRecopiez ensuite le code reçu dans la variable `code` de la collection."
+        "description": "Envoie un code à 6 chiffres (10 min). Limites : 1 toutes les 30 s et 5 par heure pour un même numéro, 10 par 15 min par adresse IP.\n\nRecopiez ensuite le code reçu dans la variable `code` de la collection."
       },
       "response": [
         {
@@ -105,18 +105,6 @@
             }
           ],
           "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DESTINATION_INVALIDE\",\n  \"message\": \"Numéro invalide : un mobile ivoirien commence par 01, 05 ou 07.\"\n}"
-        },
-        {
-          "name": "Compte introuvable (purpose = login)",
-          "status": "Not Found",
-          "code": 404,
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"COMPTE_INTROUVABLE\",\n  \"message\": \"Aucun compte CORSO avec ce numéro. Créez un compte pour commencer.\"\n}"
         },
         {
           "name": "Trop de demandes",

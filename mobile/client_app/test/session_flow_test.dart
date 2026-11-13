@@ -108,19 +108,4 @@ void main() {
     expect(auth.isLoggedIn, isFalse);
     expect(find.text('Commencer'), findsOneWidget);
   });
-
-  testWidgets('existing-account login with an unknown number offers sign-up', (
-    tester,
-  ) async {
-    await open(tester, FakeAuthService(latency: Duration.zero));
-    await tapOn(tester, find.text("J'ai déjà un compte"));
-    await tester.enterText(find.byKey(const Key('phone-input')), '0101020304');
-    await tester.pump();
-    await tapOn(tester, find.text('Recevoir le code par SMS'));
-    expect(find.textContaining('Aucun compte CORSO'), findsOneWidget);
-    expect(find.byKey(const Key('otp-input')), findsNothing);
-
-    await tapOn(tester, find.byKey(const Key('create-account')));
-    expect(find.byKey(const Key('otp-input')), findsOneWidget);
-  });
 }

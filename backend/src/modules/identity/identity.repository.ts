@@ -156,18 +156,6 @@ export class IdentityRepository {
     return { user: rows[0], created: false };
   }
 
-  async userExists(contact: {
-    phone?: string;
-    email?: string;
-  }): Promise<boolean> {
-    const column = contact.phone ? 'phone' : 'email';
-    const { rowCount } = await this.pool.query(
-      `SELECT 1 FROM identity.users WHERE ${column} = $1`,
-      [contact.phone ?? contact.email],
-    );
-    return rowCount === 1;
-  }
-
   async findUser(id: string): Promise<UserRow | null> {
     const { rows } = await this.pool.query<UserRow>(
       `SELECT ${USER_COLUMNS} FROM identity.users u WHERE u.id = $1`,

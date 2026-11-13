@@ -37,13 +37,10 @@ abstract interface class AuthService {
   Future<bool> restoreSession();
 
   /// Envoie un code à [destination] (numéro à 10 chiffres ou e-mail).
-  /// [existingAccount] (« J'ai déjà un compte ») : le compte doit exister,
-  /// sinon [ApiException] `COMPTE_INTROUVABLE` et aucun code n'est envoyé.
   /// Lève [ApiException] (ex. `TROP_DE_DEMANDES`, `RESEAU`).
   Future<void> requestCode({
     required LoginChannel channel,
     required String destination,
-    bool existingAccount = false,
   });
 
   /// Vérifie le code et ouvre la session.
@@ -78,14 +75,9 @@ class ApiAuthService implements AuthService {
   Future<void> requestCode({
     required LoginChannel channel,
     required String destination,
-    bool existingAccount = false,
   }) => api.post(
     '/auth/otp/demande',
-    body: {
-      'channel': channel.name,
-      'destination': destination,
-      'purpose': existingAccount ? 'login' : 'signup',
-    },
+    body: {'channel': channel.name, 'destination': destination},
   );
 
   @override
@@ -157,18 +149,9 @@ class FakeAuthService implements AuthService {
   Future<void> requestCode({
     required LoginChannel channel,
     required String destination,
-    bool existingAccount = false,
   }) async {
     _attempts = 0;
     await Future<void>.delayed(latency);
-    if (existingAccount && !_known.contains(destination)) {
-      throw const ApiException(
-        statusCode: 404,
-        code: 'COMPTE_INTROUVABLE',
-        message:
-            'Aucun compte CORSO avec ce numéro. Créez un compte pour commencer.',
-      );
-    }
   }
 
   @override
