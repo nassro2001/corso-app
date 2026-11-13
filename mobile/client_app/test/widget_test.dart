@@ -127,7 +127,8 @@ void main() {
     await tester.pump();
     expect(find.text('Numéro vérifié'), findsOneWidget);
 
-    await tapOn(tester, find.text('Continuer'));
+    // Pas de bouton à toucher : la suite s'ouvre toute seule.
+    await tester.pump(const Duration(milliseconds: 800));
     await tester.pumpAndSettle();
     expect(find.text('Comment vous appelez-vous ?'), findsOneWidget);
   });

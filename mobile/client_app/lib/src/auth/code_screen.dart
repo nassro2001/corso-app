@@ -45,6 +45,7 @@ class _CodeScreenState extends State<CodeScreen> {
   final _code = TextEditingController();
   final _focus = FocusNode();
   Timer? _timer;
+  Timer? _next;
   late int _secondsLeft;
   _Status _status = _Status.typing;
   bool _resent = false;
@@ -64,9 +65,16 @@ class _CodeScreenState extends State<CodeScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _next?.cancel();
     _code.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Après le bon code : Profil à remplir, ou « Bienvenue, Mehdi ! ».
+  void _goNext() {
+    _next?.cancel();
+    if (mounted) context.go(_needsProfile ? '/profil' : '/bon-retour');
   }
 
   void _startCountdown() {
@@ -105,6 +113,8 @@ class _CodeScreenState extends State<CodeScreen> {
       _timer?.cancel();
       _focus.unfocus();
       HapticFeedback.mediumImpact();
+      // Connexion automatique : le temps de voir la coche, puis la suite.
+      _next = Timer(const Duration(milliseconds: 700), _goNext);
     } on InvalidCodeException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -406,16 +416,15 @@ class _CodeScreenState extends State<CodeScreen> {
                             ? 'Numéro vérifié'
                             : 'Adresse vérifiée',
                         body: _needsProfile
-                            ? 'Vous êtes connecté. Créons votre profil.'
-                            : 'Vous êtes connecté. Content de vous revoir !',
+                            ? 'Vous êtes connecté. Créons votre profil…'
+                            : 'Vous êtes connecté. Un instant…',
                       ),
                     if (_resent || verified) const SizedBox(height: 14),
                     FilledButton(
+                      // Vérification et suite automatiques ; le bouton
+                      // reste pour qui touche avant.
                       onPressed: verified
-                          // Profil à remplir : écran Profil ; sinon : Accueil.
-                          ? () => context.go(
-                              _needsProfile ? '/profil' : '/accueil',
-                            )
+                          ? _goNext
                           : (canVerify ? _verify : null),
                       child: _status == _Status.checking
                           ? const SizedBox.square(

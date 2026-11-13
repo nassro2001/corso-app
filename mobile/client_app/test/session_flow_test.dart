@@ -82,9 +82,10 @@ void main() {
     await tester.pump();
     await tapOn(tester, find.text('Recevoir le code par SMS'));
     await tester.enterText(find.byKey(const Key('otp-input')), '123456');
-    await wait(tester, 500);
-    expect(find.textContaining('Content de vous revoir'), findsOneWidget);
-    await tapOn(tester, find.text('Continuer'));
+    // Vérifié tout seul, puis « Bienvenue, Awa ! », puis l'Accueil.
+    await wait(tester, 1500);
+    expect(find.text('Bienvenue, Awa !'), findsOneWidget);
+    await wait(tester, 2500);
     expect(find.text('Où livrer ?'), findsOneWidget);
   });
 

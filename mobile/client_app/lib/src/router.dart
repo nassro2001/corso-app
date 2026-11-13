@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'auth/code_screen.dart';
 import 'auth/login_screen.dart';
+import 'auth/welcome_back_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
 import 'home/home_shell.dart';
@@ -53,6 +54,10 @@ GoRouter buildRouter({
             state.extra is CodeRequest ? null : '/connexion',
         builder: (context, state) =>
             CodeScreen(auth: auth, request: state.extra! as CodeRequest),
+      ),
+      GoRoute(
+        path: '/bon-retour',
+        builder: (context, state) => WelcomeBackScreen(profiles: profiles),
       ),
       GoRoute(
         path: '/profil',

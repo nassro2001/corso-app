@@ -41,6 +41,7 @@ void main() {
     ('adresse', '/adresse', 844.0, null),
     ('adresse-choisie', '/adresse', 844.0, 'port'),
     ('devis', '/devis', 844.0, null),
+    ('bon-retour', '/bon-retour', 844.0, null),
   ]) {
     testWidgets('screenshot $name', (tester) async {
       await tester.runAsync(_loadFonts);
