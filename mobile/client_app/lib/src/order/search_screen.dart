@@ -262,7 +262,7 @@ class _Searching extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Zone 4, Marcory → ${trip.destination.name}',
+                            '${trip.pickupLabel} → ${trip.destination.name}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: CorsoFonts.manrope(

@@ -133,6 +133,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: _RouteInput(
+                      pickup: widget.draft.pickupLabel,
                       controller: _query,
                       focusNode: _focus,
                       autofocus: _pick == null,
@@ -283,8 +284,11 @@ class _RouteInput extends StatelessWidget {
     required this.onChanged,
     required this.onClear,
     required this.onEditOrigin,
+    required this.pickup,
   });
 
+  /// Texte du point de chargement.
+  final String pickup;
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool autofocus;
@@ -339,7 +343,7 @@ class _RouteInput extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Ma position · Zone 4, Marcory',
+                              pickup,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CorsoFonts.manrope(

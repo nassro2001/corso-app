@@ -2,6 +2,7 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'src/location/location_service.dart';
 import 'src/router.dart';
 
 /// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
@@ -26,7 +27,15 @@ void main() {
     profiles = ApiProfileService(api: api, session: session);
     quotes = ApiQuoteService(api: api, session: session);
   }
-  runApp(CorsoClientApp(auth: auth, profiles: profiles, quotes: quotes));
+  runApp(
+    CorsoClientApp(
+      auth: auth,
+      profiles: profiles,
+      quotes: quotes,
+      location: DeviceLocationService(),
+      googleMaps: true,
+    ),
+  );
 }
 
 class CorsoClientApp extends StatefulWidget {
@@ -35,6 +44,8 @@ class CorsoClientApp extends StatefulWidget {
     required this.auth,
     required this.profiles,
     this.quotes,
+    this.location = const FakeLocationService(),
+    this.googleMaps = false,
   });
 
   final AuthService auth;
@@ -42,6 +53,12 @@ class CorsoClientApp extends StatefulWidget {
 
   /// Par défaut : devis de démonstration (tests).
   final QuoteService? quotes;
+
+  /// GPS du téléphone (point de chargement) ; aucun dans les tests.
+  final LocationService location;
+
+  /// Vraie carte Google ; carte dessinée dans les tests (pas de vue native).
+  final bool googleMaps;
 
   @override
   State<CorsoClientApp> createState() => _CorsoClientAppState();
@@ -52,6 +69,8 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     auth: widget.auth,
     profiles: widget.profiles,
     quotes: widget.quotes,
+    location: widget.location,
+    googleMaps: widget.googleMaps,
   );
 
   @override

@@ -73,7 +73,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
     });
     try {
       final quote = await widget.quotes.quote(
-        from: defaultPickup,
+        from: draft.pickup,
         to: draft.destination!.position,
         handlers: draft.handlers,
       );
@@ -172,7 +172,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Header(place: place, quote: quote),
+                _Header(place: place, quote: quote, pickup: draft.pickupLabel),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -289,7 +289,14 @@ class _QuoteError extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.place, required this.quote});
+  const _Header({
+    required this.place,
+    required this.quote,
+    required this.pickup,
+  });
+
+  /// Texte du point de chargement.
+  final String pickup;
 
   final Place place;
 
@@ -374,7 +381,7 @@ class _Header extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Zone 4, Marcory',
+                        pickup,
                         style: bold,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

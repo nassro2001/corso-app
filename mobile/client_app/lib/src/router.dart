@@ -6,6 +6,7 @@ import 'auth/login_screen.dart';
 import 'auth/welcome_back_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
+import 'location/location_service.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
 import 'order/order_draft.dart';
@@ -23,6 +24,8 @@ GoRouter buildRouter({
   QuoteService? quotes,
   OrderDraft? draft,
   TripController? trip,
+  LocationService location = const FakeLocationService(),
+  bool googleMaps = false,
   String initialLocation = '/',
 }) {
   final placeSearch = places ?? FakePlaceSearch();
@@ -65,8 +68,13 @@ GoRouter buildRouter({
       ),
       GoRoute(
         path: '/accueil',
-        builder: (context, state) =>
-            HomeShell(profiles: profiles, draft: order, auth: auth),
+        builder: (context, state) => HomeShell(
+          profiles: profiles,
+          draft: order,
+          auth: auth,
+          location: location,
+          googleMaps: googleMaps,
+        ),
       ),
       GoRoute(
         path: '/adresse',

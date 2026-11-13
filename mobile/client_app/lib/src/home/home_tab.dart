@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
+import '../location/google_map_view.dart';
 import 'city_map.dart';
 import 'vehicle_visuals.dart';
 
@@ -18,7 +19,11 @@ class HomeTab extends StatefulWidget {
     required this.draft,
     required this.bottomInset,
     required this.onNotYetAvailable,
+    this.googleMaps = false,
   });
+
+  /// Afficher la vraie carte Google (désactivée dans les tests).
+  final bool googleMaps;
 
   final CustomerProfile? profile;
   final OrderDraft draft;
@@ -53,7 +58,14 @@ class _HomeTabState extends State<HomeTab> {
               left: 0,
               right: 0,
               height: mapHeight,
-              child: const CityMap(),
+              // Vraie carte Google (appli) ; carte dessinée (tests, démo).
+              child: widget.googleMaps
+                  ? ListenableBuilder(
+                      listenable: widget.draft,
+                      builder: (context, _) =>
+                          GoogleMapView(center: widget.draft.pickup),
+                    )
+                  : const CityMap(),
             ),
             Positioned(
               top: top + 12,
@@ -133,7 +145,15 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
             const SizedBox(height: 16),
-            item(_RouteBox(onTap: widget.onNotYetAvailable)),
+            item(
+              ListenableBuilder(
+                listenable: widget.draft,
+                builder: (context, _) => _RouteBox(
+                  pickup: widget.draft.pickupLabel,
+                  onTap: widget.onNotYetAvailable,
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             item(
               Row(
@@ -361,8 +381,9 @@ class _NearbyTrucks extends StatelessWidget {
 }
 
 class _RouteBox extends StatelessWidget {
-  const _RouteBox({required this.onTap});
+  const _RouteBox({required this.pickup, required this.onTap});
 
+  final String pickup;
   final ValueChanged<String> onTap;
 
   @override
@@ -400,7 +421,7 @@ class _RouteBox extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Ma position · Zone 4, Marcory',
+                              pickup,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CorsoFonts.manrope(

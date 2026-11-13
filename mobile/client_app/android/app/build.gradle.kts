@@ -1,3 +1,12 @@
+import java.util.Properties
+
+// Clé Google Maps de l'appli : dans android/local.properties (jamais commité),
+// ligne MAPS_API_KEY=… Sans clé, la carte Google reste grise.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +36,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["mapsApiKey"] =
+            localProperties.getProperty("MAPS_API_KEY", "")
     }
 
     buildTypes {

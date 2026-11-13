@@ -113,6 +113,8 @@ class TripController extends ChangeNotifier {
   Timer? _timer;
 
   // Résumé figé au moment de « Commander ».
+  /// « Ma position actuelle » ou « Zone 4, Marcory ».
+  String pickupLabel = 'Zone 4, Marcory';
   late Place destination;
   late VehicleCategory vehicle;
   late int price;
@@ -132,6 +134,7 @@ class TripController extends ChangeNotifier {
 
   /// Lance la recherche d'un transporteur (aucun paiement à ce stade).
   void start(OrderDraft draft, int quotedPrice) {
+    pickupLabel = draft.pickupLabel;
     destination = draft.destination!;
     vehicle = draft.vehicle;
     scheduledAt = draft.scheduledAt;

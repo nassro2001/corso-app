@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
+import '../location/location_service.dart';
 import 'home_tab.dart';
 import 'pill_nav_bar.dart';
 
@@ -14,7 +15,13 @@ class HomeShell extends StatefulWidget {
     required this.profiles,
     required this.draft,
     required this.auth,
+    this.location = const FakeLocationService(),
+    this.googleMaps = false,
   });
+
+  /// Position GPS du client (point de chargement).
+  final LocationService location;
+  final bool googleMaps;
 
   final ProfileService profiles;
   final OrderDraft draft;
@@ -39,6 +46,13 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     // Appli rouverte : le profil n'est pas encore en mémoire.
     if (widget.profiles.current == null) _loadProfile();
+    _locate();
+  }
+
+  Future<void> _locate() async {
+    if (widget.draft.pickupFromGps) return;
+    final here = await widget.location.current();
+    if (here != null && mounted) widget.draft.setPickupFromGps(here);
   }
 
   Future<void> _loadProfile() async {
@@ -113,6 +127,7 @@ class _HomeShellState extends State<HomeShell> {
                   draft: widget.draft,
                   bottomInset: navSpace,
                   onNotYetAvailable: _notYet,
+                  googleMaps: widget.googleMaps,
                 ),
                 const _ComingSoon(
                   icon: Icons.local_shipping_outlined,
