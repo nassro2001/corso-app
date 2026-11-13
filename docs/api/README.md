@@ -63,6 +63,12 @@ Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`
 - En-têtes de sécurité (helmet).
 - Les journaux masquent les numéros (`+225 07 •• •• 56`) et ne contiennent jamais un code, sauf le faux SMS du mode développement.
 
+## E-mails
+
+En développement, les e-mails partent vers **Mailpit** (`docker compose up -d mailpit`), une fausse boîte mail locale : ils se lisent sur <http://localhost:8025>, avec leur vraie mise en page. Réglages dans `backend/.env` : `EMAIL_PROVIDER=smtp`, `SMTP_HOST=localhost`, `SMTP_PORT=1025`. Avec `EMAIL_PROVIDER=console`, le code s'affiche dans le terminal du serveur comme pour les SMS.
+
+En production, renseigner le serveur SMTP du fournisseur choisi (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`) ; le serveur refuse de démarrer avec `EMAIL_PROVIDER=console`.
+
 ## SMS Orange
 
 Pour envoyer de vrais SMS, renseigner dans `backend/.env` (en production : dans le coffre de secrets) :

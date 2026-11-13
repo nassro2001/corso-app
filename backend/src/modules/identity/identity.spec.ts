@@ -6,7 +6,9 @@ import {
 } from './contact.js';
 import type { IdentityConfig } from './identity.config.js';
 import { IpRateLimiter } from './ip-rate-limiter.js';
-import { OrangeSmsSender } from './messaging/senders.js';
+import nodemailer from 'nodemailer';
+import { OrangeSmsSender, otpMessage } from './messaging/senders.js';
+import { otpEmail, SmtpEmailSender } from './messaging/smtp-email.js';
 import { generateOtpCode, hashOtpCode, otpMatches } from './otp.js';
 import { AccessTokens, hashRefreshToken, newRefreshToken } from './tokens.js';
 
@@ -77,6 +79,7 @@ async function testConfig(): Promise<IdentityConfig> {
     otpResendSeconds: 30,
     otpMaxPerHour: 5,
     sms: { provider: 'console' },
+    email: { provider: 'console' },
   };
 }
 
@@ -214,5 +217,56 @@ describe('OrangeSmsSender', () => {
     await expect(sender.send('+2250708123456', 'x')).rejects.toThrow(
       'HTTP 400',
     );
+  });
+});
+
+describe('SmtpEmailSender', () => {
+  const config = {
+    provider: 'smtp' as const,
+    host: 'localhost',
+    port: 1025,
+    secure: false,
+    from: 'CORSO <no-reply@corso.ci>',
+  };
+
+  it('builds a CORSO e-mail with the code in subject, text and HTML', () => {
+    const email = otpEmail(otpMessage('482913'));
+    expect(email.subject).toBe('Votre code CORSO : 482913');
+    expect(email.text).toContain('482913');
+    expect(email.html).toContain('4&nbsp;8&nbsp;2&nbsp;9&nbsp;1&nbsp;3');
+    expect(email.html).toContain('Ne le communiquez à personne');
+  });
+
+  it('sends through the SMTP transport', async () => {
+    const transport = nodemailer.createTransport({ jsonTransport: true });
+    const sent: { message: string }[] = [];
+    const sendMail = transport.sendMail.bind(transport);
+    transport.sendMail = (async (mail: object) => {
+      const info = await sendMail(mail);
+      sent.push(info as unknown as { message: string });
+      return info;
+    }) as typeof transport.sendMail;
+
+    await new SmtpEmailSender(config, transport).send(
+      'awa@test.ci',
+      otpMessage('123456'),
+    );
+    const mail = JSON.parse(sent[0].message);
+    expect(mail.to[0].address).toBe('awa@test.ci');
+    expect(mail.from.address).toBe('no-reply@corso.ci');
+    expect(mail.subject).toBe('Votre code CORSO : 123456');
+  });
+
+  it('never logs the code when sending fails', async () => {
+    const transport = nodemailer.createTransport({ jsonTransport: true });
+    transport.sendMail = (async () => {
+      throw new Error('ECONNREFUSED');
+    }) as typeof transport.sendMail;
+    await expect(
+      new SmtpEmailSender(config, transport).send(
+        'awa@test.ci',
+        otpMessage('123456'),
+      ),
+    ).rejects.toThrow(/impossible/);
   });
 });

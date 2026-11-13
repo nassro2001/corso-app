@@ -28,6 +28,19 @@ export interface IdentityConfig {
         senderNumber: string;
         senderName?: string;
       };
+  email:
+    | { provider: 'console' }
+    | {
+        provider: 'smtp';
+        host: string;
+        port: number;
+        /** TLS dès la connexion (port 465) ; sinon STARTTLS si le serveur le propose. */
+        secure: boolean;
+        user?: string;
+        password?: string;
+        /** Expéditeur, ex. « CORSO <no-reply@corso.ci> ». */
+        from: string;
+      };
 }
 
 function required(name: string): string {
@@ -66,6 +79,11 @@ export async function loadIdentityConfig(): Promise<IdentityConfig> {
     throw new Error('SMS_PROVIDER=console est interdit en production');
   }
 
+  const emailProvider = process.env.EMAIL_PROVIDER ?? 'console';
+  if (production && emailProvider === 'console') {
+    throw new Error('EMAIL_PROVIDER=console est interdit en production');
+  }
+
   return {
     production,
     jwtPrivateKeyPem: privateKey,
@@ -86,6 +104,18 @@ export async function loadIdentityConfig(): Promise<IdentityConfig> {
             clientSecret: required('ORANGE_SMS_CLIENT_SECRET'),
             senderNumber: required('ORANGE_SMS_SENDER_NUMBER'),
             senderName: process.env.ORANGE_SMS_SENDER_NAME,
+          }
+        : { provider: 'console' },
+    email:
+      emailProvider === 'smtp'
+        ? {
+            provider: 'smtp',
+            host: required('SMTP_HOST'),
+            port: Number(process.env.SMTP_PORT ?? 587),
+            secure: process.env.SMTP_SECURE === 'true',
+            user: process.env.SMTP_USER || undefined,
+            password: process.env.SMTP_PASSWORD || undefined,
+            from: process.env.EMAIL_FROM ?? 'CORSO <no-reply@corso.ci>',
           }
         : { provider: 'console' },
   };

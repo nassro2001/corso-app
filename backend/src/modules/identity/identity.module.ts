@@ -16,6 +16,7 @@ import {
   SMS_SENDER,
 } from './messaging/senders.js';
 import { ProfileController } from './profile.controller.js';
+import { SmtpEmailSender } from './messaging/smtp-email.js';
 import { AccessTokens } from './tokens.js';
 
 // Comptes & identité : connexion par code SMS ou e-mail, sessions, rôles
@@ -37,8 +38,14 @@ import { AccessTokens } from './tokens.js';
           : new ConsoleSender('SMS'),
       inject: [IDENTITY_CONFIG],
     },
-    // E-mail : fournisseur à brancher (en attendant : journaux du serveur).
-    { provide: EMAIL_SENDER, useValue: new ConsoleSender('E-mail') },
+    {
+      provide: EMAIL_SENDER,
+      useFactory: (config: IdentityConfig) =>
+        config.email.provider === 'smtp'
+          ? new SmtpEmailSender(config.email)
+          : new ConsoleSender('E-mail'),
+      inject: [IDENTITY_CONFIG],
+    },
     IdentityRepository,
     AuthService,
     // Toutes les routes de l'API exigent une session, sauf celles marquées @Public().

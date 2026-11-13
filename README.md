@@ -53,7 +53,7 @@ Chaque route est décrite dans [docs/api](docs/api/README.md) : collection Postm
 Serveur :
 
 ```bash
-docker compose up -d db
+docker compose up -d db mailpit   # base + fausse boîte mail
 cd backend
 cp .env.example .env
 npm ci
@@ -71,6 +71,8 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001/api
 flutter test
 ```
+
+Les e-mails envoyés par le serveur en développement (codes de connexion) arrivent dans Mailpit, une fausse boîte mail locale : <http://localhost:8025>. Rien ne part sur Internet.
 
 `10.0.2.2` est l'adresse de votre machine vue depuis l'émulateur Android. L'appli client se connecte au vrai serveur (lancez-le d'abord) : le code de connexion s'affiche dans le terminal du serveur tant que les SMS Orange ne sont pas configurés.
 
