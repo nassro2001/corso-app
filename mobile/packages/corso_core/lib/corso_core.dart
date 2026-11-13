@@ -3,6 +3,7 @@ library;
 
 export 'src/api_client.dart';
 export 'src/auth/auth_service.dart';
+export 'src/auth/session.dart';
 export 'src/auth/contact_format.dart';
 export 'src/corso_theme.dart';
 export 'src/places/places.dart';

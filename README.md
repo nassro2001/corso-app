@@ -72,7 +72,11 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3001/api
 flutter test
 ```
 
-`10.0.2.2` est l'adresse de votre machine vue depuis l'émulateur Android.
+`10.0.2.2` est l'adresse de votre machine vue depuis l'émulateur Android. L'appli client se connecte au vrai serveur (lancez-le d'abord) : le code de connexion s'affiche dans le terminal du serveur tant que les SMS Orange ne sont pas configurés.
+
+Démonstration sans serveur (faux services, code `123456`) : `flutter run --dart-define=CORSO_DEMO=true`.
+
+Sécurité réseau : la version de production n'accepte que HTTPS (refusé au démarrage sinon, et `usesCleartextTraffic=false` sur Android). Le HTTP vers `10.0.2.2` / `localhost` n'est autorisé que dans la version de développement.
 
 ## À faire avant la production
 

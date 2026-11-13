@@ -75,6 +75,9 @@ class _LoginScreenState extends State<LoginScreen> {
         '/code',
         extra: CodeRequest(channel: _channel, destination: destination),
       );
+    } on ApiException catch (e) {
+      // Message du serveur (numéro invalide, trop de demandes, réseau…).
+      setState(() => _error = e.message);
     } catch (_) {
       setState(
         () => _error =

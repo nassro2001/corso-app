@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../auth/welcome_screen.dart';
 
@@ -13,10 +14,15 @@ import '../auth/welcome_screen.dart';
 class LaunchScreen extends StatefulWidget {
   const LaunchScreen({
     super.key,
+    required this.auth,
     this.minimumDisplay = const Duration(milliseconds: 1600),
   });
 
-  /// Durée minimale d'affichage (plus tard : le temps de restaurer la session).
+  /// Pendant l'animation, on reprend la session enregistrée : un client déjà
+  /// connecté va directement à l'Accueil.
+  final AuthService auth;
+
+  /// Durée minimale d'affichage.
   final Duration minimumDisplay;
 
   @override
@@ -56,13 +62,25 @@ class _LaunchScreenState extends State<LaunchScreen>
     }
     _intro.forward();
     _dots.repeat();
-    Future<void>.delayed(widget.minimumDisplay, () async {
-      if (!mounted) return;
-      await _exit.forward();
-      if (!mounted) return;
+    _start();
+  }
+
+  Future<void> _start() async {
+    final results = await Future.wait([
+      Future<void>.delayed(widget.minimumDisplay).then((_) => true),
+      widget.auth.restoreSession().catchError((_) => false),
+    ]);
+    if (!mounted) return;
+    if (results[1]) {
+      // Déjà connecté : pas de page Bienvenue, direction l'Accueil.
       _dots.stop();
-      setState(() => _done = true);
-    });
+      context.go('/accueil');
+      return;
+    }
+    await _exit.forward();
+    if (!mounted) return;
+    _dots.stop();
+    setState(() => _done = true);
   }
 
   @override

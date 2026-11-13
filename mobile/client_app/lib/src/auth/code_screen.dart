@@ -49,6 +49,10 @@ class _CodeScreenState extends State<CodeScreen> {
   _Status _status = _Status.typing;
   bool _resent = false;
 
+  /// Message d'erreur sous les cases (code faux, réseau, trop de demandes).
+  String? _error;
+  bool _isNewUser = false;
+
   @override
   void initState() {
     super.initState();
@@ -84,17 +88,45 @@ class _CodeScreenState extends State<CodeScreen> {
   Future<void> _verify() async {
     if (_code.text.length != _length || _status == _Status.checking) return;
     setState(() => _status = _Status.checking);
-    final ok = await widget.auth.verifyCode(
-      channel: widget.request.channel,
-      destination: widget.request.destination,
-      code: _code.text,
-    );
-    if (!mounted) return;
-    setState(() => _status = ok ? _Status.verified : _Status.wrong);
-    if (ok) {
+    final sms = widget.request.isSms ? 'SMS' : 'message';
+    try {
+      final result = await widget.auth.verifyCode(
+        channel: widget.request.channel,
+        destination: widget.request.destination,
+        code: _code.text,
+      );
+      if (!mounted) return;
+      setState(() {
+        _status = _Status.verified;
+        _isNewUser = result.isNewUser;
+        _error = null;
+      });
       _timer?.cancel();
       _focus.unfocus();
       HapticFeedback.mediumImpact();
+    } on InvalidCodeException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _status = _Status.wrong;
+        _error = switch (e.attemptsLeft) {
+          0 => 'Code expiré ou trop d\'essais. Demandez un nouveau code.',
+          1 =>
+            'Code incorrect. Dernier essai avant de devoir redemander un code.',
+          final n =>
+            'Code incorrect. Vérifiez le $sms. Il vous reste $n essais.',
+        };
+        // Plus d'essai : on autorise tout de suite un nouvel envoi.
+        if (e.attemptsLeft == 0) {
+          _timer?.cancel();
+          _secondsLeft = 0;
+        }
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _status = _Status.wrong;
+        _error = e.message;
+      });
     }
   }
 
@@ -103,12 +135,30 @@ class _CodeScreenState extends State<CodeScreen> {
     setState(() {
       _status = _Status.typing;
       _resent = true;
+      _error = null;
     });
     _startCountdown();
-    await widget.auth.requestCode(
-      channel: widget.request.channel,
-      destination: widget.request.destination,
-    );
+    try {
+      await widget.auth.requestCode(
+        channel: widget.request.channel,
+        destination: widget.request.destination,
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _resent = false;
+        _status = _Status.wrong;
+        _error = e.message;
+        if (e.retryAfter != null) {
+          _timer?.cancel();
+          _secondsLeft = e.retryAfter!.clamp(1, 3600);
+          _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+            if (_secondsLeft <= 1) timer.cancel();
+            setState(() => _secondsLeft--);
+          });
+        }
+      });
+    }
   }
 
   void _showHelp() {
@@ -270,9 +320,10 @@ class _CodeScreenState extends State<CodeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Code incorrect. Vérifiez le '
-                              '${request.isSms ? 'SMS' : 'message'} '
-                              'et réessayez.',
+                              _error ??
+                                  'Code incorrect. Vérifiez le '
+                                      '${request.isSms ? 'SMS' : 'message'} '
+                                      'et réessayez.',
                               style: CorsoFonts.manrope(
                                 size: 14,
                                 weight: FontWeight.w600,
@@ -353,12 +404,16 @@ class _CodeScreenState extends State<CodeScreen> {
                         title: request.isSms
                             ? 'Numéro vérifié'
                             : 'Adresse vérifiée',
-                        body: 'Vous êtes connecté.',
+                        body: _isNewUser
+                            ? 'Vous êtes connecté. Créons votre profil.'
+                            : 'Vous êtes connecté. Content de vous revoir !',
                       ),
                     if (_resent || verified) const SizedBox(height: 14),
                     FilledButton(
                       onPressed: verified
-                          ? () => context.go('/profil')
+                          // Nouveau compte : Profil ; compte existant : Accueil.
+                          ? () =>
+                                context.go(_isNewUser ? '/profil' : '/accueil')
                           : (canVerify ? _verify : null),
                       child: _status == _Status.checking
                           ? const SizedBox.square(

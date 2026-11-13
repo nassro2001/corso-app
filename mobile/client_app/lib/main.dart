@@ -4,12 +4,26 @@ import 'package:go_router/go_router.dart';
 
 import 'src/router.dart';
 
+/// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
+/// (faux services, code 123456).
+const _demo = bool.fromEnvironment('CORSO_DEMO');
+
 void main() {
-  // Les modules Identity et Profil du serveur n'existent pas encore :
-  // faux services (code de test 123456).
-  runApp(
-    CorsoClientApp(auth: FakeAuthService(), profiles: FakeProfileService()),
-  );
+  WidgetsFlutterBinding.ensureInitialized();
+  final AuthService auth;
+  if (_demo) {
+    auth = FakeAuthService();
+  } else {
+    // Connexion réelle : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
+    // vu depuis l'émulateur : http://10.0.2.2:3001/api).
+    final api = CorsoApiClient();
+    auth = ApiAuthService(
+      api: api,
+      session: SessionManager(api: api, store: SecureTokenStore()),
+    );
+  }
+  // Le profil sera branché sur le serveur à l'étape suivante.
+  runApp(CorsoClientApp(auth: auth, profiles: FakeProfileService()));
 }
 
 class CorsoClientApp extends StatefulWidget {

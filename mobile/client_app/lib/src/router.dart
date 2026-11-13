@@ -31,7 +31,10 @@ GoRouter buildRouter({
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const LaunchScreen()),
+      GoRoute(
+        path: '/',
+        builder: (context, state) => LaunchScreen(auth: auth),
+      ),
       GoRoute(
         path: '/bienvenue',
         builder: (context, state) => const WelcomeScreen(),
@@ -58,7 +61,7 @@ GoRouter buildRouter({
       GoRoute(
         path: '/accueil',
         builder: (context, state) =>
-            HomeShell(profiles: profiles, draft: order),
+            HomeShell(profiles: profiles, draft: order, auth: auth),
       ),
       GoRoute(
         path: '/adresse',

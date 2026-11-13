@@ -29,24 +29,22 @@ void main() {
     expect(isValidEmail('awa exemple.ci'), isFalse);
   });
 
-  test('FakeAuthService accepts only its code', () async {
+  test('FakeAuthService: wrong code, then new account, then known', () async {
     final auth = FakeAuthService(latency: Duration.zero);
-    const args = (channel: LoginChannel.sms, destination: '0708123456');
-    expect(
-      await auth.verifyCode(
-        channel: args.channel,
-        destination: args.destination,
-        code: '123456',
-      ),
-      isTrue,
+    Future<LoginResult> verify(String code) => auth.verifyCode(
+      channel: LoginChannel.sms,
+      destination: '0708123456',
+      code: code,
     );
-    expect(
-      await auth.verifyCode(
-        channel: args.channel,
-        destination: args.destination,
-        code: '000000',
+
+    await expectLater(
+      verify('000000'),
+      throwsA(
+        isA<InvalidCodeException>().having((e) => e.attemptsLeft, 'left', 4),
       ),
-      isFalse,
     );
+    expect((await verify('123456')).isNewUser, isTrue);
+    expect(auth.isLoggedIn, isTrue);
+    expect((await verify('123456')).isNewUser, isFalse);
   });
 }

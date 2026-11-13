@@ -9,10 +9,16 @@ import 'pill_nav_bar.dart';
 
 /// Écran 5 : Accueil, avec la barre de navigation flottante (pilule sombre).
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, required this.profiles, required this.draft});
+  const HomeShell({
+    super.key,
+    required this.profiles,
+    required this.draft,
+    required this.auth,
+  });
 
   final ProfileService profiles;
   final OrderDraft draft;
+  final AuthService auth;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -39,6 +45,32 @@ class _HomeShellState extends State<HomeShell> {
           backgroundColor: CorsoColors.navy,
         ),
       );
+  }
+
+  Future<void> _logout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Se déconnecter ?'),
+        content: const Text(
+          'Vous devrez recevoir un nouveau code pour vous reconnecter.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: CorsoColors.error),
+            child: const Text('Se déconnecter'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.auth.logout();
+    if (mounted) context.go('/bienvenue');
   }
 
   @override
@@ -72,10 +104,27 @@ class _HomeShellState extends State<HomeShell> {
                   text:
                       'Vos paiements Mobile Money et vos reçus apparaîtront ici.',
                 ),
-                const _ComingSoon(
+                _ComingSoon(
                   icon: Icons.person_outline_rounded,
                   title: 'Votre compte',
                   text: 'Profil, adresses enregistrées et réglages.',
+                  action: OutlinedButton.icon(
+                    key: const Key('logout'),
+                    onPressed: _logout,
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Se déconnecter'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(200, 52),
+                      foregroundColor: CorsoColors.navy,
+                      side: const BorderSide(
+                        color: CorsoColors.border,
+                        width: 2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -107,11 +156,13 @@ class _ComingSoon extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String text;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +190,7 @@ class _ComingSoon extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(text, style: theme.bodyLarge, textAlign: TextAlign.center),
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),

@@ -1,0 +1,69 @@
+// Vérifie la connexion de l'appli contre un VRAI serveur CORSO lancé en local.
+//   1. Serveur : PORT=3002 node dist/main.js > journal.log (dans backend/)
+//   2. flutter test tool/live_api_check_test.dart
+//        --dart-define=LIVE_API=http://localhost:3002/api
+//        --dart-define=LIVE_LOG=C:/dev/tmp/api3002.log
+// Le code SMS est relu dans le journal du serveur (mode développement).
+// (Hors de test/ : ne tourne pas avec les tests normaux.)
+import 'dart:io';
+
+import 'package:corso_core/corso_core.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+
+const _api = String.fromEnvironment('LIVE_API');
+const _log = String.fromEnvironment('LIVE_LOG');
+
+void main() {
+  test('login, /moi, refresh rotation, logout against the real API', () async {
+    final api = CorsoApiClient(baseUrl: _api, httpClient: http.Client());
+    final store = MemoryTokenStore();
+    final session = SessionManager(api: api, store: store);
+    final auth = ApiAuthService(api: api, session: session);
+    final phone =
+        '07${(DateTime.now().millisecondsSinceEpoch % 100000000).toString().padLeft(8, '0')}';
+
+    await auth.requestCode(channel: LoginChannel.sms, destination: phone);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final code = RegExp(
+      r'est (\d{6})',
+    ).allMatches(File(_log).readAsStringSync()).last.group(1)!;
+
+    await expectLater(
+      auth.verifyCode(
+        channel: LoginChannel.sms,
+        destination: phone,
+        code: code == '000000' ? '111111' : '000000',
+      ),
+      throwsA(
+        isA<InvalidCodeException>().having((e) => e.attemptsLeft, 'left', 4),
+      ),
+    );
+
+    final result = await auth.verifyCode(
+      channel: LoginChannel.sms,
+      destination: phone,
+      code: code,
+    );
+    expect(result.isNewUser, isTrue);
+    expect(auth.verifiedContact, phone);
+    final firstRefresh = store.token;
+
+    final me = await session.authorized((t) => api.get('/moi', bearer: t));
+    expect(me['phone'], '+225$phone');
+
+    // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.
+    final reopened = SessionManager(api: api, store: store);
+    expect(await reopened.restore(), isTrue);
+    expect(store.token, isNot(firstRefresh), reason: 'rotation');
+
+    await expectLater(
+      auth.requestCode(channel: LoginChannel.sms, destination: phone),
+      throwsA(isA<ApiException>().having((e) => e.retryAfter, 'retry', 30)),
+    );
+
+    await reopened.logout();
+    expect(store.token, isNull);
+    expect(await SessionManager(api: api, store: store).restore(), isFalse);
+  });
+}
