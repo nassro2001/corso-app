@@ -366,6 +366,53 @@
           "Compte"
         ]
       }
+    },
+    "/api/devis": {
+      "post": {
+        "description": "Calcule l'itinéraire (Google Routes, ou estimation locale) puis le prix fixe de chaque véhicule. Le devis est enregistré 15 min : la commande le référencera, le prix ne vient jamais de l’appli. Départ et arrivée doivent être en Côte d'Ivoire.",
+        "operationId": "QuoteController_quote",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE (hors Côte d’Ivoire)."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obtenir le prix fixe",
+        "tags": [
+          "Commande"
+        ]
+      }
     }
   },
   "info": {
@@ -712,6 +759,160 @@
           "firstName",
           "lastName",
           "type"
+        ]
+      },
+      "PointBody": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": 5.2939,
+            "description": "Latitude."
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9862,
+            "description": "Longitude."
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "QuoteBody": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "Point de chargement.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointBody"
+              }
+            ]
+          },
+          "to": {
+            "example": {
+              "lat": 5.2605,
+              "lng": -4.002
+            },
+            "description": "Point de livraison.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointBody"
+              }
+            ]
+          },
+          "handlers": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "default": 0,
+            "example": 2,
+            "description": "Manutentionnaires demandés."
+          },
+          "urgent": {
+            "type": "boolean",
+            "default": false,
+            "example": false
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "QuoteOption": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T"
+          },
+          "price": {
+            "type": "number",
+            "example": 38500,
+            "description": "Prix fixe TTC en FCFA, manutention et urgence comprises."
+          },
+          "handlingPerPerson": {
+            "type": "number",
+            "example": 3000,
+            "description": "Prix d’un manutentionnaire pour ce véhicule (information)."
+          }
+        },
+        "required": [
+          "category",
+          "price",
+          "handlingPerPerson"
+        ]
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37",
+            "description": "À joindre à la commande : le prix est celui du devis."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-13T15:25:00.000Z",
+            "description": "Le devis est valable 15 minutes."
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 14.2,
+            "description": "Km par la route."
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 45,
+            "description": "Durée estimée."
+          },
+          "routeSource": {
+            "type": "string",
+            "enum": [
+              "google",
+              "estimation"
+            ],
+            "example": "estimation",
+            "description": "google : itinéraire Google Routes ; estimation : calcul local (sans clé Google ou si Google ne répond pas)."
+          },
+          "handlers": {
+            "type": "number",
+            "example": 2
+          },
+          "urgent": {
+            "type": "boolean",
+            "example": false
+          },
+          "options": {
+            "description": "Un prix par catégorie de véhicule, du plus petit au plus grand.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteOption"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "expiresAt",
+          "distanceKm",
+          "durationMin",
+          "routeSource",
+          "handlers",
+          "urgent",
+          "options"
         ]
       }
     }

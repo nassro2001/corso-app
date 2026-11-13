@@ -37,12 +37,13 @@ void main() {
     await tester.enterText(find.byKey(const Key('destination-input')), 'vridi');
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Vridi Canal'), findsOneWidget);
-    expect(find.text('16,1 km'), findsOneWidget);
+    final canal = FakePlaceSearch().byId('canal')!;
+    expect(find.text(canal.kmLabel), findsOneWidget);
 
     await tester.tap(find.text('Vridi Canal'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Voir le prix fixe'), findsOneWidget);
-    expect(find.text('~52 min'), findsOneWidget);
+    expect(find.text(canal.minutesLabel), findsOneWidget);
   });
 
   testWidgets('no result gives a hint', (tester) async {
@@ -55,6 +56,6 @@ void main() {
   testWidgets('a shortcut opens with the place already chosen', (tester) async {
     await open(tester, extra: 'port');
     expect(find.text('Voir le prix fixe'), findsOneWidget);
-    expect(find.text('14,2 km'), findsOneWidget);
+    expect(find.text(FakePlaceSearch().byId('port')!.kmLabel), findsOneWidget);
   });
 }

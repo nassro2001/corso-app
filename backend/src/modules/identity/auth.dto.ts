@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
 
@@ -24,21 +23,7 @@ export const refreshSchema = z
   .object({ refreshToken: z.string().min(20).max(200) })
   .strict();
 
-/** Valide le corps de la requête ; 400 explicite sinon. */
-export function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    throw new BadRequestException({
-      error: 'REQUETE_INVALIDE',
-      message: 'Requête invalide.',
-      details: result.error.issues.map((i) => ({
-        field: i.path.join('.'),
-        message: i.message,
-      })),
-    });
-  }
-  return result.data;
-}
+export { parseBody } from '../../shared/validation/parse-body.js';
 
 // --- Documentation (OpenAPI / Postman) ---------------------------------------
 

@@ -1,3 +1,6 @@
+import '../api_client.dart';
+import '../auth/session.dart';
+import '../places/places.dart';
 import '../vehicle_category.dart';
 
 /// Paramètres de prix d'un véhicule (même modèle que le serveur,
@@ -33,16 +36,134 @@ int computePrice({
   return (raw / roundingStep).ceil() * roundingStep;
 }
 
-abstract interface class QuoteService {
-  VehicleTariff tariffFor(VehicleCategory category);
+/// Devis à prix fixe, calculé par le serveur et valable 15 minutes.
+class Quote {
+  const Quote({
+    required this.id,
+    required this.expiresAt,
+    required this.distanceKm,
+    required this.durationMin,
+    required this.handlers,
+    required this.prices,
+    this.handlingPerPerson = const {},
+    this.estimated = false,
+  });
 
-  int price(VehicleCategory category, double distanceKm, {int handlers = 0});
+  factory Quote.fromJson(Map<String, dynamic> json) => Quote(
+    id: json['id'] as String,
+    expiresAt: DateTime.parse(json['expiresAt'] as String),
+    distanceKm: (json['distanceKm'] as num).toDouble(),
+    durationMin: json['durationMin'] as int,
+    handlers: json['handlers'] as int? ?? 0,
+    estimated: json['routeSource'] != 'google',
+    prices: {
+      for (final o
+          in (json['options'] as List<dynamic>).cast<Map<String, dynamic>>())
+        VehicleCategory.fromApi(o['category'] as String): o['price'] as int,
+    },
+    handlingPerPerson: {
+      for (final o
+          in (json['options'] as List<dynamic>).cast<Map<String, dynamic>>())
+        VehicleCategory.fromApi(o['category'] as String):
+            o['handlingPerPerson'] as int? ?? 0,
+    },
+  );
+
+  /// À joindre à la commande : le prix payé est celui du devis.
+  final String id;
+  final DateTime expiresAt;
+  final double distanceKm;
+  final int durationMin;
+  final int handlers;
+
+  /// Prix fixe de chaque véhicule, manutention comprise.
+  final Map<VehicleCategory, int> prices;
+
+  /// Prix d'un manutentionnaire, par véhicule (information).
+  final Map<VehicleCategory, int> handlingPerPerson;
+
+  /// Distance estimée (pas d'itinéraire Google).
+  final bool estimated;
+
+  int priceFor(VehicleCategory category) => prices[category]!;
+
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+
+  /// « 14,2 km ».
+  String get kmLabel =>
+      '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km';
+
+  /// « ~45 min ».
+  String get minutesLabel => '~$durationMin min';
 }
 
-/// ATTENTION : grille d'exemple pour les maquettes (Zone 4 → Vridi, 14,2 km :
-/// 38 500 FCFA en camion 3,5 t). Le vrai prix viendra du serveur, avec la
-/// grille du client.
+abstract interface class QuoteService {
+  /// Prix fixe de chaque véhicule pour ce trajet.
+  /// Lève [ApiException] (ex. `HORS_ZONE`, `RESEAU`).
+  Future<Quote> quote({
+    required LatLng from,
+    required LatLng to,
+    int handlers = 0,
+  });
+}
+
+/// Devis du serveur CORSO (`POST /devis`).
+class ApiQuoteService implements QuoteService {
+  ApiQuoteService({required this.api, required this.session});
+
+  final CorsoApiClient api;
+  final SessionManager session;
+
+  @override
+  Future<Quote> quote({
+    required LatLng from,
+    required LatLng to,
+    int handlers = 0,
+  }) async => Quote.fromJson(
+    await session.authorized(
+      (token) => api.post(
+        '/devis',
+        body: {'from': from.toJson(), 'to': to.toJson(), 'handlers': handlers},
+        bearer: token,
+      ),
+    ),
+  );
+}
+
+/// Démonstration et tests : même grille d'exemple et même estimation de
+/// distance que le serveur sans clé Google.
 class FakeQuoteService implements QuoteService {
+  FakeQuoteService({this.latency = Duration.zero});
+
+  final Duration latency;
+  var _count = 0;
+
+  @override
+  Future<Quote> quote({
+    required LatLng from,
+    required LatLng to,
+    int handlers = 0,
+  }) async {
+    await Future<void>.delayed(latency);
+    final km = (estimateRoadKm(from, to) * 10).round() / 10;
+    return Quote(
+      id: 'devis-${++_count}',
+      expiresAt: DateTime.now().add(const Duration(minutes: 15)),
+      distanceKm: km,
+      durationMin: (km * 3.2).round(),
+      handlers: handlers,
+      estimated: true,
+      prices: {
+        for (final v in VehicleCategory.values)
+          v: price(v, km, handlers: handlers),
+      },
+      handlingPerPerson: {
+        for (final v in VehicleCategory.values)
+          v: tariffFor(v).handlingPerPerson,
+      },
+    );
+  }
+
   static const handlingPerPerson = 3000;
 
   static const _tariffs = {
@@ -84,10 +205,8 @@ class FakeQuoteService implements QuoteService {
     ),
   };
 
-  @override
   VehicleTariff tariffFor(VehicleCategory category) => _tariffs[category]!;
 
-  @override
   int price(VehicleCategory category, double distanceKm, {int handlers = 0}) =>
       computePrice(
         tariff: tariffFor(category),

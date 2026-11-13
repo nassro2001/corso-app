@@ -58,6 +58,11 @@ export class PricingService {
     @Inject(TARIFF_REPOSITORY) private readonly tariffs: TariffRepository,
   ) {}
 
+  /** Prix d'un manutentionnaire pour ce véhicule (affiché dans l'appli). */
+  async handlingPerPerson(category: QuoteRequest['category']): Promise<number> {
+    return (await this.tariffs.findTariff(category))?.handlingPerPerson ?? 0;
+  }
+
   async quote(request: QuoteRequest): Promise<Quote> {
     const tariff = await this.tariffs.findTariff(request.category);
     if (!tariff) {

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CORSO API",
-    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 6. Devis.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -33,6 +33,10 @@
     },
     {
       "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "quoteId",
       "value": ""
     }
   ],
@@ -411,6 +415,100 @@
           "code": 204,
           "header": [],
           "body": ""
+        }
+      ]
+    },
+    {
+      "name": "6. Devis (prix fixe)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Enregistre le devis pour la commande (étape suivante).",
+              "if (pm.response.code === 200) {",
+              "  pm.collectionVariables.set('quoteId', pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/devis",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"from\": {\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"to\": {\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"handlers\": 2,\n  \"urgent\": false\n}"
+        },
+        "description": "Prix fixe de chaque véhicule entre deux points (comptes clients). Itinéraire Google Routes si GOOGLE_MAPS_API_KEY est renseignée côté serveur, sinon estimation locale (routeSource = estimation). Le devis est enregistré et valable 15 min ; la commande le référencera par son id. handlers : 0 à 4. Départ et arrivée en Côte d'Ivoire.\n\nExemple : Zone 4, Marcory → Port autonome, Vridi."
+      },
+      "response": [
+        {
+          "name": "Devis",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37\",\n  \"expiresAt\": \"2026-11-13T15:25:00.000Z\",\n  \"distanceKm\": 5.7,\n  \"durationMin\": 18,\n  \"routeSource\": \"estimation\",\n  \"handlers\": 2,\n  \"urgent\": false,\n  \"options\": [\n    {\n      \"category\": \"TRICYCLE\",\n      \"price\": 12000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"PICKUP\",\n      \"price\": 17000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"VAN\",\n      \"price\": 20500,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_3_5T\",\n      \"price\": 29000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_5T\",\n      \"price\": 36500,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_10T\",\n      \"price\": 53000,\n      \"handlingPerPerson\": 3000\n    }\n  ]\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Requête invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"handlers\",\n      \"message\": \"Too big: expected number to be <=4\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Les devis sont réservés aux comptes clients.\"\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
         }
       ]
     }

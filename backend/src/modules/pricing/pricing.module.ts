@@ -1,15 +1,34 @@
 import { Module } from '@nestjs/common';
 import { PricingService } from './pricing.service.js';
+import { QuoteController } from './quote.controller.js';
+import {
+  CachedRouteProvider,
+  EstimatedRouteProvider,
+  GoogleRoutesProvider,
+  ROUTE_PROVIDER,
+} from './routing.js';
 import {
   InMemoryTariffRepository,
   TARIFF_REPOSITORY,
 } from './tariff.repository.js';
 
-// Tarification : formule de prix paramétrable par catégorie de véhicule.
+// Tarification : formule de prix paramétrable par catégorie de véhicule,
+// devis à prix fixe (itinéraire Google Routes si GOOGLE_MAPS_API_KEY est
+// renseignée, sinon estimation locale).
 @Module({
+  controllers: [QuoteController],
   providers: [
     PricingService,
     { provide: TARIFF_REPOSITORY, useClass: InMemoryTariffRepository },
+    {
+      provide: ROUTE_PROVIDER,
+      useFactory: () => {
+        const key = process.env.GOOGLE_MAPS_API_KEY;
+        return new CachedRouteProvider(
+          key ? new GoogleRoutesProvider(key) : new EstimatedRouteProvider(),
+        );
+      },
+    },
   ],
   exports: [PricingService],
 })

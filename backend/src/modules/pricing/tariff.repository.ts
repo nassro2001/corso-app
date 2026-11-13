@@ -9,25 +9,58 @@ export interface TariffRepository {
   getSettings(): Promise<PricingSettings>;
 }
 
-// ATTENTION : valeurs d'exemple pour faire tourner le squelette.
+// ATTENTION : grille d'exemple (la même que l'appli en démonstration :
+// Zone 4 → Vridi, 14,2 km, 38 500 FCFA en camion 3,5 t).
 // À remplacer par la grille fournie par le client (cadrage, section 11),
 // stockée dans le schéma "pricing" et modifiable depuis le back-office.
 const EXAMPLE_TARIFFS: VehicleTariff[] = [
   {
     category: VehicleCategory.Tricycle,
-    baseFare: 1000,
-    perKm: 100,
-    handlingPerPerson: 1000,
-    urgencySurcharge: 500,
+    baseFare: 3000,
+    perKm: 450,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 1000,
     waitingFeePer15Min: 250,
   },
   {
     category: VehicleCategory.Pickup,
-    baseFare: 2000,
-    perKm: 200,
-    handlingPerPerson: 1500,
-    urgencySurcharge: 1000,
+    baseFare: 6000,
+    perKm: 870,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 2000,
     waitingFeePer15Min: 500,
+  },
+  {
+    category: VehicleCategory.Van,
+    baseFare: 8000,
+    perKm: 1120,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 2500,
+    waitingFeePer15Min: 750,
+  },
+  {
+    category: VehicleCategory.Truck3_5T,
+    baseFare: 12000,
+    perKm: 1860,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 4000,
+    waitingFeePer15Min: 1000,
+  },
+  {
+    category: VehicleCategory.Truck5T,
+    baseFare: 16000,
+    perKm: 2520,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 5000,
+    waitingFeePer15Min: 1250,
+  },
+  {
+    category: VehicleCategory.Truck10T,
+    baseFare: 25000,
+    perKm: 3790,
+    handlingPerPerson: 3000,
+    urgencySurcharge: 8000,
+    waitingFeePer15Min: 2000,
   },
 ];
 

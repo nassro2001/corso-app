@@ -31,6 +31,9 @@ class OrderDraft extends ChangeNotifier {
   DateTime? get scheduledAt => _scheduledAt;
   set scheduledAt(DateTime? value) => _set(() => _scheduledAt = value);
 
+  /// Devis du serveur retenu au moment de commander.
+  String? quoteId;
+
   void _set(VoidCallback change) {
     change();
     notifyListeners();

@@ -70,6 +70,17 @@ void main() {
     final meAfter = await session.authorized((t) => api.get('/moi', bearer: t));
     expect(meAfter['profileComplete'], isTrue);
 
+    // Devis : prix fixe calculé par le serveur.
+    final quote = await ApiQuoteService(api: api, session: session).quote(
+      from: defaultPickup,
+      to: FakePlaceSearch().byId('port')!.position,
+      handlers: 1,
+    );
+    expect(quote.distanceKm, greaterThan(1));
+    expect(quote.prices, hasLength(6));
+    expect(quote.priceFor(VehicleCategory.truck3_5t) % 500, 0);
+    expect(quote.handlingPerPerson[VehicleCategory.truck3_5t], 3000);
+
     // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.
     final reopened = SessionManager(api: api, store: store);
     expect(await reopened.restore(), isTrue);

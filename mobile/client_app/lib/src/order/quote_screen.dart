@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,9 +10,10 @@ import '../widgets/fade_slide_in.dart';
 import 'order_draft.dart';
 import 'trip.dart';
 
-/// Écran 7 : prix fixe. Choix du véhicule (prix de chacun), du moment, des
+/// Écran 7 : prix fixe. Le serveur calcule le prix de chaque véhicule
+/// (devis valable 15 min) ; choix du véhicule, du moment, des
 /// manutentionnaires, puis « Commander ».
-class QuoteScreen extends StatelessWidget {
+class QuoteScreen extends StatefulWidget {
   const QuoteScreen({
     super.key,
     required this.draft,
@@ -23,6 +26,84 @@ class QuoteScreen extends StatelessWidget {
   final QuoteService quotes;
   final AuthService auth;
   final TripController trip;
+
+  @override
+  State<QuoteScreen> createState() => _QuoteScreenState();
+}
+
+class _QuoteScreenState extends State<QuoteScreen> {
+  Quote? _quote;
+  String? _error;
+  bool _loading = false;
+  Timer? _debounce;
+
+  /// Dernière demande envoyée : une réponse plus ancienne est ignorée.
+  int _request = 0;
+
+  OrderDraft get draft => widget.draft;
+
+  @override
+  void initState() {
+    super.initState();
+    draft.addListener(_onDraftChanged);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    draft.removeListener(_onDraftChanged);
+    super.dispose();
+  }
+
+  void _onDraftChanged() {
+    // Seuls les manutentionnaires changent le prix : nouveau devis, après
+    // un court délai pour regrouper les appuis rapides sur + / −.
+    if (_quote == null || _quote!.handlers == draft.handlers) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _load);
+    if (!_loading) setState(() => _loading = true);
+  }
+
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final quote = await widget.quotes.quote(
+        from: defaultPickup,
+        to: draft.destination!.position,
+        handlers: draft.handlers,
+      );
+      if (!mounted || request != _request) return;
+      setState(() {
+        _quote = quote;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _order() async {
+    final quote = _quote;
+    if (quote == null || _loading) return;
+    if (quote.isExpired) {
+      // Devis de plus de 15 min : on recalcule avant de commander.
+      await _load();
+      return;
+    }
+    // Aucun paiement ici : on lance la recherche, au prix du devis.
+    draft.quoteId = quote.id;
+    widget.trip.start(draft, quote.priceFor(draft.vehicle));
+    context.push('/recherche');
+  }
 
   void _notYet(BuildContext context, String what) {
     ScaffoldMessenger.of(context)
@@ -77,11 +158,10 @@ class QuoteScreen extends StatelessWidget {
         body: ListenableBuilder(
           listenable: draft,
           builder: (context, _) {
-            final total = quotes.price(
-              draft.vehicle,
-              place.km,
-              handlers: draft.handlers,
-            );
+            final quote = _quote;
+            // Pendant un recalcul, les anciens prix restent affichés mais
+            // on ne peut pas commander.
+            final ready = quote != null && !_loading;
             var i = 0;
             Widget item(Widget child) => FadeSlideIn(
               delay: FadeSlideIn.step(i++),
@@ -92,18 +172,21 @@ class QuoteScreen extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Header(place: place),
+                _Header(place: place, quote: quote),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                     children: [
+                      if (_error != null)
+                        _QuoteError(message: _error!, onRetry: _load),
                       item(const _SectionTitle('Véhicule')),
                       for (final v in VehicleCategory.values) ...[
                         item(
                           _VehicleOption(
                             key: Key('quote-${v.apiValue}'),
                             category: v,
-                            price: quotes.price(v, place.km),
+                            price: quote?.priceFor(v),
+                            updating: _loading,
                             recommended: v == VehicleCategory.truck3_5t,
                             selected: v == draft.vehicle,
                             onTap: () {
@@ -138,9 +221,7 @@ class QuoteScreen extends StatelessWidget {
                       item(
                         _Handlers(
                           count: draft.handlers,
-                          unitPrice: quotes
-                              .tariffFor(draft.vehicle)
-                              .handlingPerPerson,
+                          unitPrice: quote?.handlingPerPerson[draft.vehicle],
                           onMinus: () => draft.handlers = draft.handlers - 1,
                           onPlus: () => draft.handlers = draft.handlers + 1,
                         ),
@@ -149,15 +230,13 @@ class QuoteScreen extends StatelessWidget {
                   ),
                 ),
                 _Footer(
-                  total: total,
-                  payer: auth.verifiedContact,
+                  total: quote?.priceFor(draft.vehicle),
+                  enabled: ready,
+                  loading: _loading,
+                  payer: widget.auth.verifiedContact,
                   onChangePayment: () =>
                       _notYet(context, 'Le choix du moyen de paiement'),
-                  onOrder: () {
-                    // Aucun paiement ici : on lance la recherche.
-                    trip.start(draft, total);
-                    context.push('/recherche');
-                  },
+                  onOrder: _order,
                 ),
               ],
             );
@@ -168,10 +247,54 @@ class QuoteScreen extends StatelessWidget {
   }
 }
 
+/// Devis impossible (réseau, hors zone…) : message et nouvel essai.
+class _QuoteError extends StatelessWidget {
+  const _QuoteError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDECEC),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: CorsoColors.error),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: CorsoFonts.manrope(size: 14, color: CorsoColors.navy),
+            ),
+          ),
+          TextButton(
+            key: const Key('quote-retry'),
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: CorsoColors.orangeDark,
+              minimumSize: const Size(48, 48),
+            ),
+            child: const Text('Réessayer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
-  const _Header({required this.place});
+  const _Header({required this.place, required this.quote});
 
   final Place place;
+
+  /// Distance et durée du devis ; estimation du lieu en attendant.
+  final Quote? quote;
 
   @override
   Widget build(BuildContext context) {
@@ -269,10 +392,10 @@ class _Header extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(place.kmLabel, style: bold),
+                    Text(quote?.kmLabel ?? place.kmLabel, style: bold),
                     const SizedBox(height: 2),
                     Text(
-                      place.minutesLabel,
+                      quote?.minutesLabel ?? place.minutesLabel,
                       style: CorsoFonts.manrope(
                         size: 13,
                         color: CorsoColors.asphalt,
@@ -315,13 +438,19 @@ class _VehicleOption extends StatelessWidget {
     super.key,
     required this.category,
     required this.price,
+    required this.updating,
     required this.recommended,
     required this.selected,
     required this.onTap,
   });
 
   final VehicleCategory category;
-  final int price;
+
+  /// `null` : devis en cours de calcul.
+  final int? price;
+
+  /// Recalcul en cours : le prix affiché est l'ancien.
+  final bool updating;
   final bool recommended;
   final bool selected;
   final VoidCallback onTap;
@@ -332,7 +461,8 @@ class _VehicleOption extends StatelessWidget {
       button: true,
       selected: selected,
       label:
-          '${category.quoteName}, ${formatFcfa(price)}'
+          '${category.quoteName}, '
+          '${price == null ? 'prix en cours de calcul' : formatFcfa(price!)}'
           '${recommended ? ', conseillé' : ''}',
       excludeSemantics: true,
       child: GestureDetector(
@@ -393,10 +523,28 @@ class _VehicleOption extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    formatFcfa(price),
-                    style: CorsoFonts.saira(size: 17, color: CorsoColors.navy),
-                  ),
+                  if (price == null)
+                    Container(
+                      width: 76,
+                      height: 18,
+                      margin: const EdgeInsets.symmetric(vertical: 3),
+                      decoration: BoxDecoration(
+                        color: CorsoColors.background,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    )
+                  else
+                    AnimatedOpacity(
+                      opacity: updating ? 0.4 : 1,
+                      duration: const Duration(milliseconds: 150),
+                      child: Text(
+                        formatFcfa(price!),
+                        style: CorsoFonts.saira(
+                          size: 17,
+                          color: CorsoColors.navy,
+                        ),
+                      ),
+                    ),
                   if (recommended)
                     Text(
                       'CONSEILLÉ',
@@ -562,7 +710,9 @@ class _Handlers extends StatelessWidget {
   });
 
   final int count;
-  final int unitPrice;
+
+  /// `null` tant que le devis n'est pas arrivé.
+  final int? unitPrice;
   final VoidCallback onMinus;
   final VoidCallback onPlus;
 
@@ -603,7 +753,9 @@ class _Handlers extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '+ ${formatFcfa(unitPrice)} par personne',
+                  unitPrice == null
+                      ? 'Chargement et déchargement'
+                      : '+ ${formatFcfa(unitPrice!)} par personne',
                   style: CorsoFonts.manrope(
                     size: 13,
                     color: CorsoColors.asphalt,
@@ -645,12 +797,17 @@ class _Handlers extends StatelessWidget {
 class _Footer extends StatelessWidget {
   const _Footer({
     required this.total,
+    required this.enabled,
+    required this.loading,
     required this.payer,
     required this.onChangePayment,
     required this.onOrder,
   });
 
-  final int total;
+  /// `null` : devis en cours de calcul.
+  final int? total;
+  final bool enabled;
+  final bool loading;
   final String? payer;
   final VoidCallback onChangePayment;
   final VoidCallback onOrder;
@@ -777,7 +934,7 @@ class _Footer extends StatelessWidget {
             ),
             child: FilledButton(
               key: const Key('order-button'),
-              onPressed: onOrder,
+              onPressed: enabled ? onOrder : null,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(58),
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -786,18 +943,35 @@ class _Footer extends StatelessWidget {
                 children: [
                   const Expanded(child: Text('Commander')),
                   // Le total défile vers sa nouvelle valeur.
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(end: total.toDouble()),
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, value, _) => Text(
-                      formatFcfa((value / 100).round() * 100),
+                  if (total == null && !loading)
+                    Text(
+                      '—',
                       style: CorsoFonts.saira(
                         size: 20,
-                        color: CorsoColors.navy,
+                        color: CorsoColors.onDisabled,
+                      ),
+                    )
+                  else if (total == null)
+                    const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: CorsoColors.onDisabled,
+                      ),
+                    )
+                  else
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: total!.toDouble()),
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => Text(
+                        formatFcfa((value / 100).round() * 100),
+                        style: CorsoFonts.saira(
+                          size: 20,
+                          color: CorsoColors.navy,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

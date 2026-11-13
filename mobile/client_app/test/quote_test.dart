@@ -1,4 +1,5 @@
 import 'package:corso_client/src/order/order_draft.dart';
+import 'package:corso_client/src/order/trip.dart';
 import 'package:corso_client/src/router.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
@@ -6,8 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late OrderDraft draft;
+  // Prix attendus : même grille et même estimation que le faux devis.
+  final grid = FakeQuoteService();
+  final km = FakePlaceSearch().byId('port')!.km;
+  int expected(VehicleCategory v, {int handlers = 0}) =>
+      grid.price(v, km, handlers: handlers);
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(
+    WidgetTester tester, {
+    QuoteService? quotes,
+    TripController? trip,
+  }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -18,6 +28,8 @@ void main() {
       auth: auth,
       profiles: FakeProfileService(latency: Duration.zero),
       draft: draft,
+      quotes: quotes,
+      trip: trip,
       initialLocation: '/devis',
     );
     addTearDown(router.dispose);
@@ -58,7 +70,7 @@ void main() {
     await reveal(tester, find.text('Camion 3,5 t · bâché'));
     expect(find.text('Camion 3,5 t · bâché'), findsOneWidget);
     expect(find.text('CONSEILLÉ'), findsOneWidget);
-    expect(total(tester), formatFcfa(38500));
+    expect(total(tester), formatFcfa(expected(VehicleCategory.truck3_5t)));
     expect(find.text('Mobile Money · 07 •• •• 56'), findsOneWidget);
   });
 
@@ -67,7 +79,7 @@ void main() {
     await tester.tap(find.byKey(const Key('quote-TRICYCLE')));
     await tester.pumpAndSettle();
     expect(draft.vehicle, VehicleCategory.tricycle);
-    expect(total(tester), formatFcfa(9500));
+    expect(total(tester), formatFcfa(expected(VehicleCategory.tricycle)));
   });
 
   testWidgets('handlers add 3 000 FCFA each, up to 4', (tester) async {
@@ -79,7 +91,10 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(draft.handlers, 4);
-    expect(total(tester), formatFcfa(50500));
+    expect(
+      total(tester),
+      formatFcfa(expected(VehicleCategory.truck3_5t, handlers: 4)),
+    );
   });
 
   testWidgets('programmer shows tomorrow 08:00', (tester) async {
@@ -92,4 +107,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(draft.scheduledAt, isNull);
   });
+
+  testWidgets('a failed quote shows the error and can be retried', (
+    tester,
+  ) async {
+    final quotes = _FlakyQuotes();
+    await open(tester, quotes: quotes);
+    expect(find.textContaining('Pas de connexion au serveur'), findsOneWidget);
+    final order = tester.widget<FilledButton>(
+      find.byKey(const Key('order-button')),
+    );
+    expect(order.onPressed, isNull, reason: 'pas de prix, pas de commande');
+
+    await tester.tap(find.byKey(const Key('quote-retry')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quote-retry')), findsNothing);
+    expect(total(tester), formatFcfa(expected(VehicleCategory.truck3_5t)));
+  });
+
+  testWidgets('ordering keeps the server quote id', (tester) async {
+    final trip = TripController();
+    await open(tester, trip: trip);
+    await tester.tap(find.byKey(const Key('order-button')));
+    await tester.pump();
+    expect(draft.quoteId, startsWith('devis-'));
+    // Arrête la recherche simulée (minuteries).
+    trip.dispose();
+    await tester.pumpWidget(const SizedBox());
+  });
+}
+
+/// Premier devis en échec (réseau), les suivants réussissent.
+class _FlakyQuotes implements QuoteService {
+  final _ok = FakeQuoteService();
+  var _calls = 0;
+
+  @override
+  Future<Quote> quote({
+    required LatLng from,
+    required LatLng to,
+    int handlers = 0,
+  }) async {
+    if (_calls++ == 0) throw const ApiException.network();
+    return _ok.quote(from: from, to: to, handlers: handlers);
+  }
 }

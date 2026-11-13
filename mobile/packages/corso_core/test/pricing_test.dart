@@ -22,6 +22,42 @@ void main() {
     expect(quotes.price(VehicleCategory.truck3_5t, 14.2, handlers: 2), 44500);
   });
 
+  test('fake quote uses the same estimate and grid as the server', () async {
+    final quote = await quotes.quote(
+      from: defaultPickup,
+      to: const LatLng(5.2605, -4.0020),
+      handlers: 1,
+    );
+    expect(quote.distanceKm, 5.7);
+    expect(quote.durationMin, 18);
+    expect(
+      quote.priceFor(VehicleCategory.truck3_5t),
+      quotes.price(VehicleCategory.truck3_5t, 5.7, handlers: 1),
+    );
+    expect(quote.estimated, isTrue);
+  });
+
+  test('server quote is read from JSON', () {
+    final quote = Quote.fromJson({
+      'id': 'q1',
+      'expiresAt': '2030-01-01T00:00:00.000Z',
+      'distanceKm': 14.2,
+      'durationMin': 45,
+      'routeSource': 'google',
+      'handlers': 2,
+      'urgent': false,
+      'options': [
+        {'category': 'TRICYCLE', 'price': 15500},
+        {'category': 'TRUCK_3_5T', 'price': 44500},
+      ],
+    });
+    expect(quote.priceFor(VehicleCategory.truck3_5t), 44500);
+    expect(quote.kmLabel, '14,2 km');
+    expect(quote.minutesLabel, '~45 min');
+    expect(quote.estimated, isFalse);
+    expect(quote.isExpired, isFalse);
+  });
+
   test('price rounds up to the 500 step', () {
     const tariff = VehicleTariff(
       baseFare: 1000,

@@ -32,6 +32,7 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/moi` | oui | Mon compte (avec `profileComplete`) |
 | GET | `/api/moi/profil` | oui (client) | Mon profil ; 404 `PROFIL_ABSENT` s'il n'est pas encore renseigné |
 | PUT | `/api/moi/profil` | oui (client) | Créer ou modifier mon profil (prénom, nom, particulier ou entreprise) |
+| POST | `/api/devis` | oui (client) | Prix fixe de chaque véhicule entre deux points GPS ; devis enregistré 15 min |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
 
@@ -62,6 +63,10 @@ Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`
 - Corps de requête limité à 20 ko ; tout champ inconnu est refusé.
 - En-têtes de sécurité (helmet).
 - Les journaux masquent les numéros (`+225 07 •• •• 56`) et ne contiennent jamais un code, sauf le faux SMS du mode développement.
+
+## Google Maps (itinéraires des devis)
+
+Sans clé, le serveur estime la distance (vol d'oiseau × 1,4, environ 3,2 min par km en ville) : tout fonctionne gratuitement en développement, et la réponse indique `routeSource: "estimation"`. Avec `GOOGLE_MAPS_API_KEY` dans `backend/.env` (clé restreinte à « Routes API »), la distance et la durée viennent de Google Routes (`routeSource: "google"`), avec repli sur l'estimation si Google ne répond pas. Les itinéraires sont gardés 10 min : changer le nombre de manutentionnaires ne refait pas payer d'appel à Google.
 
 ## E-mails
 
