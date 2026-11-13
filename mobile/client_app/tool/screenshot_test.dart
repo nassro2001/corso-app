@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:corso_client/src/auth/code_screen.dart';
 import 'package:corso_client/src/order/order_draft.dart';
 import 'package:corso_client/src/order/trip.dart';
 import 'package:corso_client/src/router.dart';
@@ -42,6 +43,8 @@ void main() {
     ('adresse-choisie', '/adresse', 844.0, 'port'),
     ('devis', '/devis', 844.0, null),
     ('bon-retour', '/bon-retour', 844.0, null),
+    ('connexion', '/connexion', 844.0, null),
+    ('code', '/code', 844.0, 'code'),
   ]) {
     testWidgets('screenshot $name', (tester) async {
       await tester.runAsync(_loadFonts);
@@ -74,7 +77,17 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
-      if (location != null) router.push(location, extra: extra);
+      if (location != null) {
+        router.push(
+          location,
+          extra: extra == 'code'
+              ? const CodeRequest(
+                  channel: LoginChannel.sms,
+                  destination: '0708123456',
+                )
+              : extra,
+        );
+      }
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

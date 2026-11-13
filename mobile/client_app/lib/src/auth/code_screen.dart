@@ -219,7 +219,6 @@ class _CodeScreenState extends State<CodeScreen> {
     final text = Theme.of(context).textTheme;
     final request = widget.request;
     final verified = _status == _Status.verified;
-    final canVerify = _code.text.length == _length && _status == _Status.typing;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -420,21 +419,37 @@ class _CodeScreenState extends State<CodeScreen> {
                             : 'Vous êtes connecté. Un instant…',
                       ),
                     if (_resent || verified) const SizedBox(height: 14),
-                    FilledButton(
-                      // Vérification et suite automatiques ; le bouton
-                      // reste pour qui touche avant.
-                      onPressed: verified
-                          ? _goNext
-                          : (canVerify ? _verify : null),
-                      child: _status == _Status.checking
-                          ? const SizedBox.square(
-                              dimension: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: CorsoColors.onDisabled,
-                              ),
-                            )
-                          : Text(verified ? 'Continuer' : 'Vérifier'),
+                    // Pas de bouton : le code part au 6e chiffre et la suite
+                    // s'ouvre seule. Ici, seulement l'état en cours.
+                    SizedBox(
+                      height: 56,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: _status == _Status.checking
+                            ? Row(
+                                key: const ValueKey('checking'),
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: CorsoColors.orange,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Vérification du code…',
+                                    style: CorsoFonts.manrope(
+                                      size: 15,
+                                      weight: FontWeight.w600,
+                                      color: CorsoColors.navy,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : const SizedBox.shrink(),
+                      ),
                     ),
                     const SizedBox(height: 6),
                     TextButton(

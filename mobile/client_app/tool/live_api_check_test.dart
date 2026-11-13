@@ -67,9 +67,7 @@ void main() {
     final reread = await ApiProfileService(api: api, session: session).load();
     expect(reread?.firstName, 'Awa');
     expect(reread?.companyName, 'Ets Koné & Fils');
-    final meAfter = await session.authorized(
-      (t) => api.get('/moi', bearer: t),
-    );
+    final meAfter = await session.authorized((t) => api.get('/moi', bearer: t));
     expect(meAfter['profileComplete'], isTrue);
 
     // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.

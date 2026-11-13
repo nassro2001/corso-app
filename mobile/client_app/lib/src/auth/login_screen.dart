@@ -344,24 +344,44 @@ class _IvoryCoastFlag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Drapeau dessiné (pas d'image) : orange, blanc, vert, avec un fin
+    // contour pour que la bande blanche se voie sur le fond blanc.
     return Semantics(
       label: 'Côte d\'Ivoire',
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: const SizedBox(
-          width: 22,
-          height: 16,
-          child: Row(
-            children: [
-              Expanded(child: ColoredBox(color: Color(0xFFF77F00))),
-              Expanded(child: ColoredBox(color: Colors.white)),
-              Expanded(child: ColoredBox(color: Color(0xFF009E60))),
-            ],
-          ),
+      child: Container(
+        width: 26,
+        height: 18,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(3),
+          border: Border.all(color: CorsoColors.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: const CustomPaint(painter: _IvoryCoastFlagPainter()),
         ),
       ),
     );
   }
+}
+
+class _IvoryCoastFlagPainter extends CustomPainter {
+  const _IvoryCoastFlagPainter();
+
+  static const _bands = [Color(0xFFF77F00), Colors.white, Color(0xFF009E60)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width / _bands.length;
+    for (var i = 0; i < _bands.length; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(w * i, 0, w + 0.5, size.height),
+        Paint()..color = _bands[i],
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_IvoryCoastFlagPainter oldDelegate) => false;
 }
 
 class _Legal extends StatefulWidget {
