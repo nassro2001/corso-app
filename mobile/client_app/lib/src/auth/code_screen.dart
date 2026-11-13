@@ -51,7 +51,8 @@ class _CodeScreenState extends State<CodeScreen> {
 
   /// Message d'erreur sous les cases (code faux, réseau, trop de demandes).
   String? _error;
-  bool _isNewUser = false;
+  // Profil pas encore renseigné : direction l'écran Profil.
+  bool _needsProfile = false;
 
   @override
   void initState() {
@@ -98,7 +99,7 @@ class _CodeScreenState extends State<CodeScreen> {
       if (!mounted) return;
       setState(() {
         _status = _Status.verified;
-        _isNewUser = result.isNewUser;
+        _needsProfile = !result.profileComplete;
         _error = null;
       });
       _timer?.cancel();
@@ -404,16 +405,17 @@ class _CodeScreenState extends State<CodeScreen> {
                         title: request.isSms
                             ? 'Numéro vérifié'
                             : 'Adresse vérifiée',
-                        body: _isNewUser
+                        body: _needsProfile
                             ? 'Vous êtes connecté. Créons votre profil.'
                             : 'Vous êtes connecté. Content de vous revoir !',
                       ),
                     if (_resent || verified) const SizedBox(height: 14),
                     FilledButton(
                       onPressed: verified
-                          // Nouveau compte : Profil ; compte existant : Accueil.
-                          ? () =>
-                                context.go(_isNewUser ? '/profil' : '/accueil')
+                          // Profil à remplir : écran Profil ; sinon : Accueil.
+                          ? () => context.go(
+                              _needsProfile ? '/profil' : '/accueil',
+                            )
                           : (canVerify ? _verify : null),
                       child: _status == _Status.checking
                           ? const SizedBox.square(

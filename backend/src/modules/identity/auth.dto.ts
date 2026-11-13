@@ -145,6 +145,14 @@ export class UserResponse {
     example: '2026-11-12T16:30:00.000Z',
   })
   createdAt: string;
+
+  @ApiProperty({
+    type: Boolean,
+    example: false,
+    description:
+      "Le profil (prénom, nom, type) est renseigné. false : l'appli ouvre l'écran Profil.",
+  })
+  profileComplete: boolean;
 }
 
 export class VerifyCodeResponse extends TokensResponse {

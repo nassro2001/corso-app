@@ -15,12 +15,13 @@ import {
   OrangeSmsSender,
   SMS_SENDER,
 } from './messaging/senders.js';
+import { ProfileController } from './profile.controller.js';
 import { AccessTokens } from './tokens.js';
 
 // Comptes & identité : connexion par code SMS ou e-mail, sessions, rôles
 // (client, transporteur, opérateur, administrateur).
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, ProfileController],
   providers: [
     { provide: IDENTITY_CONFIG, useFactory: loadIdentityConfig },
     {

@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { IDENTITY_CONFIG, type IdentityConfig } from './identity.config.js';
-import { IdentityRepository } from './identity.repository.js';
+import { IdentityRepository, type UserRow } from './identity.repository.js';
 import {
   EMAIL_SENDER,
   SMS_SENDER,
@@ -262,20 +262,16 @@ export interface PublicUser {
   email: string | null;
   role: Role;
   createdAt: string;
+  profileComplete: boolean;
 }
 
-function toPublicUser(user: {
-  id: string;
-  phone: string | null;
-  email: string | null;
-  role: Role;
-  created_at: Date;
-}): PublicUser {
+function toPublicUser(user: UserRow): PublicUser {
   return {
     id: user.id,
     phone: user.phone,
     email: user.email,
     role: user.role,
     createdAt: user.created_at.toISOString(),
+    profileComplete: user.has_profile,
   };
 }

@@ -242,6 +242,130 @@
           "Compte"
         ]
       }
+    },
+    "/api/moi/profil": {
+      "get": {
+        "description": "Profil du client connecté. 404 PROFIL_ABSENT tant qu'il ne l'a pas renseigné (l'appli ouvre alors l'écran Profil).",
+        "operationId": "ProfileController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PROFIL_ABSENT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mon profil",
+        "tags": [
+          "Compte"
+        ]
+      },
+      "put": {
+        "description": "Crée le profil à la première connexion, puis le remplace à chaque modification. Les espaces en trop sont retirés.",
+        "operationId": "ProfileController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil enregistré.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE (détail champ par champ dans « details »).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer mon profil",
+        "tags": [
+          "Compte"
+        ]
+      }
     }
   },
   "info": {
@@ -410,6 +534,11 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-11-12T16:30:00.000Z"
+          },
+          "profileComplete": {
+            "type": "boolean",
+            "example": false,
+            "description": "Le profil (prénom, nom, type) est renseigné. false : l'appli ouvre l'écran Profil."
           }
         },
         "required": [
@@ -417,7 +546,8 @@
           "phone",
           "email",
           "role",
-          "createdAt"
+          "createdAt",
+          "profileComplete"
         ]
       },
       "VerifyCodeResponse": {
@@ -506,6 +636,82 @@
           "accessTokenExpiresIn",
           "refreshToken",
           "tokenType"
+        ]
+      },
+      "ProfileResponse": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Awa"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Koné"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ],
+            "example": "BUSINESS"
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ets Koné & Fils"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-13T14:05:00.000Z"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "type",
+          "companyName",
+          "updatedAt"
+        ]
+      },
+      "ProfileBody": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Awa",
+            "maxLength": 50,
+            "description": "Lettres, espaces, apostrophes et traits d'union."
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Koné",
+            "maxLength": 50
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ],
+            "example": "BUSINESS",
+            "description": "INDIVIDUAL : particulier ; BUSINESS : entreprise."
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ets Koné & Fils",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Obligatoire pour BUSINESS, absent ou null pour INDIVIDUAL."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "type"
         ]
       }
     }

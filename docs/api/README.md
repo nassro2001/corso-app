@@ -16,7 +16,7 @@ Avec le serveur lancé en développement, la même documentation est consultable
 3. Ouvrir **1. Demander un code** › **Send**. En développement, le code apparaît dans le terminal du serveur :
    `WARN [Messages (dev)] SMS pour +225 07 •• •• 56 : CORSO : votre code de connexion est 482913…`
 4. Recopier ce code dans les variables de la collection (onglet **Variables**, `code`).
-5. **2. Vérifier le code** : les jetons sont enregistrés automatiquement. Les requêtes suivantes (**3. Mon compte**, **5. Déconnexion**) les utilisent.
+5. **2. Vérifier le code** : les jetons sont enregistrés automatiquement. Les requêtes suivantes (**3. Mon compte**, **Profil**, **5. Déconnexion**) les utilisent.
 
 Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`), `phone`, `code`, `accessToken`, `refreshToken`.
 
@@ -29,7 +29,9 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | POST | `/api/auth/otp/verification` | non | Vérifier le code, créer le compte si besoin, ouvrir une session |
 | POST | `/api/auth/renouveler` | non (jeton de renouvellement) | Nouvelle paire de jetons (rotation) |
 | POST | `/api/auth/deconnexion` | oui | Révoquer la session de cet appareil |
-| GET | `/api/moi` | oui | Mon compte |
+| GET | `/api/moi` | oui | Mon compte (avec `profileComplete`) |
+| GET | `/api/moi/profil` | oui (client) | Mon profil ; 404 `PROFIL_ABSENT` s'il n'est pas encore renseigné |
+| PUT | `/api/moi/profil` | oui (client) | Créer ou modifier mon profil (prénom, nom, particulier ou entreprise) |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
 

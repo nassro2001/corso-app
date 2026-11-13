@@ -103,12 +103,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       _goTo(_Step.done);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(
-          () => _error =
-              'Enregistrement impossible pour le moment. '
-              'Vérifiez votre connexion et réessayez.',
+          () => _error = e is ApiException && e.statusCode == 400
+              ? 'Certaines informations ne sont pas acceptées : '
+                    'utilisez seulement des lettres, espaces, apostrophes '
+                    "et traits d'union."
+              : 'Enregistrement impossible pour le moment. '
+                    'Vérifiez votre connexion et réessayez.',
         );
       }
     } finally {
@@ -548,7 +551,8 @@ class _LabeledFieldState extends State<_LabeledField> {
             inputFormatters: [
               if (!widget.allowDigits)
                 FilteringTextInputFormatter.deny(RegExp(r'\d')),
-              LengthLimitingTextInputFormatter(60),
+              // Limites du serveur : 50 pour un nom, 100 pour une entreprise.
+              LengthLimitingTextInputFormatter(widget.allowDigits ? 100 : 50),
             ],
             onSubmitted: (_) => widget.onSubmitted?.call(),
             style: style,

@@ -85,6 +85,12 @@ class CorsoApiClient {
     String? bearer,
   }) => _send('POST', path, body: body, bearer: bearer);
 
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, Object?>? body,
+    String? bearer,
+  }) => _send('PUT', path, body: body, bearer: bearer);
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {

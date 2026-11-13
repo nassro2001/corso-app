@@ -10,7 +10,22 @@ export interface UserRow {
   role: Role;
   status: 'active' | 'suspended';
   created_at: Date;
+  /** Le client a renseigné son profil. */
+  has_profile: boolean;
 }
+
+export type CustomerType = 'INDIVIDUAL' | 'BUSINESS';
+
+export interface ProfileRow {
+  first_name: string;
+  last_name: string;
+  type: CustomerType;
+  company_name: string | null;
+  updated_at: Date;
+}
+
+const USER_COLUMNS = `u.id, u.phone, u.email, u.role, u.status, u.created_at,
+  EXISTS (SELECT 1 FROM identity.customer_profiles p WHERE p.user_id = u.id) AS has_profile`;
 
 export interface OtpRow {
   id: string;
@@ -130,13 +145,12 @@ export class IdentityRepository {
     const inserted = await client.query<UserRow>(
       `INSERT INTO identity.users (${column}) VALUES ($1)
        ON CONFLICT (${column}) DO NOTHING
-       RETURNING id, phone, email, role, status, created_at`,
+       RETURNING id, phone, email, role, status, created_at, false AS has_profile`,
       [value],
     );
     if (inserted.rows[0]) return { user: inserted.rows[0], created: true };
     const { rows } = await client.query<UserRow>(
-      `SELECT id, phone, email, role, status, created_at
-         FROM identity.users WHERE ${column} = $1`,
+      `SELECT ${USER_COLUMNS} FROM identity.users u WHERE u.${column} = $1`,
       [value],
     );
     return { user: rows[0], created: false };
@@ -144,11 +158,53 @@ export class IdentityRepository {
 
   async findUser(id: string): Promise<UserRow | null> {
     const { rows } = await this.pool.query<UserRow>(
-      `SELECT id, phone, email, role, status, created_at
-         FROM identity.users WHERE id = $1`,
+      `SELECT ${USER_COLUMNS} FROM identity.users u WHERE u.id = $1`,
       [id],
     );
     return rows[0] ?? null;
+  }
+
+  // --- Profil client --------------------------------------------------------
+
+  async findProfile(userId: string): Promise<ProfileRow | null> {
+    const { rows } = await this.pool.query<ProfileRow>(
+      `SELECT first_name, last_name, type, company_name, updated_at
+         FROM identity.customer_profiles WHERE user_id = $1`,
+      [userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  /** Crée ou remplace le profil du client. */
+  async saveProfile(
+    userId: string,
+    profile: {
+      firstName: string;
+      lastName: string;
+      type: CustomerType;
+      companyName: string | null;
+    },
+  ): Promise<ProfileRow> {
+    const { rows } = await this.pool.query<ProfileRow>(
+      `INSERT INTO identity.customer_profiles
+         (user_id, first_name, last_name, type, company_name)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (user_id) DO UPDATE
+         SET first_name = EXCLUDED.first_name,
+             last_name = EXCLUDED.last_name,
+             type = EXCLUDED.type,
+             company_name = EXCLUDED.company_name,
+             updated_at = now()
+       RETURNING first_name, last_name, type, company_name, updated_at`,
+      [
+        userId,
+        profile.firstName,
+        profile.lastName,
+        profile.type,
+        profile.companyName,
+      ],
+    );
+    return rows[0];
   }
 
   async touchLogin(client: pg.PoolClient, userId: string): Promise<void> {

@@ -11,19 +11,19 @@ const _demo = bool.fromEnvironment('CORSO_DEMO');
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final AuthService auth;
+  final ProfileService profiles;
   if (_demo) {
     auth = FakeAuthService();
+    profiles = FakeProfileService();
   } else {
-    // Connexion réelle : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
+    // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
     // vu depuis l'émulateur : http://10.0.2.2:3001/api).
     final api = CorsoApiClient();
-    auth = ApiAuthService(
-      api: api,
-      session: SessionManager(api: api, store: SecureTokenStore()),
-    );
+    final session = SessionManager(api: api, store: SecureTokenStore());
+    auth = ApiAuthService(api: api, session: session);
+    profiles = ApiProfileService(api: api, session: session);
   }
-  // Le profil sera branché sur le serveur à l'étape suivante.
-  runApp(CorsoClientApp(auth: auth, profiles: FakeProfileService()));
+  runApp(CorsoClientApp(auth: auth, profiles: profiles));
 }
 
 class CorsoClientApp extends StatefulWidget {

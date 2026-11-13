@@ -12,15 +12,24 @@ void main() {
     }
   }
 
-  Future<void> open(WidgetTester tester, FakeAuthService auth) async {
+  const awa = CustomerProfile(
+    firstName: 'Awa',
+    lastName: 'Koné',
+    type: CustomerType.individual,
+  );
+  FakeProfileService withProfile() =>
+      FakeProfileService(latency: Duration.zero)..saved = awa;
+
+  Future<void> open(
+    WidgetTester tester,
+    FakeAuthService auth, {
+    FakeProfileService? profiles,
+  }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      CorsoClientApp(
-        auth: auth,
-        profiles: FakeProfileService(latency: Duration.zero),
-      ),
+      CorsoClientApp(auth: auth, profiles: profiles ?? withProfile()),
     );
     // Écran de chargement : 1,6 s d'affichage + 0,9 s de transition.
     await wait(tester, 4000);
@@ -39,6 +48,18 @@ void main() {
     await open(tester, FakeAuthService(latency: Duration.zero, loggedIn: true));
     expect(find.text('Où livrer ?'), findsOneWidget);
     expect(find.text('Commencer'), findsNothing);
+  });
+
+  testWidgets('logged in without a profile: launch goes to Profil', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      FakeAuthService(latency: Duration.zero, loggedIn: true),
+      profiles: FakeProfileService(latency: Duration.zero),
+    );
+    expect(find.text('Où livrer ?'), findsNothing);
+    expect(find.text('Comment vous appelez-vous ?'), findsOneWidget);
   });
 
   testWidgets('existing account: after the code, Accueil (not Profil)', (

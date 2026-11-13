@@ -6,10 +6,15 @@ enum LoginChannel { sms, email }
 
 /// Résultat d'une connexion réussie.
 class LoginResult {
-  const LoginResult({required this.isNewUser});
+  const LoginResult({required this.isNewUser, bool? profileComplete})
+    : profileComplete = profileComplete ?? !isNewUser;
 
-  /// Premier passage : l'appli ouvre le Profil ; sinon, l'Accueil.
+  /// Le compte vient d'être créé.
   final bool isNewUser;
+
+  /// Le profil est renseigné : direction l'Accueil ; sinon, l'écran Profil
+  /// (même pour un ancien compte qui l'avait laissé de côté).
+  final bool profileComplete;
 }
 
 /// Code refusé : faux, expiré ou trop d'essais.
@@ -103,7 +108,10 @@ class ApiAuthService implements AuthService {
     _verifiedContact = phone != null && phone.startsWith('+225')
         ? phone.substring(4)
         : (user?['email'] as String? ?? destination);
-    return LoginResult(isNewUser: body['isNewUser'] as bool? ?? false);
+    return LoginResult(
+      isNewUser: body['isNewUser'] as bool? ?? false,
+      profileComplete: user?['profileComplete'] as bool?,
+    );
   }
 
   @override

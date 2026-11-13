@@ -34,6 +34,28 @@ class _HomeShellState extends State<HomeShell> {
 
   int _tab = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // Appli rouverte : le profil n'est pas encore en mémoire.
+    if (widget.profiles.current == null) _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final profile = await widget.profiles.load();
+      if (!mounted) return;
+      if (profile == null) {
+        // Compte sans profil (appli fermée avant de le remplir).
+        context.go('/profil');
+      } else {
+        setState(() {});
+      }
+    } on ApiException {
+      // Hors connexion : l'Accueil reste utilisable, sans le prénom.
+    }
+  }
+
   void _notYet(String what) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -70,6 +92,7 @@ class _HomeShellState extends State<HomeShell> {
     );
     if (ok != true) return;
     await widget.auth.logout();
+    widget.profiles.clear();
     if (mounted) context.go('/bienvenue');
   }
 

@@ -51,6 +51,26 @@ void main() {
 
     final me = await session.authorized((t) => api.get('/moi', bearer: t));
     expect(me['phone'], '+225$phone');
+    expect(result.profileComplete, isFalse);
+
+    // Profil : absent, enregistré, relu par un nouvel objet.
+    final profiles = ApiProfileService(api: api, session: session);
+    expect(await profiles.load(), isNull);
+    await profiles.save(
+      const CustomerProfile(
+        firstName: ' Awa ',
+        lastName: 'Koné',
+        type: CustomerType.business,
+        companyName: 'Ets Koné & Fils',
+      ),
+    );
+    final reread = await ApiProfileService(api: api, session: session).load();
+    expect(reread?.firstName, 'Awa');
+    expect(reread?.companyName, 'Ets Koné & Fils');
+    final meAfter = await session.authorized(
+      (t) => api.get('/moi', bearer: t),
+    );
+    expect(meAfter['profileComplete'], isTrue);
 
     // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.
     final reopened = SessionManager(api: api, store: store);
