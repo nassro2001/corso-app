@@ -9,6 +9,8 @@
   ],
   "settings": {
     "editor.formatOnSave": true,
+    // Git Bash : PowerShell bloque npm.ps1 sur ce PC (stratégie d'exécution).
+    "terminal.integrated.defaultProfile.windows": "Git Bash",
     "files.eol": "\n",
     "files.insertFinalNewline": true,
     "files.trimTrailingWhitespace": true,
