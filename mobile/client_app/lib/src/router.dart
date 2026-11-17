@@ -6,6 +6,7 @@ import 'auth/login_screen.dart';
 import 'auth/welcome_back_screen.dart';
 import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
+import 'location/full_map_screen.dart';
 import 'location/location_service.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
@@ -77,6 +78,14 @@ GoRouter buildRouter({
           location: location,
           googleMaps: googleMaps,
           courses: courseService,
+        ),
+      ),
+      GoRoute(
+        path: '/carte',
+        builder: (context, state) => FullMapScreen(
+          draft: order,
+          location: location,
+          googleMaps: googleMaps,
         ),
       ),
       GoRoute(

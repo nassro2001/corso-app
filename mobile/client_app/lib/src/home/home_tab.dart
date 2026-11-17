@@ -88,6 +88,17 @@ class _HomeTabState extends State<HomeTab> {
               top: mapHeight - 28 - 16 - 36,
               child: const _NearbyTrucks(count: 12),
             ),
+            // Agrandir la carte en plein écran.
+            Positioned(
+              left: 16,
+              top: mapHeight - 28 - 16 - 48,
+              child: _RoundButton(
+                key: const Key('map-expand'),
+                icon: Icons.open_in_full_rounded,
+                label: 'Agrandir la carte',
+                onTap: () => context.push('/carte'),
+              ),
+            ),
             Positioned(
               top: mapHeight - 28,
               left: 0,
@@ -310,6 +321,7 @@ final _floatingShadow = [
 
 class _RoundButton extends StatelessWidget {
   const _RoundButton({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
