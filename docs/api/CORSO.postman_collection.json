@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CORSO API",
-    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Devis.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Devis → 7. Commander.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -45,6 +45,10 @@
     },
     {
       "key": "placeId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
       "value": ""
     }
   ],
@@ -680,6 +684,178 @@
             }
           ],
           "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Commander",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la commande pour « 7b » et « 7c ».",
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set('courseId', pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quoteId\": \"{{quoteId}}\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  },\n  \"scheduledAt\": null\n}"
+        },
+        "description": "Crée la course à partir du devis (« 6. Devis », variable quoteId) : le prix est celui du devis pour le véhicule choisi, jamais un prix envoyé. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING (recherche d'un transporteur). Renvoyer la même requête avec le même devis redonne la même commande (pas de doublon). scheduledAt : null (dès que possible) ou une date dans les 30 jours."
+      },
+      "response": [
+        {
+          "name": "Commande créée",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 29000,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Devis expiré",
+          "status": "Gone",
+          "code": 410,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 410,\n  \"error\": \"DEVIS_EXPIRE\",\n  \"message\": \"Le prix a expiré. Un nouveau prix va être calculé.\"\n}"
+        },
+        {
+          "name": "Devis déjà utilisé",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"DEVIS_DEJA_UTILISE\",\n  \"message\": \"Ce devis a déjà servi pour une commande.\"\n}"
+        },
+        {
+          "name": "Devis introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"DEVIS_INTROUVABLE\",\n  \"message\": \"Devis introuvable.\"\n}"
+        },
+        {
+          "name": "Date invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DATE_INVALIDE\",\n  \"message\": \"Le chargement se programme dans les 30 prochains jours.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7b. Mes commandes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/courses",
+        "description": "Les 50 dernières commandes, de la plus récente à la plus ancienne. Une commande précise : GET {{baseUrl}}/courses/{{courseId}}."
+      },
+      "response": [
+        {
+          "name": "Liste",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 29000,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "7c. Annuler la commande",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/annulation",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Plus besoin\"\n}"
+        },
+        "description": "Possible jusqu'au chargement (statuts SEARCHING, ACCEPTED, EN_ROUTE, ARRIVED_AT_PICKUP). Rien n'a été payé : aucun remboursement. reason : facultatif (200 caractères)."
+      },
+      "response": [
+        {
+          "name": "Annulée",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 29000,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Trop tard",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"ANNULATION_IMPOSSIBLE\",\n  \"message\": \"Cette commande ne peut plus être annulée : la marchandise est déjà chargée ou la commande est terminée.\"\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"COURSE_INTROUVABLE\",\n  \"message\": \"Commande introuvable.\"\n}"
         }
       ]
     }

@@ -20,10 +20,12 @@ class QuoteScreen extends StatefulWidget {
     required this.quotes,
     required this.auth,
     required this.trip,
+    required this.courses,
   });
 
   final OrderDraft draft;
   final QuoteService quotes;
+  final CourseService courses;
   final AuthService auth;
   final TripController trip;
 
@@ -35,6 +37,9 @@ class _QuoteScreenState extends State<QuoteScreen> {
   Quote? _quote;
   String? _error;
   bool _loading = false;
+
+  /// Commande en cours d'envoi.
+  bool _ordering = false;
   Timer? _debounce;
 
   /// Dernière demande envoyée : une réponse plus ancienne est ignorée.
@@ -93,16 +98,51 @@ class _QuoteScreenState extends State<QuoteScreen> {
 
   Future<void> _order() async {
     final quote = _quote;
-    if (quote == null || _loading) return;
+    if (quote == null || _loading || _ordering) return;
     if (quote.isExpired) {
       // Devis de plus de 15 min : on recalcule avant de commander.
       await _load();
       return;
     }
-    // Aucun paiement ici : on lance la recherche, au prix du devis.
-    draft.quoteId = quote.id;
-    widget.trip.start(draft, quote.priceFor(draft.vehicle));
-    context.push('/recherche');
+    setState(() => _ordering = true);
+    try {
+      // Aucun paiement ici : la commande part en recherche de transporteur,
+      // au prix du devis (le serveur ne prend jamais le prix de l'appli).
+      final course = await widget.courses.order(
+        quote: quote,
+        vehicle: draft.vehicle,
+        pickupLabel: draft.pickupLabel,
+        destination: draft.destination!,
+        landmark: draft.landmark,
+        scheduledAt: draft.scheduledAt,
+      );
+      if (!mounted) return;
+      draft.quoteId = quote.id;
+      widget.trip.start(
+        draft,
+        course.price,
+        courseId: course.id,
+        deliveryCode: course.deliveryCode,
+      );
+      context.push('/recherche');
+      // Un devis ne sert qu'une fois : un nouveau est prêt si le client
+      // revient (annulation).
+      _load();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: CorsoColors.navy,
+          ),
+        );
+      if (e.code == 'DEVIS_EXPIRE' || e.code == 'DEVIS_DEJA_UTILISE') _load();
+    } finally {
+      if (mounted) setState(() => _ordering = false);
+    }
   }
 
   void _notYet(BuildContext context, String what) {
@@ -231,8 +271,8 @@ class _QuoteScreenState extends State<QuoteScreen> {
                 ),
                 _Footer(
                   total: quote?.priceFor(draft.vehicle),
-                  enabled: ready,
-                  loading: _loading,
+                  enabled: ready && !_ordering,
+                  loading: _loading || _ordering,
                   payer: widget.auth.verifiedContact,
                   onChangePayment: () =>
                       _notYet(context, 'Le choix du moyen de paiement'),

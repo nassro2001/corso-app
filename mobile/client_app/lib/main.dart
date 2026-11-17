@@ -15,6 +15,7 @@ void main() {
   final AuthService auth;
   final ProfileService profiles;
   final QuoteService quotes;
+  final CourseService courses;
   PlaceSearch? places;
   // Partagé avec l'écran Adresse (point de chargement de la recherche).
   final draft = OrderDraft();
@@ -22,6 +23,7 @@ void main() {
     auth = FakeAuthService();
     profiles = FakeProfileService();
     quotes = FakeQuoteService(latency: const Duration(milliseconds: 400));
+    courses = FakeCourseService(latency: const Duration(milliseconds: 400));
   } else {
     // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
     // vu depuis l'émulateur : http://10.0.2.2:3001/api).
@@ -30,6 +32,7 @@ void main() {
     auth = ApiAuthService(api: api, session: session);
     profiles = ApiProfileService(api: api, session: session);
     quotes = ApiQuoteService(api: api, session: session);
+    courses = ApiCourseService(api: api, session: session);
     places = ApiPlaceSearch(
       api: api,
       session: session,
@@ -41,6 +44,7 @@ void main() {
       auth: auth,
       profiles: profiles,
       quotes: quotes,
+      courses: courses,
       places: places,
       draft: draft,
       location: DeviceLocationService(),
@@ -55,6 +59,7 @@ class CorsoClientApp extends StatefulWidget {
     required this.auth,
     required this.profiles,
     this.quotes,
+    this.courses,
     this.places,
     this.draft,
     this.location = const FakeLocationService(),
@@ -66,6 +71,9 @@ class CorsoClientApp extends StatefulWidget {
 
   /// Par défaut : devis de démonstration (tests).
   final QuoteService? quotes;
+
+  /// Par défaut : commandes de démonstration (tests).
+  final CourseService? courses;
 
   /// Par défaut : lieux d'exemple (tests, démonstration).
   final PlaceSearch? places;
@@ -86,6 +94,7 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     auth: widget.auth,
     profiles: widget.profiles,
     quotes: widget.quotes,
+    courses: widget.courses,
     places: widget.places,
     draft: widget.draft,
     location: widget.location,

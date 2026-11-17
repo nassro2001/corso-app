@@ -367,6 +367,192 @@
         ]
       }
     },
+    "/api/courses": {
+      "post": {
+        "description": "Crée la course à partir d’un devis (POST /api/devis) : le prix est celui du devis pour le véhicule choisi. Aucun paiement à la commande : le client paie au chargement. La course part en recherche de transporteur (SEARCHING). Renvoyer la même demande avec le même devis redonne la même course (pas de doublon).",
+        "operationId": "CoursesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Commande créée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou DATE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "404": {
+            "description": "DEVIS_INTROUVABLE."
+          },
+          "409": {
+            "description": "DEVIS_DEJA_UTILISE."
+          },
+          "410": {
+            "description": "DEVIS_EXPIRE : demander un nouveau devis."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commander",
+        "tags": [
+          "Commande"
+        ]
+      },
+      "get": {
+        "description": "Les 50 dernières commandes du client, de la plus récente à la plus ancienne.",
+        "operationId": "CoursesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes commandes",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/courses/{id}": {
+      "get": {
+        "operationId": "CoursesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "COURSE_INTROUVABLE (y compris la commande d’un autre client)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Une commande",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/courses/{id}/annulation": {
+      "post": {
+        "description": "Possible jusqu’au chargement (tant que la marchandise n’est pas dans le camion). Rien n’a été payé : aucun remboursement à faire.",
+        "operationId": "CoursesController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Commande annulée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "COURSE_INTROUVABLE."
+          },
+          "409": {
+            "description": "ANNULATION_IMPOSSIBLE : marchandise déjà chargée, livrée ou commande déjà annulée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Annuler une commande",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
     "/api/devis": {
       "post": {
         "description": "Calcule l'itinéraire (Google Routes, ou estimation locale) puis le prix fixe de chaque véhicule. Le devis est enregistré 15 min : la commande le référencera, le prix ne vient jamais de l’appli. Départ et arrivée doivent être en Côte d'Ivoire.",
@@ -885,6 +1071,238 @@
           "lastName",
           "type"
         ]
+      },
+      "CreateCourseBody": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Devis obtenu par POST /api/devis (valable 15 min)."
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T"
+          },
+          "pickupLabel": {
+            "type": "string",
+            "example": "Ma position actuelle",
+            "maxLength": 120
+          },
+          "destination": {
+            "type": "object",
+            "example": {
+              "name": "Port autonome d'Abidjan",
+              "area": "Vridi, Abidjan",
+              "landmark": "Portail 3"
+            },
+            "description": "Nom, quartier et repère affichés (les coordonnées viennent du devis)."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "Chargement programmé (dans les 30 jours) ; absent ou null : dès que possible."
+          }
+        },
+        "required": [
+          "quoteId",
+          "vehicle",
+          "pickupLabel",
+          "destination"
+        ]
+      },
+      "PlacePoint": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Ma position actuelle"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2939
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9862
+          }
+        },
+        "required": [
+          "label",
+          "lat",
+          "lng"
+        ]
+      },
+      "Dropoff": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan"
+          },
+          "area": {
+            "type": "string",
+            "example": "Vridi, Abidjan"
+          },
+          "landmark": {
+            "type": "string",
+            "example": "Portail 3, à côté de la station",
+            "description": "Repère pour le chauffeur (peut être vide)."
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2605
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.002
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "landmark",
+          "lat",
+          "lng"
+        ]
+      },
+      "CourseResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SEARCHING",
+              "ACCEPTED",
+              "EN_ROUTE",
+              "ARRIVED_AT_PICKUP",
+              "LOADED",
+              "DELIVERED",
+              "CLOSED",
+              "CANCELLED",
+              "DISPUTED"
+            ],
+            "example": "SEARCHING",
+            "description": "SEARCHING : recherche d’un transporteur. Annulable par le client jusqu’au chargement (LOADED)."
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T"
+          },
+          "price": {
+            "type": "number",
+            "example": 29000,
+            "description": "Prix fixe en FCFA (celui du devis), payé au chargement."
+          },
+          "handlers": {
+            "type": "number",
+            "example": 2
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PlacePoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/Dropoff"
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 7.5
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 18
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "Chargement programmé ; null : dès que possible."
+          },
+          "deliveryCode": {
+            "type": "string",
+            "example": "4821",
+            "description": "Code à donner au chauffeur à la livraison : il libère le paiement. Visible seulement par le client."
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-17T11:30:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-17T11:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "vehicle",
+          "price",
+          "handlers",
+          "pickup",
+          "dropoff",
+          "distanceKm",
+          "durationMin",
+          "scheduledAt",
+          "deliveryCode",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CourseListResponse": {
+        "type": "object",
+        "properties": {
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseResponse"
+            }
+          }
+        },
+        "required": [
+          "courses"
+        ]
+      },
+      "CancelCourseBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Plus besoin",
+            "maxLength": 200
+          }
+        }
       },
       "PointBody": {
         "type": "object",

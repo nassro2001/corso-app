@@ -17,12 +17,11 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import pg from 'pg';
 import { CurrentUser, type AccessClaims } from '../identity/index.js';
 import { ALL_VEHICLE_CATEGORIES } from '../../shared/domain/vehicle-category.js';
-import { PG_POOL } from '../../shared/database/database.module.js';
 import { parseBody } from '../../shared/validation/parse-body.js';
 import { PricingService } from './pricing.service.js';
+import { QuoteBook } from './quote-book.js';
 import { QuoteBody, QuoteResponse, quoteSchema } from './quote.dto.js';
 import { inIvoryCoast, ROUTE_PROVIDER, type RouteProvider } from './routing.js';
 
@@ -36,7 +35,7 @@ export class QuoteController {
   constructor(
     @Inject(PricingService) private readonly pricing: PricingService,
     @Inject(ROUTE_PROVIDER) private readonly routes: RouteProvider,
-    @Inject(PG_POOL) private readonly pool: pg.Pool,
+    @Inject(QuoteBook) private readonly quoteBook: QuoteBook,
   ) {}
 
   @Post()
@@ -86,39 +85,20 @@ export class QuoteController {
       ),
     );
 
-    const { rows } = await this.pool.query<{ id: string; expires_at: Date }>(
-      `INSERT INTO pricing.quotes
-         (user_id, from_lat, from_lng, to_lat, to_lng, distance_m, duration_s,
-          route_source, handlers, urgent, prices, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-               now() + make_interval(mins => $12))
-       RETURNING id, expires_at`,
-      [
-        user.userId,
-        input.from.lat,
-        input.from.lng,
-        input.to.lat,
-        input.to.lng,
-        Math.round(route.distanceKm * 1000),
-        route.durationMin * 60,
-        route.source,
-        input.handlers,
-        input.urgent,
-        JSON.stringify(
-          Object.fromEntries(
-            quotes.map((q) => [
-              q.category,
-              { price: q.price, commission: q.commission },
-            ]),
-          ),
-        ),
-        QUOTE_TTL_MINUTES,
-      ],
-    );
+    const saved = await this.quoteBook.save({
+      userId: user.userId,
+      from: input.from,
+      to: input.to,
+      route,
+      handlers: input.handlers,
+      urgent: input.urgent,
+      quotes,
+      ttlMinutes: QUOTE_TTL_MINUTES,
+    });
 
     return {
-      id: rows[0].id,
-      expiresAt: rows[0].expires_at.toISOString(),
+      id: saved.id,
+      expiresAt: saved.expiresAt.toISOString(),
       distanceKm,
       durationMin: route.durationMin,
       routeSource: route.source,

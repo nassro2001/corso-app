@@ -112,6 +112,9 @@ class TripController extends ChangeNotifier {
   DateTime? _deliveredAt;
   Timer? _timer;
 
+  /// Commande enregistrée sur le serveur (`null` : démonstration).
+  String? courseId;
+
   // Résumé figé au moment de « Commander ».
   /// « Ma position actuelle » ou « Zone 4, Marcory ».
   String pickupLabel = 'Zone 4, Marcory';
@@ -133,7 +136,13 @@ class TripController extends ChangeNotifier {
   }
 
   /// Lance la recherche d'un transporteur (aucun paiement à ce stade).
-  void start(OrderDraft draft, int quotedPrice) {
+  void start(
+    OrderDraft draft,
+    int quotedPrice, {
+    String? courseId,
+    String? deliveryCode,
+  }) {
+    this.courseId = courseId;
     pickupLabel = draft.pickupLabel;
     destination = draft.destination!;
     vehicle = draft.vehicle;
@@ -141,7 +150,8 @@ class TripController extends ChangeNotifier {
     price = quotedPrice;
     _carrier = null;
     _deliveredAt = null;
-    _deliveryCode = List.generate(4, (_) => _random.nextInt(10)).join();
+    _deliveryCode =
+        deliveryCode ?? List.generate(4, (_) => _random.nextInt(10)).join();
     _goTo(TripPhase.searching);
     _searchProgress = 0;
     const tick = Duration(milliseconds: 200);

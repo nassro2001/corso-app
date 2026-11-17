@@ -129,8 +129,12 @@ void main() {
     final trip = TripController();
     await open(tester, trip: trip);
     await tester.tap(find.byKey(const Key('order-button')));
-    await tester.pump();
+    // La commande part au serveur (faux service) avant la recherche.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(draft.quoteId, startsWith('devis-'));
+    expect(trip.courseId, startsWith('course-'));
     // Arrête la recherche simulée (minuteries).
     trip.dispose();
     await tester.pumpWidget(const SizedBox());

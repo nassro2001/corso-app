@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
 import '../location/location_service.dart';
+import 'courses_tab.dart';
 import 'home_tab.dart';
 import 'pill_nav_bar.dart';
 
@@ -17,7 +18,11 @@ class HomeShell extends StatefulWidget {
     required this.auth,
     this.location = const FakeLocationService(),
     this.googleMaps = false,
+    this.courses,
   });
+
+  /// Commandes du client (onglet Courses).
+  final CourseService? courses;
 
   /// Position GPS du client (point de chargement).
   final LocationService location;
@@ -40,6 +45,9 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   int _tab = 0;
+
+  /// Incrémenté à chaque ouverture de l'onglet Courses : liste rechargée.
+  int _coursesRefresh = 0;
 
   @override
   void initState() {
@@ -129,13 +137,20 @@ class _HomeShellState extends State<HomeShell> {
                   onNotYetAvailable: _notYet,
                   googleMaps: widget.googleMaps,
                 ),
-                const _ComingSoon(
-                  icon: Icons.local_shipping_outlined,
-                  title: 'Vos courses',
-                  text:
-                      'Vos commandes en cours et passées apparaîtront ici, '
-                      'avec le suivi en direct.',
-                ),
+                widget.courses == null
+                    ? const _ComingSoon(
+                        icon: Icons.local_shipping_outlined,
+                        title: 'Vos courses',
+                        text:
+                            'Vos commandes en cours et passées apparaîtront '
+                            'ici, avec le suivi en direct.',
+                      )
+                    : CoursesTab(
+                        courses: widget.courses!,
+                        bottomInset: navSpace,
+                        refresh: _coursesRefresh,
+                        onOrder: () => context.push('/adresse'),
+                      ),
                 const _ComingSoon(
                   icon: Icons.account_balance_wallet_outlined,
                   title: 'Paiements',
@@ -177,7 +192,10 @@ class _HomeShellState extends State<HomeShell> {
               child: CommandNavBar(
                 items: _items,
                 currentIndex: _tab,
-                onTap: (i) => setState(() => _tab = i),
+                onTap: (i) => setState(() {
+                  if (i == 1 && _tab != 1) _coursesRefresh++;
+                  _tab = i;
+                }),
                 onOrder: () => context.push('/adresse'),
               ),
             ),

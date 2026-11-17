@@ -6,6 +6,7 @@ import {
   PLACES_PROVIDER,
 } from './places.js';
 import { PlacesController } from './places.controller.js';
+import { QuoteBook } from './quote-book.js';
 import { QuoteController } from './quote.controller.js';
 import {
   CachedRouteProvider,
@@ -25,6 +26,7 @@ import {
   controllers: [QuoteController, PlacesController],
   providers: [
     PricingService,
+    QuoteBook,
     { provide: TARIFF_REPOSITORY, useClass: InMemoryTariffRepository },
     {
       provide: ROUTE_PROVIDER,
@@ -43,6 +45,6 @@ import {
       },
     },
   ],
-  exports: [PricingService],
+  exports: [PricingService, QuoteBook],
 })
 export class PricingModule {}

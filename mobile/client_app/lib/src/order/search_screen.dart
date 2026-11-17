@@ -14,9 +14,10 @@ import 'trip_widgets.dart';
 /// Écran 8 : recherche d'un transporteur, puis transporteur trouvé.
 /// Aucun paiement ici : le client paiera au chargement.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.trip});
+  const SearchScreen({super.key, required this.trip, required this.courses});
 
   final TripController trip;
+  final CourseService courses;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -89,6 +90,25 @@ class _SearchScreenState extends State<SearchScreen>
       ),
     );
     if (ok != true || !mounted) return;
+    final id = widget.trip.courseId;
+    if (id != null) {
+      try {
+        await widget.courses.cancel(id);
+      } on ApiException catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(e.message),
+              behavior: SnackBarBehavior.floating,
+              backgroundColor: CorsoColors.navy,
+            ),
+          );
+        return;
+      }
+    }
+    if (!mounted) return;
     widget.trip.cancel();
     if (found) {
       context.go('/accueil');

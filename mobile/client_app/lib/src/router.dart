@@ -22,6 +22,7 @@ GoRouter buildRouter({
   required ProfileService profiles,
   PlaceSearch? places,
   QuoteService? quotes,
+  CourseService? courses,
   OrderDraft? draft,
   TripController? trip,
   LocationService location = const FakeLocationService(),
@@ -30,6 +31,7 @@ GoRouter buildRouter({
 }) {
   final placeSearch = places ?? FakePlaceSearch();
   final quoteService = quotes ?? FakeQuoteService();
+  final courseService = courses ?? FakeCourseService();
   final order = draft ?? OrderDraft();
   final course = trip ?? TripController();
   return GoRouter(
@@ -74,6 +76,7 @@ GoRouter buildRouter({
           auth: auth,
           location: location,
           googleMaps: googleMaps,
+          courses: courseService,
         ),
       ),
       GoRoute(
@@ -95,13 +98,15 @@ GoRouter buildRouter({
           quotes: quoteService,
           auth: auth,
           trip: course,
+          courses: courseService,
         ),
       ),
       GoRoute(
         path: '/recherche',
         redirect: (context, state) =>
             order.destination == null ? '/adresse' : null,
-        builder: (context, state) => SearchScreen(trip: course),
+        builder: (context, state) =>
+            SearchScreen(trip: course, courses: courseService),
       ),
       GoRoute(
         path: '/suivi',

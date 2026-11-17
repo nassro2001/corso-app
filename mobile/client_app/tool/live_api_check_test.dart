@@ -95,6 +95,21 @@ void main() {
     expect(chosen.km, greaterThan(0));
     expect(places.recent.first.id, chosen.id);
 
+    // Commande au prix du devis, liste, puis annulation.
+    final courses = ApiCourseService(api: api, session: session);
+    final course = await courses.order(
+      quote: quote,
+      vehicle: VehicleCategory.truck3_5t,
+      pickupLabel: 'Zone 4, Marcory',
+      destination: chosen,
+      landmark: 'Portail 3',
+    );
+    expect(course.state, CourseState.searching);
+    expect(course.price, quote.priceFor(VehicleCategory.truck3_5t));
+    expect(course.deliveryCode, hasLength(4));
+    expect((await courses.mine()).first.id, course.id);
+    expect((await courses.cancel(course.id)).state, CourseState.cancelled);
+
     // Nouvelle « ouverture de l'appli » : reprise avec le jeton du coffre.
     final reopened = SessionManager(api: api, store: store);
     expect(await reopened.restore(), isTrue);

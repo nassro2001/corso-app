@@ -35,6 +35,10 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | POST | `/api/devis` | oui (client) | Prix fixe de chaque véhicule entre deux points GPS ; devis enregistré 15 min |
+| POST | `/api/courses` | oui (client) | Commander à partir d’un devis (prix du devis, aucun paiement à la commande) |
+| GET | `/api/courses` | oui (client) | Mes commandes (50 dernières) |
+| GET | `/api/courses/:id` | oui (client) | Une commande (404 pour celle d’un autre client) |
+| POST | `/api/courses/:id/annulation` | oui (client) | Annuler jusqu’au chargement |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
 
