@@ -19,6 +19,23 @@ Une modification d'API n'est pas terminée tant que ces cinq points ne sont
 pas faits. Si le connecteur Postman n'est pas disponible dans la session,
 le dire explicitement à mehdi : la collection Postman est alors en retard.
 
+## Design des interfaces : skill « apple-design »
+
+Toute nouvelle interface (ou refonte d'écran) de l'appli client et de
+l'appli transporteur suit le skill `.claude/skills/apple-design` (Human
+Interface Guidelines d'Apple) pour être conforme à iOS :
+
+- avant de coder un écran, charger les fiches indiquées par le skill
+  (accessibilité, mise en page, typographie, couleur, `designing-for-ios`,
+  `cross-platform` pour Flutter, puis celles des composants à l'écran) ;
+- après l'avoir codé, faire la revue du skill (5 angles) et corriger les
+  points Critiques et Élevés avant de le présenter à mehdi ;
+- garder l'identité CORSO (orange, bleu nuit, Saira/Manrope) dans les
+  couleurs, les titres et quelques moments forts ; navigation et contrôles
+  suivent les conventions de la plateforme ;
+- tailles minimales : cibles tactiles de 44 × 44 pt, texte courant à
+  17 pt, contraste 4,5:1 pour le texte normal.
+
 ## Autres règles
 
 - Répondre à mehdi en français.
