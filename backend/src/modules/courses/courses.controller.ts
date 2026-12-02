@@ -1,6 +1,5 @@
 import { randomInt } from 'node:crypto';
 import {
-  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -29,7 +28,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser, type AccessClaims } from '../identity/index.js';
-import { QuoteBook } from '../pricing/index.js';
+import { OfferBook } from '../pricing/index.js';
 import { parseBody } from '../../shared/validation/parse-body.js';
 import {
   CancelCourseBody,
@@ -69,7 +68,7 @@ const notFound = () =>
 export class CoursesController {
   constructor(
     @Inject(CoursesRepository) private readonly courses: CoursesRepository,
-    @Inject(QuoteBook) private readonly quotes: QuoteBook,
+    @Inject(OfferBook) private readonly offers: OfferBook,
   ) {}
 
   @Post()
@@ -77,16 +76,19 @@ export class CoursesController {
   @ApiOperation({
     summary: 'Commander',
     description:
-      'Crée la course à partir d’un devis (POST /api/devis) : le prix est celui du devis pour le véhicule choisi. ' +
-      'Aucun paiement à la commande : le client paie au chargement. La course part en recherche de transporteur (SEARCHING). ' +
-      'Renvoyer la même demande avec le même devis redonne la même course (pas de doublon).',
+      'Crée la course à partir d’une offre (POST /api/offres) : transporteur, véhicule, prix et date sont ceux de l’offre. ' +
+      'Aucun paiement à la commande : le client paie au chargement. La course attend la confirmation du transporteur (SEARCHING). ' +
+      'Renvoyer la même offre redonne la même course (pas de doublon).',
   })
   @ApiBody({ type: CreateCourseBody })
   @ApiCreatedResponse({ type: CourseResponse, description: 'Commande créée.' })
-  @ApiBadRequestResponse({ description: 'REQUETE_INVALIDE ou DATE_INVALIDE.' })
-  @ApiNotFoundResponse({ description: 'DEVIS_INTROUVABLE.' })
-  @ApiGoneResponse({ description: 'DEVIS_EXPIRE : demander un nouveau devis.' })
-  @ApiConflictResponse({ description: 'DEVIS_DEJA_UTILISE.' })
+  @ApiBadRequestResponse({ description: 'REQUETE_INVALIDE.' })
+  @ApiNotFoundResponse({ description: 'OFFRE_INTROUVABLE.' })
+  @ApiGoneResponse({ description: 'OFFRE_EXPIREE : redemander les offres.' })
+  @ApiConflictResponse({
+    description:
+      'DEMANDE_DEJA_UTILISEE : cette demande a déjà donné une commande ; redemander les offres.',
+  })
   @ApiUnauthorizedResponse({ description: 'NON_AUTHENTIFIE.' })
   @ApiForbiddenResponse({ description: 'RESERVE_AUX_CLIENTS.' })
   async create(
@@ -95,57 +97,43 @@ export class CoursesController {
   ): Promise<CourseResponse> {
     requireClient(user);
     const input = parseBody(createCourseSchema, body);
-    if (input.scheduledAt) {
-      const ahead = input.scheduledAt.getTime() - Date.now();
-      if (ahead < -5 * 60_000 || ahead > 30 * 24 * 3600_000) {
-        throw new BadRequestException({
-          error: 'DATE_INVALIDE',
-          message: 'Le chargement se programme dans les 30 prochains jours.',
-        });
-      }
-    }
+    const taken = await this.offers.take(input.offerId, user.userId);
 
-    const taken = await this.quotes.take(
-      input.quoteId,
-      user.userId,
-      input.vehicle,
-    );
-    if (taken === 'DEVIS_DEJA_UTILISE') {
+    if (taken === 'OFFRE_DEJA_COMMANDEE' || taken === 'DEMANDE_DEJA_UTILISEE') {
       // Double appui ou réseau qui renvoie la requête : même course.
-      const existing = await this.courses.findByQuote(
-        input.quoteId,
-        user.userId,
-      );
-      if (
-        existing &&
-        existing.vehicle === input.vehicle &&
-        existing.status !== CourseStatus.Cancelled
-      ) {
+      const existing =
+        taken === 'OFFRE_DEJA_COMMANDEE'
+          ? await this.courses.findByOffer(input.offerId, user.userId)
+          : null;
+      if (existing && existing.status !== CourseStatus.Cancelled) {
         return toCourseResponse(existing);
       }
       throw new ConflictException({
-        error: 'DEVIS_DEJA_UTILISE',
-        message: 'Ce devis a déjà servi pour une commande.',
+        error: 'DEMANDE_DEJA_UTILISEE',
+        message: 'Cette demande a déjà servi. Voici de nouvelles offres.',
       });
     }
-    if (taken === 'DEVIS_EXPIRE') {
+    if (taken === 'OFFRE_EXPIREE') {
       throw new GoneException({
-        error: 'DEVIS_EXPIRE',
-        message: 'Le prix a expiré. Un nouveau prix va être calculé.',
+        error: 'OFFRE_EXPIREE',
+        message: 'Cette offre a expiré. Voici de nouvelles offres.',
       });
     }
-    if (taken === 'DEVIS_INTROUVABLE') {
+    if (taken === 'OFFRE_INTROUVABLE') {
       throw new NotFoundException({
-        error: 'DEVIS_INTROUVABLE',
-        message: 'Devis introuvable.',
+        error: 'OFFRE_INTROUVABLE',
+        message: 'Offre introuvable.',
       });
     }
 
     try {
       const row = await this.courses.create({
         clientId: user.userId,
-        quoteId: taken.quoteId,
-        vehicle: input.vehicle,
+        offerId: taken.offerId,
+        carrierId: taken.carrierId,
+        carrierName: taken.carrierName,
+        goods: taken.goods,
+        vehicle: taken.vehicle,
         price: taken.price,
         commission: taken.commission,
         handlers: taken.handlers,
@@ -159,12 +147,12 @@ export class CoursesController {
         dropoffLng: taken.to.lng,
         distanceM: taken.distanceM,
         durationS: taken.durationS,
-        scheduledAt: input.scheduledAt,
+        scheduledAt: taken.scheduledAt,
         deliveryCode: randomInt(0, 10_000).toString().padStart(4, '0'),
       });
       return toCourseResponse(row);
     } catch (error) {
-      await this.quotes.release(taken.quoteId);
+      await this.offers.release(taken.offerId);
       throw error;
     }
   }

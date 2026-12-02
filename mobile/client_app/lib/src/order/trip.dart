@@ -65,26 +65,39 @@ enum MobileMoney {
   final String hint;
 }
 
+/// Le transporteur choisi dans les offres.
 class CarrierInfo {
   const CarrierInfo({
-    required this.firstName,
-    required this.lastName,
+    required this.name,
+    required this.shortName,
     required this.rating,
     required this.trips,
     required this.vehicle,
-    required this.plate,
+    this.plate,
   });
 
-  final String firstName;
-  final String lastName;
-  final double rating;
+  final String name;
+  final String shortName;
+  final double? rating;
   final int trips;
   final String vehicle;
-  final String plate;
 
-  String get fullName => '$firstName $lastName';
-  String get initials => '${firstName[0]}${lastName[0]}'.toUpperCase();
-  String get ratingLabel => rating.toStringAsFixed(1).replaceAll('.', ',');
+  /// Plaque : viendra de l'appli transporteur.
+  final String? plate;
+
+  /// « KY » pour Koffi Yao, « TL » pour Trans Lagune.
+  String get initials => name
+      .split(' ')
+      .where((w) => w.isNotEmpty)
+      .take(2)
+      .map((w) => w[0])
+      .join()
+      .toUpperCase();
+
+  /// « 4,8 · 312 courses », ou « Nouveau sur CORSO ».
+  String get record => rating == null
+      ? 'Nouveau sur CORSO'
+      : '${rating!.toStringAsFixed(1).replaceAll('.', ',')} · $trips courses';
 }
 
 /// Course en cours, SIMULÉE en attendant le serveur (matching, suivi GPS et
@@ -107,6 +120,7 @@ class TripController extends ChangeNotifier {
   TripPhase _phase = TripPhase.searching;
   double _searchProgress = 0;
   CarrierInfo? _carrier;
+  CarrierInfo? _chosen;
   String _deliveryCode = '';
   MobileMoney _operator = MobileMoney.orange;
   DateTime? _deliveredAt;
@@ -121,11 +135,19 @@ class TripController extends ChangeNotifier {
   late Place destination;
   late VehicleCategory vehicle;
   late int price;
+
+  /// Temps estimé pour arriver au chargement.
+  int pickupMinutes = 0;
   DateTime? scheduledAt;
 
   TripPhase get phase => _phase;
   double get searchProgress => _searchProgress;
+
+  /// Transporteur qui a confirmé.
   CarrierInfo? get carrier => _carrier;
+
+  /// Transporteur choisi, confirmé ou pas encore.
+  CarrierInfo? get chosen => _chosen;
   String get deliveryCode => _deliveryCode;
   MobileMoney get operator => _operator;
   DateTime? get deliveredAt => _deliveredAt;
@@ -135,19 +157,27 @@ class TripController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Lance la recherche d'un transporteur (aucun paiement à ce stade).
+  /// Demande au transporteur choisi de confirmer (aucun paiement à ce stade).
   void start(
     OrderDraft draft,
-    int quotedPrice, {
+    CarrierOffer offer, {
     String? courseId,
     String? deliveryCode,
   }) {
     this.courseId = courseId;
     pickupLabel = draft.pickupLabel;
     destination = draft.destination!;
-    vehicle = draft.vehicle;
+    vehicle = offer.vehicle;
+    pickupMinutes = offer.pickupMinutes;
+    _chosen = CarrierInfo(
+      name: offer.name,
+      shortName: offer.shortName,
+      rating: offer.rating,
+      trips: offer.trips,
+      vehicle: offer.vehicle.label,
+    );
     scheduledAt = draft.scheduledAt;
-    price = quotedPrice;
+    price = offer.price;
     _carrier = null;
     _deliveredAt = null;
     _deliveryCode =
@@ -167,17 +197,10 @@ class TripController extends ChangeNotifier {
     });
   }
 
-  /// Un transporteur a accepté : il vient au chargement.
+  /// Le transporteur choisi a accepté : il vient au chargement.
   void _found() {
     _searchProgress = 1;
-    _carrier = const CarrierInfo(
-      firstName: 'Koffi',
-      lastName: 'Yao',
-      rating: 4.8,
-      trips: 312,
-      vehicle: 'Camion 3,5 t bâché · blanc',
-      plate: 'AB 4521 CI',
-    );
+    _carrier = _chosen;
     _goTo(TripPhase.enRoute);
     _timer = Timer(legDuration, () => _goTo(TripPhase.loading));
   }

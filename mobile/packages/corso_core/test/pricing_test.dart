@@ -2,78 +2,76 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final quotes = FakeQuoteService();
-
-  test('example grid gives the mock-up prices for 14.2 km', () {
-    expect(
-      {for (final v in VehicleCategory.values) v: quotes.price(v, 14.2)},
-      {
-        VehicleCategory.tricycle: 9500,
-        VehicleCategory.pickup: 18500,
-        VehicleCategory.van: 24000,
-        VehicleCategory.truck3_5t: 38500,
-        VehicleCategory.truck5t: 52000,
-        VehicleCategory.truck10t: 79000,
-      },
-    );
-  });
-
-  test('handlers add 3 000 FCFA each', () {
-    expect(quotes.price(VehicleCategory.truck3_5t, 14.2, handlers: 2), 44500);
-  });
-
-  test('fake quote uses the same estimate and grid as the server', () async {
-    final quote = await quotes.quote(
-      from: defaultPickup,
-      to: const LatLng(5.2605, -4.0020),
-      handlers: 1,
-    );
-    expect(quote.distanceKm, 5.7);
-    expect(quote.durationMin, 18);
-    expect(
-      quote.priceFor(VehicleCategory.truck3_5t),
-      quotes.price(VehicleCategory.truck3_5t, 5.7, handlers: 1),
-    );
-    expect(quote.estimated, isTrue);
-  });
-
-  test('server quote is read from JSON', () {
-    final quote = Quote.fromJson({
-      'id': 'q1',
+  test('reads the offers of the server', () {
+    final list = OfferList.fromJson({
+      'requestId': 'r1',
       'expiresAt': '2030-01-01T00:00:00.000Z',
       'distanceKm': 14.2,
       'durationMin': 45,
       'routeSource': 'google',
-      'handlers': 2,
-      'urgent': false,
-      'options': [
-        {'category': 'TRICYCLE', 'price': 15500},
-        {'category': 'TRUCK_3_5T', 'price': 44500},
+      'freeWaitingMinutes': 30,
+      'offers': [
+        {
+          'id': 'o1',
+          'carrier': {
+            'name': 'Koffi Yao',
+            'shortName': 'Koffi',
+            'rating': 4,
+            'trips': 312,
+          },
+          'vehicle': 'TRUCK_3_5T',
+          'pickupMinutes': 25,
+          'transport': 23000,
+          'handling': 6000,
+          'price': 29000,
+          'waitingPer15Min': 1000,
+        },
+        {
+          'id': 'o2',
+          'carrier': {
+            'name': 'Serge Kouassi',
+            'shortName': 'Serge',
+            'rating': null,
+            'trips': 0,
+          },
+          'vehicle': 'TRUCK_10T',
+          'pickupMinutes': 40,
+          'transport': 50000,
+          'handling': 0,
+          'price': 50000,
+          'waitingPer15Min': 2000,
+        },
       ],
     });
-    expect(quote.priceFor(VehicleCategory.truck3_5t), 44500);
-    expect(quote.kmLabel, '14,2 km');
-    expect(quote.minutesLabel, '~45 min');
-    expect(quote.estimated, isFalse);
-    expect(quote.isExpired, isFalse);
+    expect(list.kmLabel, '14,2 km');
+    expect(list.isExpired, isFalse);
+    expect(list.offers.first.vehicle, VehicleCategory.truck3_5t);
+    expect(list.offers.first.ratingLabel, '4,0');
+    expect(list.offers.last.ratingLabel, isNull);
   });
 
-  test('price rounds up to the 500 step', () {
-    const tariff = VehicleTariff(
-      baseFare: 1000,
-      perKm: 100,
-      handlingPerPerson: 0,
-      urgencySurcharge: 500,
-    );
-    expect(computePrice(tariff: tariff, distanceKm: 14.2), 2500);
-    expect(computePrice(tariff: tariff, distanceKm: 15), 2500);
-    expect(computePrice(tariff: tariff, distanceKm: 15, urgent: true), 3000);
+  test('fake offers always add up and always fit the vehicle', () async {
+    for (final v in VehicleCategory.values) {
+      final list = await FakeOfferService().find(
+        from: defaultPickup,
+        to: const LatLng(5.2605, -4.0020),
+        goods: GoodsType.other,
+        vehicle: v,
+        handlers: 2,
+      );
+      expect(list.offers, hasLength(3));
+      for (final o in list.offers) {
+        expect(o.vehicle, v);
+        expect(o.transport + o.handling, o.price);
+        expect(o.price % 500, 0);
+      }
+    }
   });
 
   test('formatFcfa groups thousands', () {
-    expect(formatFcfa(38500), '38\u00A0500\u00A0FCFA');
-    expect(formatFcfa(950), '950\u00A0FCFA');
-    expect(formatFcfa(1234567), '1\u00A0234\u00A0567\u00A0FCFA');
+    expect(formatFcfa(38500), '38 500 FCFA');
+    expect(formatFcfa(950), '950 FCFA');
+    expect(formatFcfa(1234567), '1 234 567 FCFA');
   });
 
   test('fake auth remembers the verified contact', () async {

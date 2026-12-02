@@ -1,9 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { z } from 'zod';
-import {
-  ALL_VEHICLE_CATEGORIES,
-  VehicleCategory,
-} from '../../shared/domain/vehicle-category.js';
+import { ALL_GOODS_TYPES } from '../../shared/domain/goods.js';
+import { ALL_VEHICLE_CATEGORIES } from '../../shared/domain/vehicle-category.js';
 import { CourseStatus } from './course-status.js';
 import type { CourseRow } from './courses.repository.js';
 
@@ -21,8 +19,7 @@ const label = (max: number) =>
 
 export const createCourseSchema = z
   .object({
-    quoteId: z.uuid(),
-    vehicle: z.enum(VehicleCategory),
+    offerId: z.uuid(),
     pickupLabel: label(120).pipe(z.string().min(1)),
     destination: z
       .object({
@@ -31,10 +28,6 @@ export const createCourseSchema = z
         landmark: label(120).default(''),
       })
       .strict(),
-    scheduledAt: z.iso
-      .datetime({ offset: true })
-      .nullish()
-      .transform((v) => (v ? new Date(v) : null)),
   })
   .strict();
 
@@ -90,9 +83,20 @@ export class CourseResponse {
     enum: CourseStatus,
     example: 'SEARCHING',
     description:
-      'SEARCHING : recherche d’un transporteur. Annulable par le client jusqu’au chargement (LOADED).',
+      'SEARCHING : en attente de la confirmation du transporteur choisi. Annulable par le client jusqu’au chargement (LOADED).',
   })
   status: CourseStatus;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Koffi Yao',
+    description: 'Transporteur choisi ; null pour les anciennes commandes.',
+  })
+  carrierName: string | null;
+
+  @ApiProperty({ enum: ALL_GOODS_TYPES, nullable: true, example: 'FURNITURE' })
+  goods: string | null;
 
   @ApiProperty({ enum: ALL_VEHICLE_CATEGORIES, example: 'TRUCK_3_5T' })
   vehicle: string;
@@ -100,7 +104,7 @@ export class CourseResponse {
   @ApiProperty({
     type: Number,
     example: 29000,
-    description: 'Prix fixe en FCFA (celui du devis), payé au chargement.',
+    description: 'Prix en FCFA (celui de l’offre choisie), payé au chargement.',
   })
   price: number;
 
@@ -163,12 +167,10 @@ export class CreateCourseBody {
   @ApiProperty({
     type: String,
     format: 'uuid',
-    description: 'Devis obtenu par POST /api/devis (valable 15 min).',
+    description:
+      'Offre choisie, obtenue par POST /api/offres (valable 15 min). Le transporteur, le véhicule, le prix et la date viennent d’elle.',
   })
-  quoteId: string;
-
-  @ApiProperty({ enum: ALL_VEHICLE_CATEGORIES, example: 'TRUCK_3_5T' })
-  vehicle: string;
+  offerId: string;
 
   @ApiProperty({
     type: String,
@@ -185,19 +187,9 @@ export class CreateCourseBody {
       landmark: 'Portail 3',
     },
     description:
-      'Nom, quartier et repère affichés (les coordonnées viennent du devis).',
+      'Nom, quartier et repère affichés (les coordonnées viennent de la demande).',
   })
   destination: { name: string; area?: string; landmark?: string };
-
-  @ApiPropertyOptional({
-    type: String,
-    format: 'date-time',
-    nullable: true,
-    example: null,
-    description:
-      'Chargement programmé (dans les 30 jours) ; absent ou null : dès que possible.',
-  })
-  scheduledAt?: string | null;
 }
 
 export class CancelCourseBody {
@@ -209,6 +201,8 @@ export function toCourseResponse(row: CourseRow): CourseResponse {
   return {
     id: row.id,
     status: row.status,
+    carrierName: row.carrier_name,
+    goods: row.goods,
     vehicle: row.vehicle,
     price: row.price,
     handlers: row.handlers,

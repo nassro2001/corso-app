@@ -182,7 +182,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
   String _eta(TripController trip) => switch (trip.phase) {
     TripPhase.searching || TripPhase.enRoute => 'Arrive dans 8 min',
     TripPhase.loading =>
-      '${trip.carrier?.firstName ?? 'Le chauffeur'} est arrivé',
+      '${trip.carrier?.shortName ?? 'Le chauffeur'} est arrivé',
     TripPhase.paying => 'Paiement en cours',
     TripPhase.delivering =>
       'Livraison dans ${trip.destination.minutesLabel.replaceAll('~', '')}',
@@ -191,7 +191,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   Widget _content(BuildContext context, TripController trip) {
     final carrier = trip.carrier;
-    final name = carrier?.firstName ?? 'Le chauffeur';
+    final name = carrier?.shortName ?? 'Le chauffeur';
     return switch (trip.phase) {
       TripPhase.searching || TripPhase.enRoute => ListView(
         padding: EdgeInsets.zero,
@@ -471,7 +471,7 @@ class _CarrierRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${carrier.fullName} · ${carrier.ratingLabel}',
+                  carrier.name,
                   style: CorsoFonts.manrope(
                     size: 15,
                     weight: FontWeight.w700,
@@ -479,7 +479,7 @@ class _CarrierRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Camion 3,5 t blanc · ${carrier.plate}',
+                  [carrier.vehicle, ?carrier.plate].join(' · '),
                   style: CorsoFonts.manrope(
                     size: 13,
                     color: CorsoColors.asphalt,
@@ -490,7 +490,7 @@ class _CarrierRow extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => showNotYet(context, 'L\'appel au chauffeur'),
-            tooltip: 'Appeler ${carrier.firstName}',
+            tooltip: 'Appeler ${carrier.shortName}',
             style: IconButton.styleFrom(
               backgroundColor: CorsoColors.orangeSoft,
               foregroundColor: CorsoColors.orangeDark,
@@ -511,7 +511,7 @@ class _Payment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = trip.carrier?.firstName ?? 'le chauffeur';
+    final name = trip.carrier?.shortName ?? 'le chauffeur';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -675,7 +675,7 @@ class _Delivered extends StatelessWidget {
     final at = trip.deliveredAt ?? DateTime.now();
     final time =
         '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
-    final name = trip.carrier?.firstName ?? 'le chauffeur';
+    final name = trip.carrier?.shortName ?? 'le chauffeur';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

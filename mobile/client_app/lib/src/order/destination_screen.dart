@@ -208,7 +208,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                               _pick!,
                               landmark: _landmark.text,
                             );
-                            context.push('/devis');
+                            context.push('/demande');
                           },
                         ),
                 ),
@@ -782,7 +782,7 @@ class _PickPanel extends StatelessWidget {
             ),
             child: FilledButton(
               onPressed: onConfirm,
-              child: const Text('Voir le prix fixe'),
+              child: const Text('Continuer'),
             ),
           ),
         ],

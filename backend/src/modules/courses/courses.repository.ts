@@ -6,7 +6,10 @@ import { CourseStatus } from './course-status.js';
 export interface CourseRow {
   id: string;
   client_id: string;
-  quote_id: string;
+  /** Offre choisie ; null pour les commandes d'avant les offres. */
+  offer_id: string | null;
+  carrier_name: string | null;
+  goods: string | null;
   vehicle: string;
   price: number;
   handlers: number;
@@ -28,14 +31,17 @@ export interface CourseRow {
   updated_at: Date;
 }
 
-const COLUMNS = `id, client_id, quote_id, vehicle, price, handlers,
+const COLUMNS = `id, client_id, offer_id, carrier_name, goods, vehicle, price, handlers,
   pickup_label, pickup_lat, pickup_lng, dropoff_name, dropoff_area,
   dropoff_landmark, dropoff_lat, dropoff_lng, distance_m, duration_s,
   scheduled_at, delivery_code, status, cancel_reason, created_at, updated_at`;
 
 export interface NewCourse {
   clientId: string;
-  quoteId: string;
+  offerId: string;
+  carrierId: string;
+  carrierName: string;
+  goods: string;
   vehicle: string;
   price: number;
   commission: number;
@@ -66,16 +72,19 @@ export class CoursesRepository {
       await client.query('BEGIN');
       const { rows } = await client.query<CourseRow>(
         `INSERT INTO courses.courses
-           (client_id, quote_id, vehicle, price, commission, handlers,
+           (client_id, offer_id, carrier_id, carrier_name, goods, vehicle, price, commission, handlers,
             pickup_label, pickup_lat, pickup_lng, dropoff_name, dropoff_area,
             dropoff_landmark, dropoff_lat, dropoff_lng, distance_m, duration_s,
             scheduled_at, delivery_code, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-                 $15, $16, $17, $18, $19)
+                 $15, $16, $17, $18, $19, $20, $21, $22)
          RETURNING ${COLUMNS}`,
         [
           course.clientId,
-          course.quoteId,
+          course.offerId,
+          course.carrierId,
+          course.carrierName,
+          course.goods,
           course.vehicle,
           course.price,
           course.commission,
@@ -118,13 +127,13 @@ export class CoursesRepository {
     return rows[0] ?? null;
   }
 
-  async findByQuote(
-    quoteId: string,
+  async findByOffer(
+    offerId: string,
     clientId: string,
   ): Promise<CourseRow | null> {
     const { rows } = await this.pool.query<CourseRow>(
-      `SELECT ${COLUMNS} FROM courses.courses WHERE quote_id = $1 AND client_id = $2`,
-      [quoteId, clientId],
+      `SELECT ${COLUMNS} FROM courses.courses WHERE offer_id = $1 AND client_id = $2`,
+      [offerId, clientId],
     );
     return rows[0] ?? null;
   }

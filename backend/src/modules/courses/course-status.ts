@@ -1,7 +1,7 @@
 // Statuts d'une course et transitions autorisées (cadrage, section 6).
 export enum CourseStatus {
   Created = 'CREATED', // commandée (paiement au chargement)
-  Searching = 'SEARCHING', // recherche d'un transporteur
+  Searching = 'SEARCHING', // en attente de la confirmation du transporteur choisi
   Accepted = 'ACCEPTED',
   EnRoute = 'EN_ROUTE',
   ArrivedAtPickup = 'ARRIVED_AT_PICKUP',

@@ -103,7 +103,7 @@ class _RatingScreenState extends State<RatingScreen> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
-    final name = trip.carrier?.firstName ?? 'le chauffeur';
+    final name = trip.carrier?.shortName ?? 'le chauffeur';
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(

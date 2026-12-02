@@ -10,8 +10,9 @@ import 'location/full_map_screen.dart';
 import 'location/location_service.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
+import 'order/goods_screen.dart';
+import 'order/offers_screen.dart';
 import 'order/order_draft.dart';
-import 'order/quote_screen.dart';
 import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
 import 'order/tracking_screen.dart';
@@ -22,7 +23,7 @@ GoRouter buildRouter({
   required AuthService auth,
   required ProfileService profiles,
   PlaceSearch? places,
-  QuoteService? quotes,
+  OfferService? offers,
   CourseService? courses,
   OrderDraft? draft,
   TripController? trip,
@@ -31,7 +32,7 @@ GoRouter buildRouter({
   String initialLocation = '/',
 }) {
   final placeSearch = places ?? FakePlaceSearch();
-  final quoteService = quotes ?? FakeQuoteService();
+  final offerService = offers ?? FakeOfferService();
   final courseService = courses ?? FakeCourseService();
   final order = draft ?? OrderDraft();
   final course = trip ?? TripController();
@@ -98,22 +99,26 @@ GoRouter buildRouter({
         ),
       ),
       GoRoute(
-        path: '/devis',
+        path: '/demande',
         // Sans adresse choisie (redémarrage), on revient à la saisie.
         redirect: (context, state) =>
             order.destination == null ? '/adresse' : null,
-        builder: (context, state) => QuoteScreen(
+        builder: (context, state) => GoodsScreen(draft: order),
+      ),
+      GoRoute(
+        path: '/offres',
+        redirect: (context, state) => order.isReady ? null : '/demande',
+        builder: (context, state) => OffersScreen(
           draft: order,
-          quotes: quoteService,
-          auth: auth,
-          trip: course,
+          offers: offerService,
           courses: courseService,
+          trip: course,
         ),
       ),
       GoRoute(
         path: '/recherche',
-        redirect: (context, state) =>
-            order.destination == null ? '/adresse' : null,
+        // Pas de commande en cours (redémarrage) : retour à l'accueil.
+        redirect: (context, state) => course.chosen == null ? '/accueil' : null,
         builder: (context, state) =>
             SearchScreen(trip: course, courses: courseService),
       ),

@@ -34,8 +34,8 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | PUT | `/api/moi/profil` | oui (client) | Créer ou modifier mon profil (prénom, nom, particulier ou entreprise) |
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
-| POST | `/api/devis` | oui (client) | Prix fixe de chaque véhicule entre deux points GPS ; devis enregistré 15 min |
-| POST | `/api/courses` | oui (client) | Commander à partir d’un devis (prix du devis, aucun paiement à la commande) |
+| POST | `/api/offres` | oui (client) | Offres des transporteurs disponibles, chacun à son prix ; valables 15 min |
+| POST | `/api/courses` | oui (client) | Commander l’offre choisie (aucun paiement à la commande) |
 | GET | `/api/courses` | oui (client) | Mes commandes (50 dernières) |
 | GET | `/api/courses/:id` | oui (client) | Une commande (404 pour celle d’un autre client) |
 | POST | `/api/courses/:id/annulation` | oui (client) | Annuler jusqu’au chargement |
@@ -70,7 +70,13 @@ Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`
 - En-têtes de sécurité (helmet).
 - Les journaux masquent les numéros (`+225 07 •• •• 56`) et ne contiennent jamais un code, sauf le faux SMS du mode développement.
 
-## Google Maps (itinéraires des devis)
+## Offres et transporteurs
+
+CORSO n'impose pas de prix : chaque transporteur a ses tarifs (`carriers.tariffs` : base, kilomètre, manutentionnaire, attente). `POST /api/offres` calcule le prix de chacun et n'envoie à l'appli ni la commission, ni la position du transporteur. Les réglages de CORSO (commission de 10 %, attente gratuite, arrondi) sont dans la table `pricing.settings`.
+
+En attendant l'appli transporteur, `npm run db:seed:dev` (dans `backend/`) crée 6 transporteurs **fictifs** autour d'Abidjan, dans la base locale seulement.
+
+## Google Maps (itinéraires des offres)
 
 Sans clé, le serveur estime la distance (vol d'oiseau × 1,4, environ 3,2 min par km en ville) : tout fonctionne gratuitement en développement, et la réponse indique `routeSource: "estimation"`. Avec `GOOGLE_MAPS_API_KEY` dans `backend/.env` (clé restreinte à « Routes API »), la distance et la durée viennent de Google Routes (`routeSource: "google"`), avec repli sur l'estimation si Google ne répond pas. Les itinéraires sont gardés 10 min : changer le nombre de manutentionnaires ne refait pas payer d'appel à Google.
 

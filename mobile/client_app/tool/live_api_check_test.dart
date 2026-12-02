@@ -70,17 +70,6 @@ void main() {
     final meAfter = await session.authorized((t) => api.get('/moi', bearer: t));
     expect(meAfter['profileComplete'], isTrue);
 
-    // Devis : prix fixe calculé par le serveur.
-    final quote = await ApiQuoteService(api: api, session: session).quote(
-      from: defaultPickup,
-      to: FakePlaceSearch().byId('port')!.position!,
-      handlers: 1,
-    );
-    expect(quote.distanceKm, greaterThan(1));
-    expect(quote.prices, hasLength(6));
-    expect(quote.priceFor(VehicleCategory.truck3_5t) % 500, 0);
-    expect(quote.handlingPerPerson[VehicleCategory.truck3_5t], 3000);
-
     // Recherche d'adresse Google Places relayée par le serveur (si le
     // serveur a une clé Google).
     final places = ApiPlaceSearch(
@@ -95,17 +84,30 @@ void main() {
     expect(chosen.km, greaterThan(0));
     expect(places.recent.first.id, chosen.id);
 
-    // Commande au prix du devis, liste, puis annulation.
+    // Offres des transporteurs (fictifs : npm run db:seed:dev), commande de
+    // l'offre choisie, liste, puis annulation.
+    final list = await ApiOfferService(api: api, session: session).find(
+      from: defaultPickup,
+      to: chosen.position!,
+      goods: GoodsType.furniture,
+      vehicle: VehicleCategory.truck3_5t,
+      handlers: 2,
+    );
+    expect(list.distanceKm, greaterThan(1));
+    expect(list.offers, isNotEmpty);
+    final prices = [for (final o in list.offers) o.price];
+    expect(prices, [...prices]..sort());
+    final offer = list.offers.last;
     final courses = ApiCourseService(api: api, session: session);
     final course = await courses.order(
-      quote: quote,
-      vehicle: VehicleCategory.truck3_5t,
+      offer: offer,
       pickupLabel: 'Zone 4, Marcory',
       destination: chosen,
       landmark: 'Portail 3',
     );
     expect(course.state, CourseState.searching);
-    expect(course.price, quote.priceFor(VehicleCategory.truck3_5t));
+    expect(course.price, offer.price);
+    expect(course.carrierName, offer.name);
     expect(course.deliveryCode, hasLength(4));
     expect((await courses.mine()).first.id, course.id);
     expect((await courses.cancel(course.id)).state, CourseState.cancelled);

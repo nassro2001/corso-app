@@ -20,6 +20,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:migrate": "node --env-file-if-exists=.env --experimental-strip-types scripts/migrate.ts",
+    "db:seed:dev": "node --env-file-if-exists=.env --experimental-strip-types scripts/seed-dev.ts",
     "docs:openapi": "nest build && node dist/main.js --openapi ../docs/api/openapi.json"
   },
   "dependencies": {

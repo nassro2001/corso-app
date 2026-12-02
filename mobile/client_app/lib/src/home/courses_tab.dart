@@ -212,7 +212,10 @@ class _CourseCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      _when(c.scheduledAt ?? c.createdAt),
+                      [
+                        ?c.carrierName,
+                        _when(c.scheduledAt ?? c.createdAt),
+                      ].join(' · '),
                       style: CorsoFonts.manrope(
                         size: 13,
                         color: CorsoColors.asphalt,

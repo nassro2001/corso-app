@@ -168,7 +168,7 @@ class _ExampleTrip extends StatelessWidget {
     return Semantics(
       label:
           'Exemple : de Zone 4 Marcory à Port-Bouët Vridi, 14,2 km, '
-          'environ 45 minutes, camion 3,5 tonnes, prix fixe 38 500 francs CFA',
+          'environ 45 minutes, camion 3,5 tonnes, 38 500 francs CFA',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -258,7 +258,7 @@ class _ExampleTrip extends StatelessWidget {
                       children: [
                         Text('Camion 3,5 t · bâché', style: small),
                         Text(
-                          'Prix fixe',
+                          'Exemple de prix',
                           style: CorsoFonts.manrope(
                             size: 14,
                             weight: FontWeight.w700,

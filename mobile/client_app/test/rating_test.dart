@@ -18,7 +18,19 @@ void main() {
     addTearDown(trip.dispose);
     trip.start(
       OrderDraft()..setDestination(FakePlaceSearch().byId('port')!),
-      38500,
+      const CarrierOffer(
+        id: 'o1',
+        name: 'Koffi Yao',
+        shortName: 'Koffi',
+        rating: 4.8,
+        trips: 312,
+        vehicle: VehicleCategory.truck3_5t,
+        pickupMinutes: 25,
+        transport: 32500,
+        handling: 6000,
+        price: 38500,
+        waitingPer15Min: 1000,
+      ),
     );
     trip
       ..skip() // trouvé

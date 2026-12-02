@@ -39,13 +39,15 @@ void main() {
   for (final (name, location, height, extra) in const [
     // Grand texte (réglage Accessibilité de l'iPhone, 200 %).
     ('accueil-texte-xl', null, 844.0, 'xl'),
-    ('devis-texte-xl', '/devis', 844.0, 'xl'),
+    ('demande-texte-xl', '/demande', 844.0, 'xl'),
+    ('offres-texte-xl', '/offres', 844.0, 'xl'),
     ('connexion-texte-xl', '/connexion', 844.0, 'xl'),
     ('accueil', null, 844.0, null),
     ('accueil-petit', null, 740.0, null),
     ('adresse', '/adresse', 844.0, null),
     ('adresse-choisie', '/adresse', 844.0, 'port'),
-    ('devis', '/devis', 844.0, null),
+    ('demande', '/demande', 1200.0, null),
+    ('offres', '/offres', 844.0, null),
     ('bon-retour', '/bon-retour', 844.0, null),
     ('connexion', '/connexion', 844.0, null),
     ('code', '/code', 844.0, 'code'),
@@ -65,7 +67,10 @@ void main() {
       final router = buildRouter(
         auth: FakeAuthService(latency: Duration.zero)
           ..verifiedContact = '0708123456',
-        draft: OrderDraft()..setDestination(FakePlaceSearch().byId('port')!),
+        draft: OrderDraft()
+          ..setDestination(FakePlaceSearch().byId('port')!)
+          ..goods = GoodsType.furniture
+          ..vehicle = VehicleCategory.truck3_5t,
         profiles: profiles,
         initialLocation: '/accueil',
       );
@@ -116,7 +121,10 @@ void main() {
     tester.view.devicePixelRatio = 2;
     tester.view.padding = const FakeViewPadding(top: 48, bottom: 32);
     addTearDown(tester.view.reset);
-    final draft = OrderDraft()..setDestination(FakePlaceSearch().byId('port')!);
+    final draft = OrderDraft()
+      ..setDestination(FakePlaceSearch().byId('port')!)
+      ..goods = GoodsType.furniture
+      ..vehicle = VehicleCategory.truck3_5t;
     final trip = TripController(
       searchDuration: const Duration(minutes: 5),
       legDuration: const Duration(minutes: 5),
@@ -148,7 +156,22 @@ void main() {
       }
     }
 
-    trip.start(draft, 38500);
+    trip.start(
+      draft,
+      const CarrierOffer(
+        id: 'o1',
+        name: 'Koffi Yao',
+        shortName: 'Koffi',
+        rating: 4.8,
+        trips: 312,
+        vehicle: VehicleCategory.truck3_5t,
+        pickupMinutes: 25,
+        transport: 32500,
+        handling: 6000,
+        price: 38500,
+        waitingPer15Min: 1000,
+      ),
+    );
     router.push('/recherche');
     await settle();
     await _capture(tester, 'recherche');

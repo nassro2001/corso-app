@@ -2,64 +2,78 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../home/vehicle_visuals.dart';
+import '../widgets/adaptive.dart';
+import 'order_draft.dart';
 
-/// Ce que le client fait transporter.
-enum GoodsType {
-  furniture('Meubles, déménagement', Icons.chair_outlined),
-  materials('Matériaux de construction', Icons.foundation_outlined),
-  food('Sacs, vivres', Icons.shopping_bag_outlined),
-  parcels('Cartons, colis', Icons.inventory_2_outlined),
-  appliances('Électroménager', Icons.kitchen_outlined),
-  other('Autre', Icons.more_horiz_rounded);
-
-  const GoodsType(this.label, this.icon);
-
-  final String label;
-  final IconData icon;
+extension on GoodsType {
+  IconData get icon => switch (this) {
+    GoodsType.furniture => Icons.chair_outlined,
+    GoodsType.materials => Icons.foundation_outlined,
+    GoodsType.food => Icons.shopping_bag_outlined,
+    GoodsType.parcels => Icons.inventory_2_outlined,
+    GoodsType.appliances => Icons.kitchen_outlined,
+    GoodsType.other => Icons.more_horiz_rounded,
+  };
 }
 
-/// MAQUETTE, pas encore reliée à l'appli : « Votre demande » (marchandise,
-/// poids, date, aide, photos) : tout ce qui change le prix des offres.
+/// Écran « Votre demande » : marchandise, poids, date et aide, c'est-à-dire
+/// tout ce qui change le prix des offres.
 ///
 /// Que des choix, rien à taper (Apple, Entering data : « offer choices
 /// instead of requiring text entry »). Le camion dessiné grandit avec le
 /// poids : c'est lui qui répond à « quel véhicule me faut-il ? ».
 class GoodsScreen extends StatefulWidget {
-  const GoodsScreen({
-    super.key,
-    this.initialType,
-    this.initialWeight,
-    this.initialHelpers = 0,
-    this.photos = const [],
-    this.onContinue,
-    this.onAddPhoto,
-  });
+  const GoodsScreen({super.key, required this.draft});
 
-  final GoodsType? initialType;
-
-  /// Le poids est choisi par paliers : ceux des véhicules.
-  final VehicleCategory? initialWeight;
-  final int initialHelpers;
-  final List<Widget> photos;
-  final void Function(GoodsType type, VehicleCategory weight)? onContinue;
-  final VoidCallback? onAddPhoto;
+  final OrderDraft draft;
 
   @override
   State<GoodsScreen> createState() => _GoodsScreenState();
 }
 
 class _GoodsScreenState extends State<GoodsScreen> {
-  late GoodsType? _type = widget.initialType;
-  late VehicleCategory? _weight = widget.initialWeight;
-  bool _later = false;
-  late int _helpers = widget.initialHelpers;
+  OrderDraft get draft => widget.draft;
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final chosen = await pickDateTime(
+      context,
+      initial:
+          draft.scheduledAt ?? DateTime(now.year, now.month, now.day + 1, 8),
+      first: now,
+      last: now.add(const Duration(days: 30)),
+    );
+    if (chosen == null || !mounted) return;
+    if (chosen.isBefore(DateTime.now())) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Cette heure est déjà passée : choisissez-en une autre.',
+            ),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: CorsoColors.navy,
+          ),
+        );
+      return;
+    }
+    draft.scheduledAt = chosen;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final type = _type;
-    final weight = _weight;
-    final ready = type != null && weight != null;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: draft,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final type = draft.goods;
+    final weight = draft.vehicle;
+    final when = draft.scheduledAt;
     final bigText = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Scaffold(
       appBar: AppBar(
@@ -68,7 +82,7 @@ class _GoodsScreenState extends State<GoodsScreen> {
         foregroundColor: CorsoColors.navy,
         centerTitle: false,
         leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => context.pop(),
           tooltip: 'Retour à l\'adresse',
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
         ),
@@ -94,7 +108,7 @@ class _GoodsScreenState extends State<GoodsScreen> {
                       child: _Choice(
                         key: Key('goods-${t.name}'),
                         selected: t == type,
-                        onTap: () => setState(() => _type = t),
+                        onTap: () => draft.goods = t,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -134,9 +148,9 @@ class _GoodsScreenState extends State<GoodsScreen> {
                       child: _Choice(
                         key: Key('weight-${v.apiValue}'),
                         selected: v == weight,
-                        onTap: () => setState(() => _weight = v),
+                        onTap: () => draft.vehicle = v,
                         child: Text(
-                          v.load.replaceAll(' ', '\u00A0'),
+                          v.weightLabel,
                           style: CorsoFonts.manrope(
                             size: 16,
                             weight: FontWeight.w700,
@@ -161,8 +175,9 @@ class _GoodsScreenState extends State<GoodsScreen> {
                 Expanded(
                   child: _Choice(
                     key: Key('when-$i'),
-                    selected: _later == (i == 1),
-                    onTap: () => setState(() => _later = i == 1),
+                    selected: (when != null) == (i == 1),
+                    onTap: () =>
+                        i == 0 ? draft.scheduledAt = null : _pickDate(),
                     child: Text(
                       label,
                       style: CorsoFonts.manrope(
@@ -176,41 +191,27 @@ class _GoodsScreenState extends State<GoodsScreen> {
               ],
             ],
           ),
+          if (when != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              formatWhen(when),
+              key: const Key('scheduled-at'),
+              style: CorsoFonts.manrope(
+                size: 17,
+                weight: FontWeight.w700,
+                color: CorsoColors.navy,
+              ),
+            ),
+          ],
           const SizedBox(height: 28),
           const _Title('Aide pour charger et décharger'),
-          _Helpers(
-            count: _helpers,
-            onChanged: (n) => setState(() => _helpers = n),
-          ),
-          const SizedBox(height: 28),
-          const _Title('Photos', note: 'facultatif'),
-          Text(
-            'Elles aident le transporteur à venir avec le bon matériel.',
-            style: CorsoFonts.manrope(
-              size: 15,
-              color: CorsoColors.asphalt,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final p in widget.photos)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: SizedBox.square(dimension: 88, child: p),
-                ),
-              _AddPhoto(onTap: widget.onAddPhoto ?? () {}),
-            ],
-          ),
+          _Helpers(count: draft.handlers, onChanged: (n) => draft.handlers = n),
         ],
       ),
       bottomNavigationBar: _BottomBar(
         child: FilledButton(
           key: const Key('see-offers'),
-          onPressed: ready ? () => widget.onContinue?.call(type, weight) : null,
+          onPressed: draft.isReady ? () => context.push('/offres') : null,
           child: const Text('Voir les offres'),
         ),
       ),
@@ -219,10 +220,9 @@ class _GoodsScreenState extends State<GoodsScreen> {
 }
 
 class _Title extends StatelessWidget {
-  const _Title(this.text, {this.note});
+  const _Title(this.text);
 
   final String text;
-  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -230,20 +230,8 @@ class _Title extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Semantics(
         header: true,
-        child: Text.rich(
-          TextSpan(
-            text: text,
-            children: [
-              if (note != null)
-                TextSpan(
-                  text: '  $note',
-                  style: CorsoFonts.manrope(
-                    size: 15,
-                    color: CorsoColors.asphalt,
-                  ),
-                ),
-            ],
-          ),
+        child: Text(
+          text,
           style: CorsoFonts.manrope(
             size: 18,
             weight: FontWeight.w800,
@@ -414,50 +402,6 @@ class _Helpers extends StatelessWidget {
         const SizedBox(width: 12),
         step(Icons.add_rounded, 'Une personne de plus', count + 1),
       ],
-    );
-  }
-}
-
-class _AddPhoto extends StatelessWidget {
-  const _AddPhoto({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: CorsoColors.orangeSoft,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        key: const Key('add-photo'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 88, minHeight: 88),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.add_a_photo_outlined,
-                  color: CorsoColors.orangeDark,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Ajouter',
-                  style: CorsoFonts.manrope(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: CorsoColors.navy,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

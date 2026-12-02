@@ -40,20 +40,22 @@ void main() {
     expect(CourseState.fromApi('INCONNU'), CourseState.created);
   });
 
-  test('fake service orders at the quoted price and cancels', () async {
+  test('fake service orders the chosen offer and cancels', () async {
     final courses = FakeCourseService();
-    final quote = await FakeQuoteService().quote(
+    final port = FakePlaceSearch().byId('port')!;
+    final list = await FakeOfferService().find(
       from: defaultPickup,
-      to: FakePlaceSearch().byId('port')!.position!,
-      handlers: 1,
+      to: port.position!,
+      goods: GoodsType.food,
+      vehicle: VehicleCategory.van,
     );
     final c = await courses.order(
-      quote: quote,
-      vehicle: VehicleCategory.van,
+      offer: list.offers[1],
       pickupLabel: 'Zone 4, Marcory',
-      destination: FakePlaceSearch().byId('port')!,
+      destination: port,
     );
-    expect(c.price, quote.priceFor(VehicleCategory.van));
+    expect(c.price, list.offers[1].price);
+    expect(c.carrierName, 'Aminata Traoré');
     expect((await courses.cancel(c.id)).state, CourseState.cancelled);
     expect(() => courses.cancel(c.id), throwsA(isA<ApiException>()));
   });

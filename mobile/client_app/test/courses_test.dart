@@ -36,7 +36,10 @@ void main() {
           type: CustomerType.individual,
         ),
       courses: courses,
-      draft: OrderDraft()..setDestination(FakePlaceSearch().byId('port')!),
+      draft: OrderDraft()
+        ..setDestination(FakePlaceSearch().byId('port')!)
+        ..goods = GoodsType.furniture
+        ..vehicle = VehicleCategory.truck3_5t,
       trip: trip,
       initialLocation: location,
     );
@@ -66,7 +69,9 @@ void main() {
   testWidgets('ordering creates the course, listed with its code', (
     tester,
   ) async {
-    await open(tester, '/devis');
+    await open(tester, '/offres');
+    await tester.tap(find.text('Koffi Yao'));
+    await wait(tester);
     await tester.tap(find.byKey(const Key('order-button')));
     await wait(tester);
     final mine = await courses.mine();
@@ -80,7 +85,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-Courses')));
     await wait(tester);
     expect(find.text('Port autonome, Vridi'), findsWidgets);
-    expect(find.text('Recherche d\'un transporteur'), findsOneWidget);
+    expect(find.textContaining('Koffi Yao · '), findsOneWidget);
+    expect(find.text('En attente du transporteur'), findsOneWidget);
     expect(
       find.textContaining(mine.single.deliveryCode, findRichText: true),
       findsOneWidget,
@@ -91,7 +97,9 @@ void main() {
   testWidgets('cancelling the search cancels the course on the server', (
     tester,
   ) async {
-    await open(tester, '/devis');
+    await open(tester, '/offres');
+    await tester.tap(find.text('Koffi Yao'));
+    await wait(tester);
     await tester.tap(find.byKey(const Key('order-button')));
     await wait(tester);
     await tester.tap(find.text('Annuler la demande'));

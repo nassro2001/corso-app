@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late TripController trip;
 
-  Future<void> openQuote(WidgetTester tester) async {
+  Future<void> openOffers(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -21,9 +21,12 @@ void main() {
     final router = buildRouter(
       auth: FakeAuthService(latency: Duration.zero),
       profiles: FakeProfileService(latency: Duration.zero),
-      draft: OrderDraft()..setDestination(FakePlaceSearch().byId('port')!),
+      draft: OrderDraft()
+        ..setDestination(FakePlaceSearch().byId('port')!)
+        ..goods = GoodsType.furniture
+        ..vehicle = VehicleCategory.truck3_5t,
       trip: trip,
-      initialLocation: '/devis',
+      initialLocation: '/offres',
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -50,11 +53,12 @@ void main() {
   testWidgets('order: search, carrier, pay at loading, delivered', (
     tester,
   ) async {
-    await openQuote(tester);
+    await openOffers(tester);
 
-    // « Commander » lance la recherche, sans paiement.
+    // Choisir une offre envoie la demande au transporteur, sans paiement.
+    await tapOn(tester, find.text('Koffi Yao'));
     await tapOn(tester, find.byKey(const Key('order-button')));
-    expect(find.text('Recherche d\'un transporteur…'), findsOneWidget);
+    expect(find.text('En attente de Koffi…'), findsOneWidget);
     expect(
       find.textContaining('Vous ne payez qu\'au chargement'),
       findsOneWidget,
@@ -63,7 +67,7 @@ void main() {
 
     await wait(tester, const Duration(milliseconds: 1600));
     expect(find.text('Koffi Yao'), findsOneWidget);
-    expect(find.text('AB 4521 CI'), findsOneWidget);
+    expect(find.textContaining('Arrive dans 25 min'), findsOneWidget);
     expect(trip.deliveryCode, hasLength(4));
 
     await tapOn(tester, find.byKey(const Key('follow-trip')));
@@ -89,7 +93,8 @@ void main() {
   });
 
   testWidgets('demo button jumps to the next step', (tester) async {
-    await openQuote(tester);
+    await openOffers(tester);
+    await tapOn(tester, find.text('Koffi Yao'));
     await tapOn(tester, find.byKey(const Key('order-button')));
     await wait(tester, const Duration(milliseconds: 1600));
     await tapOn(tester, find.byKey(const Key('follow-trip')));
@@ -107,11 +112,12 @@ void main() {
   testWidgets('cancelling the search costs nothing and goes back', (
     tester,
   ) async {
-    await openQuote(tester);
+    await openOffers(tester);
+    await tapOn(tester, find.text('Koffi Yao'));
     await tapOn(tester, find.byKey(const Key('order-button')));
     await tapOn(tester, find.text('Annuler la demande'));
     expect(find.textContaining('rien payé'), findsOneWidget);
     await tapOn(tester, find.widgetWithText(TextButton, 'Annuler la demande'));
-    expect(find.text('Votre prix fixe'), findsOneWidget);
+    expect(find.text('3 offres'), findsOneWidget);
   });
 }

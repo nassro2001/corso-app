@@ -29,7 +29,7 @@ void main() {
     expect(find.text('Où livrer ?'), findsOneWidget);
     expect(find.text('Entrepôt Yopougon'), findsOneWidget);
     expect(find.text('Riviera 3'), findsOneWidget);
-    expect(find.text('Voir le prix fixe'), findsNothing);
+    expect(find.text('Continuer'), findsNothing);
   });
 
   testWidgets('search, pick, then the panel slides up', (tester) async {
@@ -42,7 +42,7 @@ void main() {
 
     await tester.tap(find.text('Vridi Canal'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Voir le prix fixe'), findsOneWidget);
+    expect(find.text('Continuer'), findsOneWidget);
     expect(find.text(canal.minutesLabel), findsOneWidget);
   });
 
@@ -55,7 +55,7 @@ void main() {
 
   testWidgets('a shortcut opens with the place already chosen', (tester) async {
     await open(tester, extra: 'port');
-    expect(find.text('Voir le prix fixe'), findsOneWidget);
+    expect(find.text('Continuer'), findsOneWidget);
     expect(find.text(FakePlaceSearch().byId('port')!.kmLabel), findsOneWidget);
   });
 }

@@ -32,39 +32,13 @@ void main() {
     }
   }
 
-  // Fait défiler le panneau pour sortir les véhicules de sous la barre
-  // (les polices de test sont plus grandes que les vraies).
-  Future<void> revealVehicles(WidgetTester tester) async {
-    await tester.drag(
-      find.byType(SingleChildScrollView).first,
-      const Offset(0, -400),
-    );
-    await tester.pump(const Duration(milliseconds: 500));
-  }
-
-  testWidgets('greets the customer and lists the 6 vehicles', (tester) async {
+  testWidgets('greets the customer and asks where to deliver', (tester) async {
     await openHome(tester);
     expect(find.text('Awa'), findsOneWidget);
     expect(find.text('AK'), findsOneWidget);
     expect(find.text('Où livrer ?'), findsOneWidget);
-    expect(find.text('Déménagement, stock'), findsOneWidget);
-    // La liste défile horizontalement : on va jusqu'au dernier véhicule.
-    expect(find.byKey(const Key('vehicle-TRICYCLE')), findsOneWidget);
-    await revealVehicles(tester);
-    await tester.dragUntilVisible(
-      find.byKey(const Key('vehicle-TRUCK_10T')),
-      find.byType(ListView),
-      const Offset(-120, 0),
-    );
-    expect(find.byKey(const Key('vehicle-TRUCK_10T')), findsOneWidget);
-  });
-
-  testWidgets('picking a vehicle shows what it is for', (tester) async {
-    await openHome(tester);
-    await revealVehicles(tester);
-    await tester.tap(find.byKey(const Key('vehicle-TRICYCLE')));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Petits colis, marché'), findsOneWidget);
+    // Le véhicule se choisit avec le poids, dans la demande.
+    expect(find.text('Choisir un véhicule'), findsNothing);
   });
 
   testWidgets('pill bar switches tabs', (tester) async {

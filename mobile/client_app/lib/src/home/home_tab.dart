@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +8,6 @@ import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
 import '../location/google_map_view.dart';
 import 'city_map.dart';
-import 'vehicle_visuals.dart';
 
 /// Onglet Accueil : la carte en haut, le panneau de commande en dessous.
 class HomeTab extends StatefulWidget {
@@ -40,13 +37,12 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  VehicleCategory get _vehicle => widget.draft.vehicle;
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final top = MediaQuery.paddingOf(context).top;
-    final mapHeight = math.min(300.0, size.height * 0.34) + top * 0.5;
+    // Le poids se choisit dans la demande : la place va à la carte.
+    final mapHeight = size.height * 0.46;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -212,61 +208,6 @@ class _HomeTabState extends State<HomeTab> {
                     ],
                   );
                 },
-              ),
-            ),
-            const SizedBox(height: 20),
-            item(
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Choisir un véhicule',
-                      style: CorsoFonts.manrope(
-                        size: 16,
-                        weight: FontWeight.w800,
-                        color: CorsoColors.navy,
-                      ),
-                    ),
-                  ),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: Text(
-                      _vehicle.useCase,
-                      key: ValueKey(_vehicle),
-                      style: CorsoFonts.manrope(
-                        size: 13,
-                        color: CorsoColors.asphalt,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            item(
-              // Hauteur qui suit la taille du texte choisie sur le téléphone.
-              SizedBox(
-                height: 56 + MediaQuery.textScalerOf(context).scale(60),
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: VehicleCategory.values.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final v = VehicleCategory.values[index];
-                    return _VehicleCard(
-                      key: Key('vehicle-${v.apiValue}'),
-                      category: v,
-                      selected: v == _vehicle,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => widget.draft.vehicle = v);
-                      },
-                    );
-                  },
-                ),
               ),
             ),
           ],
@@ -593,83 +534,6 @@ class _Shortcut extends StatelessWidget {
                       weight: FontWeight.w700,
                       color: CorsoColors.navy,
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _VehicleCard extends StatelessWidget {
-  const _VehicleCard({
-    super.key,
-    required this.category,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final VehicleCategory category;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${category.label}, ${category.capacity}',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedScale(
-          scale: selected ? 1.0 : 0.96,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutBack,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: 84,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            decoration: BoxDecoration(
-              color: selected ? CorsoColors.orangeSoft : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: selected ? CorsoColors.orange : CorsoColors.border,
-                width: 2,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TweenAnimationBuilder<Color?>(
-                  tween: ColorTween(
-                    end: selected ? CorsoColors.orangeDark : CorsoColors.navy,
-                  ),
-                  duration: const Duration(milliseconds: 220),
-                  builder: (context, color, _) => VehicleIcon(
-                    category: category,
-                    color: color ?? CorsoColors.navy,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  category.shortName,
-                  style: CorsoFonts.manrope(
-                    size: 13,
-                    weight: FontWeight.w800,
-                    color: CorsoColors.navy,
-                    height: 1.1,
-                  ),
-                ),
-                Text(
-                  category.load,
-                  style: CorsoFonts.manrope(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: const Color(0xFF5E5D5B),
                   ),
                 ),
               ],

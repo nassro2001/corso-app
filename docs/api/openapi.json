@@ -369,7 +369,7 @@
     },
     "/api/courses": {
       "post": {
-        "description": "Crée la course à partir d’un devis (POST /api/devis) : le prix est celui du devis pour le véhicule choisi. Aucun paiement à la commande : le client paie au chargement. La course part en recherche de transporteur (SEARCHING). Renvoyer la même demande avec le même devis redonne la même course (pas de doublon).",
+        "description": "Crée la course à partir d’une offre (POST /api/offres) : transporteur, véhicule, prix et date sont ceux de l’offre. Aucun paiement à la commande : le client paie au chargement. La course attend la confirmation du transporteur (SEARCHING). Renvoyer la même offre redonne la même course (pas de doublon).",
         "operationId": "CoursesController_create",
         "parameters": [],
         "requestBody": {
@@ -394,7 +394,7 @@
             }
           },
           "400": {
-            "description": "REQUETE_INVALIDE ou DATE_INVALIDE."
+            "description": "REQUETE_INVALIDE."
           },
           "401": {
             "description": "NON_AUTHENTIFIE."
@@ -403,13 +403,13 @@
             "description": "RESERVE_AUX_CLIENTS."
           },
           "404": {
-            "description": "DEVIS_INTROUVABLE."
+            "description": "OFFRE_INTROUVABLE."
           },
           "409": {
-            "description": "DEVIS_DEJA_UTILISE."
+            "description": "DEMANDE_DEJA_UTILISEE : cette demande a déjà donné une commande ; redemander les offres."
           },
           "410": {
-            "description": "DEVIS_EXPIRE : demander un nouveau devis."
+            "description": "OFFRE_EXPIREE : redemander les offres."
           }
         },
         "security": [
@@ -553,17 +553,17 @@
         ]
       }
     },
-    "/api/devis": {
+    "/api/offres": {
       "post": {
-        "description": "Calcule l'itinéraire (Google Routes, ou estimation locale) puis le prix fixe de chaque véhicule. Le devis est enregistré 15 min : la commande le référencera, le prix ne vient jamais de l’appli. Départ et arrivée doivent être en Côte d'Ivoire.",
-        "operationId": "QuoteController_quote",
+        "description": "Calcule le trajet, puis le prix de chaque transporteur disponible avec SES propres tarifs (CORSO n’impose pas de prix). Seuls les transporteurs vérifiés, à moins de 50 km du chargement et avec un véhicule assez grand sont proposés. Les offres sont enregistrées 15 min : la commande en désigne une par son id, le prix ne vient jamais de l’appli.",
+        "operationId": "OffersController_find",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/QuoteBody"
+                "$ref": "#/components/schemas/OfferRequestBody"
               }
             }
           }
@@ -574,13 +574,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QuoteResponse"
+                  "$ref": "#/components/schemas/OfferListResponse"
                 }
               }
             }
           },
           "400": {
-            "description": "REQUETE_INVALIDE ou HORS_ZONE (hors Côte d’Ivoire)."
+            "description": "REQUETE_INVALIDE, DATE_INVALIDE ou HORS_ZONE (hors Côte d’Ivoire)."
           },
           "401": {
             "description": "NON_AUTHENTIFIE."
@@ -594,7 +594,7 @@
             "bearer": []
           }
         ],
-        "summary": "Obtenir le prix fixe",
+        "summary": "Obtenir les offres des transporteurs",
         "tags": [
           "Commande"
         ]
@@ -1075,22 +1075,10 @@
       "CreateCourseBody": {
         "type": "object",
         "properties": {
-          "quoteId": {
+          "offerId": {
             "type": "string",
             "format": "uuid",
-            "description": "Devis obtenu par POST /api/devis (valable 15 min)."
-          },
-          "vehicle": {
-            "type": "string",
-            "enum": [
-              "TRICYCLE",
-              "PICKUP",
-              "VAN",
-              "TRUCK_3_5T",
-              "TRUCK_5T",
-              "TRUCK_10T"
-            ],
-            "example": "TRUCK_3_5T"
+            "description": "Offre choisie, obtenue par POST /api/offres (valable 15 min). Le transporteur, le véhicule, le prix et la date viennent d’elle."
           },
           "pickupLabel": {
             "type": "string",
@@ -1104,19 +1092,11 @@
               "area": "Vridi, Abidjan",
               "landmark": "Portail 3"
             },
-            "description": "Nom, quartier et repère affichés (les coordonnées viennent du devis)."
-          },
-          "scheduledAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "example": null,
-            "description": "Chargement programmé (dans les 30 jours) ; absent ou null : dès que possible."
+            "description": "Nom, quartier et repère affichés (les coordonnées viennent de la demande)."
           }
         },
         "required": [
-          "quoteId",
-          "vehicle",
+          "offerId",
           "pickupLabel",
           "destination"
         ]
@@ -1199,7 +1179,26 @@
               "DISPUTED"
             ],
             "example": "SEARCHING",
-            "description": "SEARCHING : recherche d’un transporteur. Annulable par le client jusqu’au chargement (LOADED)."
+            "description": "SEARCHING : en attente de la confirmation du transporteur choisi. Annulable par le client jusqu’au chargement (LOADED)."
+          },
+          "carrierName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Koffi Yao",
+            "description": "Transporteur choisi ; null pour les anciennes commandes."
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "nullable": true,
+            "example": "FURNITURE"
           },
           "vehicle": {
             "type": "string",
@@ -1216,7 +1215,7 @@
           "price": {
             "type": "number",
             "example": 29000,
-            "description": "Prix fixe en FCFA (celui du devis), payé au chargement."
+            "description": "Prix en FCFA (celui de l’offre choisie), payé au chargement."
           },
           "handlers": {
             "type": "number",
@@ -1267,6 +1266,8 @@
         "required": [
           "id",
           "status",
+          "carrierName",
+          "goods",
           "vehicle",
           "price",
           "handlers",
@@ -1323,7 +1324,7 @@
           "lng"
         ]
       },
-      "QuoteBody": {
+      "OfferRequestBody": {
         "type": "object",
         "properties": {
           "from": {
@@ -1346,6 +1347,32 @@
               }
             ]
           },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE",
+            "description": "Marchandise : meubles, matériaux, vivres, cartons, électroménager, autre."
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T",
+            "description": "Plus petit véhicule qui convient au poids ; un plus grand peut être proposé."
+          },
           "handlers": {
             "type": "number",
             "minimum": 0,
@@ -1354,21 +1381,65 @@
             "example": 2,
             "description": "Manutentionnaires demandés."
           },
-          "urgent": {
-            "type": "boolean",
-            "default": false,
-            "example": false
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "Chargement programmé (dans les 30 jours) ; absent ou null : dès que possible."
           }
         },
         "required": [
           "from",
-          "to"
+          "to",
+          "goods",
+          "vehicle"
         ]
       },
-      "QuoteOption": {
+      "OfferCarrier": {
         "type": "object",
         "properties": {
-          "category": {
+          "name": {
+            "type": "string",
+            "example": "Koffi Yao"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "Koffi",
+            "description": "Nom court, pour les boutons."
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.8,
+            "description": "Note sur 5 ; null : pas encore noté."
+          },
+          "trips": {
+            "type": "number",
+            "example": 312,
+            "description": "Courses faites."
+          }
+        },
+        "required": [
+          "name",
+          "shortName",
+          "rating",
+          "trips"
+        ]
+      },
+      "OfferDoc": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37",
+            "description": "À envoyer à POST /api/courses pour commander."
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/OfferCarrier"
+          },
+          "vehicle": {
             "type": "string",
             "enum": [
               "TRICYCLE",
@@ -1380,47 +1451,65 @@
             ],
             "example": "TRUCK_3_5T"
           },
+          "pickupMinutes": {
+            "type": "number",
+            "example": 25,
+            "description": "Temps estimé pour arriver au chargement, en minutes."
+          },
+          "transport": {
+            "type": "number",
+            "example": 23000,
+            "description": "FCFA, base et kilomètres."
+          },
+          "handling": {
+            "type": "number",
+            "example": 6000,
+            "description": "FCFA, pour tous les manutentionnaires demandés."
+          },
           "price": {
             "type": "number",
-            "example": 38500,
-            "description": "Prix fixe TTC en FCFA, manutention et urgence comprises."
+            "example": 29000,
+            "description": "Prix total en FCFA : transport + manutention."
           },
-          "handlingPerPerson": {
+          "waitingPer15Min": {
             "type": "number",
-            "example": 3000,
-            "description": "Prix d’un manutentionnaire pour ce véhicule (information)."
+            "example": 1000,
+            "description": "FCFA par 15 min d’attente, après le temps gratuit."
           }
         },
         "required": [
-          "category",
+          "id",
+          "carrier",
+          "vehicle",
+          "pickupMinutes",
+          "transport",
+          "handling",
           "price",
-          "handlingPerPerson"
+          "waitingPer15Min"
         ]
       },
-      "QuoteResponse": {
+      "OfferListResponse": {
         "type": "object",
         "properties": {
-          "id": {
+          "requestId": {
             "type": "string",
             "format": "uuid",
-            "example": "b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37",
-            "description": "À joindre à la commande : le prix est celui du devis."
+            "example": "5f0c9d1e-3b7a-4a52-8e6d-1c2b3a4d5e6f"
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
-            "example": "2026-11-13T15:25:00.000Z",
-            "description": "Le devis est valable 15 minutes."
+            "example": "2026-12-02T15:25:00.000Z",
+            "description": "Les offres sont valables 15 minutes."
           },
           "distanceKm": {
             "type": "number",
-            "example": 14.2,
+            "example": 7.5,
             "description": "Km par la route."
           },
           "durationMin": {
             "type": "number",
-            "example": 45,
-            "description": "Durée estimée."
+            "example": 18
           },
           "routeSource": {
             "type": "string",
@@ -1428,34 +1517,30 @@
               "google",
               "estimation"
             ],
-            "example": "estimation",
+            "example": "google",
             "description": "google : itinéraire Google Routes ; estimation : calcul local (sans clé Google ou si Google ne répond pas)."
           },
-          "handlers": {
+          "freeWaitingMinutes": {
             "type": "number",
-            "example": 2
+            "example": 30,
+            "description": "Attente gratuite au chargement, en minutes."
           },
-          "urgent": {
-            "type": "boolean",
-            "example": false
-          },
-          "options": {
-            "description": "Un prix par catégorie de véhicule, du plus petit au plus grand.",
+          "offers": {
+            "description": "De la moins chère à la plus chère, une par transporteur. Vide : aucun transporteur disponible.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/QuoteOption"
+              "$ref": "#/components/schemas/OfferDoc"
             }
           }
         },
         "required": [
-          "id",
+          "requestId",
           "expiresAt",
           "distanceKm",
           "durationMin",
           "routeSource",
-          "handlers",
-          "urgent",
-          "options"
+          "freeWaitingMinutes",
+          "offers"
         ]
       },
       "PlaceSuggestionDoc": {

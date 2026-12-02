@@ -1,13 +1,13 @@
 import '../api_client.dart';
 import '../auth/session.dart';
 import '../places/places.dart';
-import '../pricing/pricing.dart';
+import '../pricing/offers.dart';
 import '../vehicle_category.dart';
 
 /// Étapes d'une course, telles que le serveur les renvoie.
 enum CourseState {
   created('CREATED', 'Commandée'),
-  searching('SEARCHING', 'Recherche d\'un transporteur'),
+  searching('SEARCHING', 'En attente du transporteur'),
   accepted('ACCEPTED', 'Transporteur trouvé'),
   enRoute('EN_ROUTE', 'En route vers le chargement'),
   arrivedAtPickup('ARRIVED_AT_PICKUP', 'Arrivé au chargement'),
@@ -55,6 +55,7 @@ class Course {
     required this.durationMin,
     required this.deliveryCode,
     required this.createdAt,
+    this.carrierName,
     this.scheduledAt,
     this.cancelReason,
   });
@@ -66,6 +67,7 @@ class Course {
     return Course(
       id: json['id'] as String,
       state: CourseState.fromApi(json['status'] as String),
+      carrierName: json['carrierName'] as String?,
       vehicle: VehicleCategory.fromApi(json['vehicle'] as String),
       price: json['price'] as int,
       handlers: json['handlers'] as int? ?? 0,
@@ -94,9 +96,12 @@ class Course {
 
   final String id;
   final CourseState state;
+
+  /// Transporteur choisi ; `null` pour les anciennes commandes.
+  final String? carrierName;
   final VehicleCategory vehicle;
 
-  /// Prix fixe en FCFA, payé au chargement.
+  /// Prix de l'offre choisie, en FCFA, payé au chargement.
   final int price;
   final int handlers;
   final String pickupLabel;
@@ -113,15 +118,13 @@ class Course {
 }
 
 abstract interface class CourseService {
-  /// Commande au prix de [quote]. Lève [ApiException]
-  /// (\`DEVIS_EXPIRE\`, \`DEVIS_DEJA_UTILISE\`, \`RESEAU\`…).
+  /// Commande l'offre choisie. Lève [ApiException]
+  /// (`OFFRE_EXPIREE`, `DEMANDE_DEJA_UTILISEE`, `RESEAU`…).
   Future<Course> order({
-    required Quote quote,
-    required VehicleCategory vehicle,
+    required CarrierOffer offer,
     required String pickupLabel,
     required Place destination,
     String landmark = '',
-    DateTime? scheduledAt,
   });
 
   /// Les commandes du client, de la plus récente à la plus ancienne.
@@ -140,26 +143,22 @@ class ApiCourseService implements CourseService {
 
   @override
   Future<Course> order({
-    required Quote quote,
-    required VehicleCategory vehicle,
+    required CarrierOffer offer,
     required String pickupLabel,
     required Place destination,
     String landmark = '',
-    DateTime? scheduledAt,
   }) async => Course.fromJson(
     await session.authorized(
       (token) => api.post(
         '/courses',
         body: {
-          'quoteId': quote.id,
-          'vehicle': vehicle.apiValue,
+          'offerId': offer.id,
           'pickupLabel': pickupLabel,
           'destination': {
             'name': destination.name,
             'area': destination.area,
             'landmark': landmark,
           },
-          'scheduledAt': scheduledAt?.toUtc().toIso8601String(),
         },
         bearer: token,
       ),
@@ -200,28 +199,26 @@ class FakeCourseService implements CourseService {
 
   @override
   Future<Course> order({
-    required Quote quote,
-    required VehicleCategory vehicle,
+    required CarrierOffer offer,
     required String pickupLabel,
     required Place destination,
     String landmark = '',
-    DateTime? scheduledAt,
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final course = Course(
       id: 'course-${++_count}',
       state: CourseState.searching,
-      vehicle: vehicle,
-      price: quote.priceFor(vehicle),
-      handlers: quote.handlers,
+      carrierName: offer.name,
+      vehicle: offer.vehicle,
+      price: offer.price,
+      handlers: 0,
       pickupLabel: pickupLabel,
       dropoff: destination,
       landmark: landmark,
-      distanceKm: quote.distanceKm,
-      durationMin: quote.durationMin,
+      distanceKm: destination.km ?? 0,
+      durationMin: ((destination.km ?? 0) * 3.2).round(),
       deliveryCode: (1000 + _count * 1379 % 9000).toString(),
       createdAt: DateTime.now(),
-      scheduledAt: scheduledAt,
     );
     _courses.insert(0, course);
     return course;
@@ -248,6 +245,7 @@ class FakeCourseService implements CourseService {
     final cancelled = Course(
       id: c.id,
       state: CourseState.cancelled,
+      carrierName: c.carrierName,
       vehicle: c.vehicle,
       price: c.price,
       handlers: c.handlers,

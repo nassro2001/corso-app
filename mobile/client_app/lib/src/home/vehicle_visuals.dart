@@ -21,7 +21,7 @@ extension VehicleVisuals on VehicleCategory {
     VehicleCategory.truck10t => '10 t',
   };
 
-  /// Nom complet sur l'écran du prix fixe.
+  /// Nom complet, dans le résumé de la demande.
   String get quoteName => switch (this) {
     //   : espace insécable, « 1,5 t » ne se coupe pas en fin de ligne.
     VehicleCategory.tricycle => 'Tricycle · 500 kg',

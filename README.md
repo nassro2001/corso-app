@@ -58,6 +58,7 @@ cd backend
 cp .env.example .env
 npm ci
 npm run db:migrate         # lit backend/.env
+npm run db:seed:dev        # transporteurs fictifs autour d'Abidjan (local seulement)
 npm run start:dev          # http://localhost:3001/api/health (lit aussi backend/.env)
 npm test                   # tests unitaires + règle d'architecture
 npm run test:e2e           # nécessite la base
@@ -82,6 +83,6 @@ Sécurité réseau : la version de production n'accepte que HTTPS (refusé au d�
 
 ## À faire avant la production
 
-- Remplacer les tarifs d'exemple de `backend/src/modules/pricing/tariff.repository.ts` par la grille du client.
+- Construire l'appli transporteur (tarifs, disponibilité, confirmation des courses) : sans transporteurs inscrits, il n'y a pas d'offres.
 - Ajouter le déploiement sur AWS (étape `deploy` de la CI) une fois l'infrastructure créée.
 - Remplacer les icônes et les couleurs par celles de la charte CORSO.

@@ -8,7 +8,7 @@ import { configureHttp } from './../src/http-setup.js';
 import { SMS_SENDER } from './../src/modules/identity/messaging/senders.js';
 import { PG_POOL } from './../src/shared/database/database.module.js';
 
-// Commandes (POST/GET /api/courses) contre la vraie base. Fichier séparé :
+// Commandes (/api/courses) contre la vraie base. Fichier séparé :
 // application neuve, donc limites par adresse IP remises à zéro.
 describe('Commandes (e2e)', () => {
   let app: INestApplication<App>;
@@ -62,60 +62,109 @@ describe('Commandes (e2e)', () => {
     };
   }
 
-  const zone4 = { lat: 5.2939, lng: -3.9862 };
-  const vridi = { lat: 5.2605, lng: -4.002 };
+  // Autour de Bouaké : jamais mélangés aux transporteurs fictifs d'Abidjan
+  // (npm run db:seed:dev). Supprimés à la fin.
+  const from = { lat: 7.69, lng: -5.03 };
+  const to = { lat: 7.73, lng: -5.01 };
+  const created: string[] = [];
+
+  async function carrier(
+    name: string,
+    tariffs: [string, number, number, number, number][],
+    over: { status?: string; available?: boolean; lat?: number } = {},
+  ): Promise<string> {
+    const { rows } = await pool.query(
+      `INSERT INTO carriers.carriers
+         (display_name, short_name, status, available, lat, lng, rating, trips)
+       VALUES ($1, $1, $2, $3, $4, $5, 4.5, 10) RETURNING id`,
+      [
+        name,
+        over.status ?? 'approved',
+        over.available ?? true,
+        over.lat ?? from.lat,
+        from.lng,
+      ],
+    );
+    const id = rows[0].id as string;
+    created.push(id);
+    for (const t of tariffs) {
+      await pool.query(
+        'INSERT INTO carriers.tariffs VALUES ($1, $2, $3, $4, $5, $6)',
+        [id, ...t],
+      );
+    }
+    return id;
+  }
+
+  afterEach(async () => {
+    await pool.query(
+      'DELETE FROM carriers.carriers WHERE id = ANY($1::uuid[])',
+      [created.splice(0)],
+    );
+  });
+
+  const ask = (auth: string, over: object = {}) =>
+    api()
+      .post('/api/offres')
+      .set('Authorization', auth)
+      .send({
+        from,
+        to,
+        goods: 'FURNITURE',
+        vehicle: 'TRUCK_3_5T',
+        handlers: 2,
+        ...over,
+      });
+
   const destination = {
-    name: "Port autonome d'Abidjan",
-    area: 'Vridi, Abidjan',
+    name: 'Gare de Bouaké',
+    area: 'Commerce',
     landmark: '  Portail   3 ',
   };
 
-  async function quote(auth: string, handlers = 1) {
-    const res = await api()
-      .post('/api/devis')
+  type Offer = { id: string; price: number; vehicle: string };
+  async function offers(auth: string, over: object = {}): Promise<Offer[]> {
+    return (await ask(auth, over).expect(200)).body.offers;
+  }
+  const order = (auth: string, offerId: string, over: object = {}) =>
+    api()
+      .post('/api/courses')
       .set('Authorization', auth)
-      .send({ from: zone4, to: vridi, handlers })
-      .expect(200);
-    return res.body as {
-      id: string;
-      options: { category: string; price: number }[];
-    };
-  }
+      .send({
+        offerId,
+        pickupLabel: 'Ma position actuelle',
+        destination,
+        ...over,
+      });
 
-  function order(auth: string, body: object) {
-    return api().post('/api/courses').set('Authorization', auth).send(body);
-  }
+  beforeEach(async () => {
+    await carrier('Koffi Test', [['TRUCK_3_5T', 10000, 1000, 2500, 1000]]);
+    await carrier('Awa Test', [['TRUCK_5T', 20000, 1500, 2500, 1000]]);
+  });
 
-  it('orders at the quoted price, without payment, then lists it', async () => {
+  it('orders the chosen offer, without payment, then lists it', async () => {
     const auth = `Bearer ${(await login(newPhone())).accessToken}`;
-    const q = await quote(auth);
-    const price = q.options.find((o) => o.category === 'TRUCK_3_5T')!.price;
+    const when = new Date(Date.now() + 24 * 3600_000).toISOString();
+    const [, second] = await offers(auth, { scheduledAt: when });
 
-    const res = await order(auth, {
-      quoteId: q.id,
-      vehicle: 'TRUCK_3_5T',
-      pickupLabel: 'Ma position actuelle',
-      destination,
-    }).expect(201);
+    const res = await order(auth, second.id).expect(201);
+    // Tout vient de l'offre : transporteur, véhicule, prix, date.
     expect(res.body).toMatchObject({
       status: 'SEARCHING',
-      vehicle: 'TRUCK_3_5T',
-      price,
-      handlers: 1,
-      pickup: { label: 'Ma position actuelle', ...zone4 },
-      dropoff: { name: destination.name, landmark: 'Portail 3', ...vridi },
-      scheduledAt: null,
+      carrierName: 'Awa Test',
+      vehicle: 'TRUCK_5T',
+      goods: 'FURNITURE',
+      price: second.price,
+      handlers: 2,
+      scheduledAt: when,
+      pickup: { label: 'Ma position actuelle', ...from },
+      dropoff: { name: 'Gare de Bouaké', landmark: 'Portail 3', ...to },
     });
     expect(res.body.deliveryCode).toMatch(/^\d{4}$/);
     expect(JSON.stringify(res.body)).not.toContain('commission');
 
-    // Même devis renvoyé (double appui) : même commande, pas de doublon.
-    const again = await order(auth, {
-      quoteId: q.id,
-      vehicle: 'TRUCK_3_5T',
-      pickupLabel: 'Ma position actuelle',
-      destination,
-    }).expect(201);
+    // Double appui : même commande, pas de doublon.
+    const again = await order(auth, second.id).expect(201);
     expect(again.body.id).toBe(res.body.id);
 
     const list = await api()
@@ -123,11 +172,6 @@ describe('Commandes (e2e)', () => {
       .set('Authorization', auth)
       .expect(200);
     expect(list.body.courses).toHaveLength(1);
-    await api()
-      .get(`/api/courses/${res.body.id}`)
-      .set('Authorization', auth)
-      .expect(200);
-
     const history = await pool.query(
       'SELECT status FROM courses.status_history WHERE course_id = $1 ORDER BY id',
       [res.body.id],
@@ -135,21 +179,34 @@ describe('Commandes (e2e)', () => {
     expect(history.rows.map((r) => r.status)).toEqual(['CREATED', 'SEARCHING']);
   });
 
-  it('refuses another client’s quote or course, and bad input', async () => {
+  it('creates one single course when two orders arrive together', async () => {
+    const auth = `Bearer ${(await login(newPhone())).accessToken}`;
+    const [a, b] = await offers(auth);
+    const both = await Promise.all([order(auth, a.id), order(auth, b.id)]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    const list = await api().get('/api/courses').set('Authorization', auth);
+    expect(list.body.courses).toHaveLength(1);
+  });
+
+  it('refuses another client’s offer or course, and bad input', async () => {
     const awa = `Bearer ${(await login(newPhone())).accessToken}`;
     const koffi = `Bearer ${(await login(newPhone())).accessToken}`;
-    const q = await quote(awa);
-    const base = {
-      quoteId: q.id,
-      vehicle: 'VAN',
-      pickupLabel: 'Zone 4',
-      destination,
-    };
+    const [first] = await offers(awa);
+    expect((await order(koffi, first.id).expect(404)).body.error).toBe(
+      'OFFRE_INTROUVABLE',
+    );
 
-    const stolen = await order(koffi, base).expect(404);
-    expect(stolen.body.error).toBe('DEVIS_INTROUVABLE');
+    for (const over of [
+      { price: 100 },
+      { vehicle: 'TRICYCLE' },
+      { destination: { name: '' } },
+      { pickupLabel: '<script>' },
+    ]) {
+      const res = await order(awa, first.id, over).expect(400);
+      expect(res.body.error).toBe('REQUETE_INVALIDE');
+    }
 
-    const mine = await order(awa, base).expect(201);
+    const mine = await order(awa, first.id).expect(201);
     await api()
       .get(`/api/courses/${mine.body.id}`)
       .set('Authorization', koffi)
@@ -158,90 +215,49 @@ describe('Commandes (e2e)', () => {
       .get('/api/courses/pas-un-uuid')
       .set('Authorization', awa)
       .expect(404);
-
-    // Le même devis pour un autre véhicule : refusé.
-    const other = await order(awa, { ...base, vehicle: 'TRUCK_10T' }).expect(
-      409,
-    );
-    expect(other.body.error).toBe('DEVIS_DEJA_UTILISE');
-
-    const q2 = await quote(awa);
-    for (const body of [
-      { ...base, quoteId: q2.id, price: 100 },
-      { ...base, quoteId: q2.id, vehicle: 'FUSEE' },
-      { ...base, quoteId: q2.id, destination: { name: '' } },
-      { ...base, quoteId: q2.id, pickupLabel: '<script>' },
-    ]) {
-      const res = await order(awa, body).expect(400);
-      expect(res.body.error).toBe('REQUETE_INVALIDE');
-    }
-    const far = await order(awa, {
-      ...base,
-      quoteId: q2.id,
-      scheduledAt: new Date(Date.now() + 40 * 24 * 3600_000).toISOString(),
-    }).expect(400);
-    expect(far.body.error).toBe('DATE_INVALIDE');
   });
 
-  it('refuses an expired quote', async () => {
+  it('refuses an expired offer', async () => {
     const auth = `Bearer ${(await login(newPhone())).accessToken}`;
-    const q = await quote(auth);
+    const [first] = await offers(auth);
     await pool.query(
-      "UPDATE pricing.quotes SET expires_at = now() - interval '1 second' WHERE id = $1",
-      [q.id],
+      `UPDATE pricing.offer_requests SET expires_at = now() - interval '1 second'
+        WHERE id = (SELECT request_id FROM pricing.offers WHERE id = $1)`,
+      [first.id],
     );
-    const res = await order(auth, {
-      quoteId: q.id,
-      vehicle: 'PICKUP',
-      pickupLabel: 'Zone 4',
-      destination,
-    }).expect(410);
-    expect(res.body.error).toBe('DEVIS_EXPIRE');
+    expect((await order(auth, first.id).expect(410)).body.error).toBe(
+      'OFFRE_EXPIREE',
+    );
   });
 
   it('cancels until loading, never after', async () => {
     const auth = `Bearer ${(await login(newPhone())).accessToken}`;
-    const q = await quote(auth);
-    const course = await order(auth, {
-      quoteId: q.id,
-      vehicle: 'PICKUP',
-      pickupLabel: 'Zone 4',
-      destination,
-      scheduledAt: new Date(Date.now() + 24 * 3600_000).toISOString(),
-    }).expect(201);
-    expect(course.body.scheduledAt).not.toBeNull();
-
-    const cancelled = await api()
-      .post(`/api/courses/${course.body.id}/annulation`)
-      .set('Authorization', auth)
+    const cancel = (id: string) =>
+      api().post(`/api/courses/${id}/annulation`).set('Authorization', auth);
+    const [first] = await offers(auth);
+    const course = await order(auth, first.id).expect(201);
+    const cancelled = await cancel(course.body.id)
       .send({ reason: 'Plus besoin' })
       .expect(200);
     expect(cancelled.body).toMatchObject({
       status: 'CANCELLED',
       cancelReason: 'Plus besoin',
     });
-    const twice = await api()
-      .post(`/api/courses/${course.body.id}/annulation`)
-      .set('Authorization', auth)
-      .expect(409);
-    expect(twice.body.error).toBe('ANNULATION_IMPOSSIBLE');
+    expect((await cancel(course.body.id).expect(409)).body.error).toBe(
+      'ANNULATION_IMPOSSIBLE',
+    );
+    // L'offre d'une commande annulée ne resert pas.
+    expect((await order(auth, first.id).expect(409)).body.error).toBe(
+      'DEMANDE_DEJA_UTILISEE',
+    );
 
-    // Marchandise chargée : plus d'annulation possible.
-    const q2 = await quote(auth);
-    const loaded = await order(auth, {
-      quoteId: q2.id,
-      vehicle: 'PICKUP',
-      pickupLabel: 'Zone 4',
-      destination,
-    }).expect(201);
+    const [next] = await offers(auth);
+    const loaded = await order(auth, next.id).expect(201);
     await pool.query(
       "UPDATE courses.courses SET status = 'LOADED' WHERE id = $1",
       [loaded.body.id],
     );
-    await api()
-      .post(`/api/courses/${loaded.body.id}/annulation`)
-      .set('Authorization', auth)
-      .expect(409);
+    await cancel(loaded.body.id).expect(409);
   });
 
   it('requires a session', async () => {

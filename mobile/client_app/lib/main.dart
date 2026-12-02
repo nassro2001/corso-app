@@ -14,7 +14,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final AuthService auth;
   final ProfileService profiles;
-  final QuoteService quotes;
+  final OfferService offers;
   final CourseService courses;
   PlaceSearch? places;
   // Partagé avec l'écran Adresse (point de chargement de la recherche).
@@ -22,7 +22,7 @@ void main() {
   if (_demo) {
     auth = FakeAuthService();
     profiles = FakeProfileService();
-    quotes = FakeQuoteService(latency: const Duration(milliseconds: 400));
+    offers = FakeOfferService(latency: const Duration(milliseconds: 400));
     courses = FakeCourseService(latency: const Duration(milliseconds: 400));
   } else {
     // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
@@ -31,7 +31,7 @@ void main() {
     final session = SessionManager(api: api, store: SecureTokenStore());
     auth = ApiAuthService(api: api, session: session);
     profiles = ApiProfileService(api: api, session: session);
-    quotes = ApiQuoteService(api: api, session: session);
+    offers = ApiOfferService(api: api, session: session);
     courses = ApiCourseService(api: api, session: session);
     places = ApiPlaceSearch(
       api: api,
@@ -43,7 +43,7 @@ void main() {
     CorsoClientApp(
       auth: auth,
       profiles: profiles,
-      quotes: quotes,
+      offers: offers,
       courses: courses,
       places: places,
       draft: draft,
@@ -58,7 +58,7 @@ class CorsoClientApp extends StatefulWidget {
     super.key,
     required this.auth,
     required this.profiles,
-    this.quotes,
+    this.offers,
     this.courses,
     this.places,
     this.draft,
@@ -69,8 +69,8 @@ class CorsoClientApp extends StatefulWidget {
   final AuthService auth;
   final ProfileService profiles;
 
-  /// Par défaut : devis de démonstration (tests).
-  final QuoteService? quotes;
+  /// Par défaut : offres de démonstration (tests).
+  final OfferService? offers;
 
   /// Par défaut : commandes de démonstration (tests).
   final CourseService? courses;
@@ -93,7 +93,7 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
   late final GoRouter _router = buildRouter(
     auth: widget.auth,
     profiles: widget.profiles,
-    quotes: widget.quotes,
+    offers: widget.offers,
     courses: widget.courses,
     places: widget.places,
     draft: widget.draft,

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CORSO API",
-    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Devis → 7. Commander.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Offres → 7. Commander.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -36,10 +36,6 @@
       "value": ""
     },
     {
-      "key": "quoteId",
-      "value": ""
-    },
-    {
       "key": "placeSession",
       "value": "postman-session-01"
     },
@@ -49,6 +45,10 @@
     },
     {
       "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "offerId",
       "value": ""
     }
   ],
@@ -540,7 +540,7 @@
             }
           ]
         },
-        "description": "Adresse complète et coordonnées GPS d'une suggestion. À utiliser ensuite dans « 6. Devis » (to)."
+        "description": "Adresse complète et coordonnées GPS d'une suggestion. À utiliser ensuite dans « 6. Offres » (to)."
       },
       "response": [
         {
@@ -594,16 +594,16 @@
       ]
     },
     {
-      "name": "6. Devis (prix fixe)",
+      "name": "6. Offres des transporteurs",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "// Enregistre le devis pour la commande (étape suivante).",
-              "if (pm.response.code === 200) {",
-              "  pm.collectionVariables.set('quoteId', pm.response.json().id);",
+              "// Garde la première offre (la moins chère) pour « 7. Commander ».",
+              "if (pm.response.code === 200 && pm.response.json().offers.length) {",
+              "  pm.collectionVariables.set('offerId', pm.response.json().offers[0].id);",
               "}"
             ]
           }
@@ -617,16 +617,16 @@
             "value": "application/json"
           }
         ],
-        "url": "{{baseUrl}}/devis",
+        "url": "{{baseUrl}}/offres",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"from\": {\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"to\": {\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"handlers\": 2,\n  \"urgent\": false\n}"
+          "raw": "{\n  \"from\": {\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"to\": {\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"handlers\": 2,\n  \"scheduledAt\": null\n}"
         },
-        "description": "Prix fixe de chaque véhicule entre deux points (comptes clients). Itinéraire Google Routes si GOOGLE_MAPS_API_KEY est renseignée côté serveur, sinon estimation locale (routeSource = estimation). Le devis est enregistré et valable 15 min ; la commande le référencera par son id. handlers : 0 à 4. Départ et arrivée en Côte d'Ivoire.\n\nExemple : Zone 4, Marcory → Port autonome, Vridi."
+        "description": "Prix de chaque transporteur disponible, calculé avec SES tarifs (CORSO n'impose pas de prix). Seulement les transporteurs vérifiés, à moins de 50 km du chargement, avec ce véhicule ou un plus grand ; une offre par transporteur, de la moins chère à la plus chère. Liste vide : personne de disponible. Valable 15 min.\n\ngoods : FURNITURE, MATERIALS, FOOD, PARCELS, APPLIANCES, OTHER. vehicle : TRICYCLE (500 kg), PICKUP (1 t), VAN (1,5 t), TRUCK_3_5T, TRUCK_5T, TRUCK_10T. handlers : 0 à 4. scheduledAt : null (dès que possible) ou une date dans les 30 jours.\n\nEn local, créer des transporteurs fictifs : npm run db:seed:dev (dans backend/)."
       },
       "response": [
         {
-          "name": "Devis",
+          "name": "Offres",
           "status": "OK",
           "code": 200,
           "header": [
@@ -635,7 +635,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"id\": \"b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37\",\n  \"expiresAt\": \"2026-11-13T15:25:00.000Z\",\n  \"distanceKm\": 5.7,\n  \"durationMin\": 18,\n  \"routeSource\": \"estimation\",\n  \"handlers\": 2,\n  \"urgent\": false,\n  \"options\": [\n    {\n      \"category\": \"TRICYCLE\",\n      \"price\": 12000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"PICKUP\",\n      \"price\": 17000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"VAN\",\n      \"price\": 20500,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_3_5T\",\n      \"price\": 29000,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_5T\",\n      \"price\": 36500,\n      \"handlingPerPerson\": 3000\n    },\n    {\n      \"category\": \"TRUCK_10T\",\n      \"price\": 53000,\n      \"handlingPerPerson\": 3000\n    }\n  ]\n}"
+          "body": "{\n  \"requestId\": \"5f0c9d1e-3b7a-4a52-8e6d-1c2b3a4d5e6f\",\n  \"expiresAt\": \"2026-12-02T15:25:00.000Z\",\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"routeSource\": \"google\",\n  \"freeWaitingMinutes\": 30,\n  \"offers\": [\n    {\n      \"id\": \"b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37\",\n      \"carrier\": {\n        \"name\": \"Koffi Yao\",\n        \"shortName\": \"Koffi\",\n        \"rating\": 4.8,\n        \"trips\": 312\n      },\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"pickupMinutes\": 6,\n      \"transport\": 25500,\n      \"handling\": 6000,\n      \"price\": 31500,\n      \"waitingPer15Min\": 1000\n    },\n    {\n      \"id\": \"0a9b8c7d-6e5f-4a3b-9c1d-2e3f4a5b6c7d\",\n      \"carrier\": {\n        \"name\": \"Serge Kouassi\",\n        \"shortName\": \"Serge\",\n        \"rating\": null,\n        \"trips\": 0\n      },\n      \"vehicle\": \"TRUCK_10T\",\n      \"pickupMinutes\": 64,\n      \"transport\": 52000,\n      \"handling\": 6000,\n      \"price\": 58000,\n      \"waitingPer15Min\": 2000\n    }\n  ]\n}"
         },
         {
           "name": "Hors de Côte d'Ivoire",
@@ -647,10 +647,10 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+          "body": "{\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
         },
         {
-          "name": "Requête invalide",
+          "name": "Date invalide",
           "status": "Bad Request",
           "code": 400,
           "header": [
@@ -659,7 +659,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"handlers\",\n      \"message\": \"Too big: expected number to be <=4\"\n    }\n  ]\n}"
+          "body": "{\n  \"error\": \"DATE_INVALIDE\",\n  \"message\": \"Le chargement se programme dans les 30 prochains jours.\"\n}"
         },
         {
           "name": "Pas un client",
@@ -671,7 +671,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Les devis sont réservés aux comptes clients.\"\n}"
+          "body": "{\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Les demandes sont réservées aux comptes clients.\"\n}"
         },
         {
           "name": "Non connecté",
@@ -683,7 +683,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+          "body": "{\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
         }
       ]
     },
@@ -714,9 +714,9 @@
         "url": "{{baseUrl}}/courses",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"quoteId\": \"{{quoteId}}\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  },\n  \"scheduledAt\": null\n}"
+          "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  }\n}"
         },
-        "description": "Crée la course à partir du devis (« 6. Devis », variable quoteId) : le prix est celui du devis pour le véhicule choisi, jamais un prix envoyé. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING (recherche d'un transporteur). Renvoyer la même requête avec le même devis redonne la même commande (pas de doublon). scheduledAt : null (dès que possible) ou une date dans les 30 jours."
+        "description": "Commande l'offre choisie (« 6. Offres », variable offerId) : transporteur, véhicule, prix et date viennent de l'offre, jamais de l'appli. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING : en attente de la confirmation du transporteur. Renvoyer la même offre redonne la même commande (pas de doublon)."
       },
       "response": [
         {
@@ -729,10 +729,10 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 29000,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
         },
         {
-          "name": "Devis expiré",
+          "name": "Offre expirée",
           "status": "Gone",
           "code": 410,
           "header": [
@@ -741,10 +741,10 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 410,\n  \"error\": \"DEVIS_EXPIRE\",\n  \"message\": \"Le prix a expiré. Un nouveau prix va être calculé.\"\n}"
+          "body": "{\n  \"error\": \"OFFRE_EXPIREE\",\n  \"message\": \"Cette offre a expiré. Voici de nouvelles offres.\"\n}"
         },
         {
-          "name": "Devis déjà utilisé",
+          "name": "Demande déjà utilisée",
           "status": "Conflict",
           "code": 409,
           "header": [
@@ -753,10 +753,10 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"DEVIS_DEJA_UTILISE\",\n  \"message\": \"Ce devis a déjà servi pour une commande.\"\n}"
+          "body": "{\n  \"error\": \"DEMANDE_DEJA_UTILISEE\",\n  \"message\": \"Cette demande a déjà servi. Voici de nouvelles offres.\"\n}"
         },
         {
-          "name": "Devis introuvable",
+          "name": "Offre introuvable",
           "status": "Not Found",
           "code": 404,
           "header": [
@@ -765,19 +765,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"DEVIS_INTROUVABLE\",\n  \"message\": \"Devis introuvable.\"\n}"
-        },
-        {
-          "name": "Date invalide",
-          "status": "Bad Request",
-          "code": 400,
-          "header": [
-            {
-              "key": "Content-Type",
-              "value": "application/json"
-            }
-          ],
-          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DATE_INVALIDE\",\n  \"message\": \"Le chargement se programme dans les 30 prochains jours.\"\n}"
+          "body": "{\n  \"error\": \"OFFRE_INTROUVABLE\",\n  \"message\": \"Offre introuvable.\"\n}"
         }
       ]
     },
@@ -799,7 +787,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 29000,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
+          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"carrierName\": \"Koffi Yao\",\n      \"goods\": \"FURNITURE\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 31500,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
         }
       ]
     },
@@ -831,7 +819,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 29000,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
         },
         {
           "name": "Trop tard",

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../home/vehicle_visuals.dart';
 import '../widgets/fade_slide_in.dart';
 import '../widgets/adaptive.dart';
+import 'order_draft.dart';
 import 'trip.dart';
 import 'trip_map.dart';
 import 'trip_widgets.dart';
@@ -144,16 +145,22 @@ class _SearchScreenState extends State<SearchScreen>
                     top: MediaQuery.paddingOf(context).top + 12,
                     left: 0,
                     right: 0,
-                    child: const Center(
+                    child: Center(
                       child: FadeSlideIn(
                         child: MapPill(
                           child: Text.rich(
                             TextSpan(
-                              text: 'Arrive dans ',
+                              text: trip.scheduledAt == null
+                                  ? 'Arrive dans '
+                                  : 'Prévu ',
                               children: [
                                 TextSpan(
-                                  text: '8 min',
-                                  style: TextStyle(color: Color(0xFFFFB27A)),
+                                  text: trip.scheduledAt == null
+                                      ? '${trip.pickupMinutes} min'
+                                      : formatWhen(trip.scheduledAt!),
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFB27A),
+                                  ),
                                 ),
                               ],
                             ),
@@ -213,7 +220,9 @@ class _Searching extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final when = trip.scheduledAt == null ? 'Maintenant' : 'Programmée';
+    final when = trip.scheduledAt == null
+        ? 'Maintenant'
+        : formatWhen(trip.scheduledAt!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -224,7 +233,7 @@ class _Searching extends StatelessWidget {
               Semantics(
                 liveRegion: true,
                 child: Text(
-                  'Recherche d\'un transporteur…',
+                  'En attente de ${trip.chosen!.shortName}…',
                   style: CorsoFonts.saira(
                     size: 26,
                     color: CorsoColors.navy,
@@ -234,9 +243,9 @@ class _Searching extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Nous contactons les ${trip.vehicle.searchName} vérifiés les '
-                'plus proches. Vous ne payez qu\'au chargement, et CORSO '
-                'garde l\'argent jusqu\'à la livraison.',
+                'Le transporteur doit confirmer votre demande. Vous ne payez '
+                'qu\'au chargement, et CORSO garde l\'argent jusqu\'à la '
+                'livraison.',
                 style: text.bodyLarge?.copyWith(fontSize: 15),
               ),
               const SizedBox(height: 16),
@@ -332,7 +341,7 @@ class _Found extends StatelessWidget {
             children: [
               Semantics(
                 liveRegion: true,
-                label: 'Transporteur trouvé',
+                label: '${carrier.shortName} a confirmé',
                 child: Row(
                   children: [
                     CarrierAvatar(carrier: carrier, verified: true),
@@ -342,7 +351,7 @@ class _Found extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            carrier.fullName,
+                            carrier.name,
                             style: CorsoFonts.manrope(
                               size: 17,
                               weight: FontWeight.w700,
@@ -360,8 +369,7 @@ class _Found extends StatelessWidget {
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  '${carrier.ratingLabel} · ${carrier.trips} '
-                                  'courses · vérifié CORSO',
+                                  '${carrier.record} · vérifié',
                                   style: CorsoFonts.manrope(
                                     size: 13,
                                     color: CorsoColors.asphalt,
@@ -392,15 +400,14 @@ class _Found extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(carrier.vehicle, style: grey),
+                          Text('Véhicule', style: grey),
                           const SizedBox(height: 2),
                           Text(
-                            carrier.plate,
+                            [carrier.vehicle, ?carrier.plate].join(' · '),
                             style: CorsoFonts.manrope(
                               size: 16,
                               weight: FontWeight.w700,
                               color: CorsoColors.navy,
-                              letterSpacing: 1,
                             ),
                           ),
                         ],
@@ -472,16 +479,4 @@ class _Found extends StatelessWidget {
       ],
     );
   }
-}
-
-extension on VehicleCategory {
-  /// « camions 3,5 t », pour la phrase de recherche.
-  String get searchName => switch (this) {
-    VehicleCategory.tricycle => 'tricycles',
-    VehicleCategory.pickup => 'pick-up',
-    VehicleCategory.van => 'fourgonnettes',
-    VehicleCategory.truck3_5t => 'camions 3,5 t',
-    VehicleCategory.truck5t => 'camions 5 t',
-    VehicleCategory.truck10t => 'camions 10 t',
-  };
 }
