@@ -312,7 +312,7 @@ class _Field extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: focused ? CorsoColors.orange : CorsoColors.border,
+          color: focused ? CorsoColors.orange : CorsoColors.fieldBorder,
           width: 2,
         ),
       ),

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:corso_core/corso_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,11 @@ class _HomeTabState extends State<HomeTab> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _Greeting(profile: widget.profile),
+                  // Sur la carte : lisible en grand texte, sans tout couvrir.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.3,
+                    child: _Greeting(profile: widget.profile),
+                  ),
                   _RoundButton(
                     icon: Icons.notifications_none_rounded,
                     label: 'Notifications',
@@ -83,11 +88,17 @@ class _HomeTabState extends State<HomeTab> {
                 ],
               ),
             ),
-            Positioned(
-              right: 16,
-              top: mapHeight - 28 - 16 - 36,
-              child: const _NearbyTrucks(count: 12),
-            ),
+            // Chiffre d'exemple : affiché seulement hors version publiée, en
+            // attendant le vrai nombre de transporteurs disponibles.
+            if (!kReleaseMode)
+              Positioned(
+                right: 16,
+                top: mapHeight - 28 - 16 - 36,
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: const _NearbyTrucks(count: 12),
+                ),
+              ),
             // Agrandir la carte en plein écran.
             Positioned(
               left: 16,
@@ -166,25 +177,41 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
             const SizedBox(height: 12),
+            // Raccourcis côte à côte ; l'un sous l'autre en grand texte, pour
+            // ne pas couper leur nom (Apple, Typography › Dynamic Type).
             item(
-              Row(
-                children: [
-                  Expanded(
-                    child: _Shortcut(
+              Builder(
+                builder: (context) {
+                  final shortcuts = [
+                    _Shortcut(
                       icon: Icons.warehouse_outlined,
                       label: 'Entrepôt Yopougon',
                       onTap: () => context.push('/adresse', extra: 'ziyop'),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _Shortcut(
+                    _Shortcut(
                       icon: Icons.history_rounded,
                       label: 'Port, Vridi',
                       onTap: () => context.push('/adresse', extra: 'port'),
                     ),
-                  ),
-                ],
+                  ];
+                  if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        shortcuts[0],
+                        const SizedBox(height: 8),
+                        shortcuts[1],
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: shortcuts[0]),
+                      const SizedBox(width: 8),
+                      Expanded(child: shortcuts[1]),
+                    ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 20),
@@ -219,8 +246,9 @@ class _HomeTabState extends State<HomeTab> {
             ),
             const SizedBox(height: 10),
             item(
+              // Hauteur qui suit la taille du texte choisie sur le téléphone.
               SizedBox(
-                height: 116,
+                height: 56 + MediaQuery.textScalerOf(context).scale(60),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   clipBehavior: Clip.none,
@@ -412,10 +440,13 @@ class _RouteBox extends StatelessWidget {
             color: Colors.white,
             child: InkWell(
               onTap: () => onTap('Le choix du lieu de chargement'),
-              child: SizedBox(
-                height: 56,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
                       const _Dot(origin: true),
@@ -461,10 +492,13 @@ class _RouteBox extends StatelessWidget {
             child: InkWell(
               key: const Key('destination'),
               onTap: () => context.push('/adresse'),
-              child: SizedBox(
-                height: 60,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
                       const _Dot(origin: false),
@@ -541,10 +575,10 @@ class _Shortcut extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 44,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               children: [
                 Icon(icon, size: 18, color: CorsoColors.orangeDark),
@@ -612,7 +646,7 @@ class _VehicleCard extends StatelessWidget {
               children: [
                 TweenAnimationBuilder<Color?>(
                   tween: ColorTween(
-                    end: selected ? CorsoColors.orange : CorsoColors.navy,
+                    end: selected ? CorsoColors.orangeDark : CorsoColors.navy,
                   ),
                   duration: const Duration(milliseconds: 220),
                   builder: (context, color, _) => VehicleIcon(

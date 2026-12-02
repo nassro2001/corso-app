@@ -35,7 +35,21 @@ class _WelcomeBackScreenState extends State<WelcomeBackScreen> {
     super.initState();
     _profile = widget.profiles.current;
     _load();
-    _timer = Timer(widget.stay, _continue);
+  }
+
+  /// Avec un lecteur d'écran (VoiceOver, TalkBack), pas de passage
+  /// automatique : la personne continue quand elle a tout entendu
+  /// (Apple, Accessibility › Cognitive : éviter les minuteries).
+  bool _manual = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final manual = MediaQuery.accessibleNavigationOf(context);
+    if (_timer == null && !_left) {
+      _manual = manual;
+      if (!manual) _timer = Timer(widget.stay, _continue);
+    }
   }
 
   Future<void> _load() async {
@@ -117,7 +131,13 @@ class _WelcomeBackScreenState extends State<WelcomeBackScreen> {
                 const SizedBox(height: 40),
                 FadeSlideIn(
                   delay: const Duration(milliseconds: 820),
-                  child: _ProgressLine(duration: widget.stay),
+                  child: _manual
+                      ? FilledButton(
+                          key: const Key('welcome-continue'),
+                          onPressed: _continue,
+                          child: const Text('Continuer'),
+                        )
+                      : _ProgressLine(duration: widget.stay),
                 ),
               ],
             ),

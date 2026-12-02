@@ -193,7 +193,7 @@ class _CourseCard extends StatelessWidget {
                 child: VehicleIcon(
                   category: c.vehicle,
                   width: 36,
-                  color: active ? CorsoColors.orange : CorsoColors.navy,
+                  color: active ? CorsoColors.orangeDark : CorsoColors.navy,
                 ),
               ),
               const SizedBox(width: 12),

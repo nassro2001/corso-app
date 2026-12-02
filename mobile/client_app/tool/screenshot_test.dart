@@ -37,6 +37,10 @@ Future<void> _loadFonts() async {
 void main() {
   // (nom, écran ouvert par-dessus l'Accueil, hauteur, `extra`)
   for (final (name, location, height, extra) in const [
+    // Grand texte (réglage Accessibilité de l'iPhone, 200 %).
+    ('accueil-texte-xl', null, 844.0, 'xl'),
+    ('devis-texte-xl', '/devis', 844.0, 'xl'),
+    ('connexion-texte-xl', '/connexion', 844.0, 'xl'),
     ('accueil', null, 844.0, null),
     ('accueil-petit', null, 740.0, null),
     ('adresse', '/adresse', 844.0, null),
@@ -73,6 +77,14 @@ void main() {
             debugShowCheckedModeBanner: false,
             theme: corsoTheme(),
             routerConfig: router,
+            builder: extra == 'xl'
+                ? (context, child) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: const TextScaler.linear(2.0)),
+                    child: child!,
+                  )
+                : null,
           ),
         ),
       );
@@ -85,6 +97,8 @@ void main() {
                   channel: LoginChannel.sms,
                   destination: '0708123456',
                 )
+              : extra == 'xl'
+              ? null
               : extra,
         );
       }

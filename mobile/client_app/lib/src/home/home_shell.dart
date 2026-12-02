@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
 import '../location/location_service.dart';
+import '../widgets/adaptive.dart';
 import 'courses_tab.dart';
 import 'home_tab.dart';
 import 'pill_nav_bar.dart';
@@ -92,25 +93,12 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _logout() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Se déconnecter ?'),
-        content: const Text(
-          'Vous devrez recevoir un nouveau code pour vous reconnecter.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: CorsoColors.error),
-            child: const Text('Se déconnecter'),
-          ),
-        ],
-      ),
+    final ok = await confirm(
+      context,
+      title: 'Se déconnecter ?',
+      message: 'Vous devrez recevoir un nouveau code pour vous reconnecter.',
+      confirmLabel: 'Se déconnecter',
+      destructive: true,
     );
     if (ok != true) return;
     await widget.auth.logout();
@@ -121,7 +109,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final navSpace = 72 + 30 + bottom + 12;
+    final navSpace = CommandNavBar.heightOf(context) + bottom + 12;
     return Scaffold(
       backgroundColor: CorsoColors.background,
       body: Stack(

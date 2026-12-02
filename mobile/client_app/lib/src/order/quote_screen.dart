@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../home/vehicle_visuals.dart';
 import '../widgets/fade_slide_in.dart';
+import '../widgets/adaptive.dart';
 import 'order_draft.dart';
 import 'trip.dart';
 
@@ -161,31 +162,13 @@ class _QuoteScreenState extends State<QuoteScreen> {
     final now = DateTime.now();
     final initial =
         draft.scheduledAt ?? DateTime(now.year, now.month, now.day + 1, 8);
-    final day = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: now.add(const Duration(days: 30)),
-      helpText: 'Jour du chargement',
-      cancelText: 'Annuler',
-      confirmText: 'Suivant',
+    final chosen = await pickDateTime(
+      context,
+      initial: initial,
+      first: DateTime(now.year, now.month, now.day),
+      last: now.add(const Duration(days: 30)),
     );
-    if (day == null || !context.mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-      helpText: 'Heure du chargement',
-      cancelText: 'Annuler',
-      confirmText: 'Valider',
-    );
-    if (time == null) return;
-    draft.scheduledAt = DateTime(
-      day.year,
-      day.month,
-      day.day,
-      time.hour,
-      time.minute,
-    );
+    if (chosen != null) draft.scheduledAt = chosen;
   }
 
   @override
@@ -540,7 +523,7 @@ class _VehicleOption extends StatelessWidget {
                 child: VehicleIcon(
                   category: category,
                   width: 40,
-                  color: selected ? CorsoColors.orange : CorsoColors.navy,
+                  color: selected ? CorsoColors.orangeDark : CorsoColors.navy,
                 ),
               ),
               const SizedBox(width: 12),

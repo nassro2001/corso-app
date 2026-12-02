@@ -13,8 +13,14 @@ abstract final class CorsoColors {
   static const asphalt = Color(0xFF6B6A68); // texte secondaire
   static const background = Color(0xFFF6F5F2);
   static const surface = Color(0xFFFFFFFF);
+  /// Séparateurs et contours décoratifs (cartes).
   static const border = Color(0xFFE4E2DE);
-  static const placeholder = Color(0xFF9A9895);
+
+  /// Contour des champs de saisie : 3,4:1 sur blanc, on voit où taper.
+  static const fieldBorder = Color(0xFF8F8B84);
+
+  /// Texte d'exemple des champs : 5,2:1 sur blanc (lisible au soleil).
+  static const placeholder = Color(0xFF6E6C69);
   static const success = Color(0xFF1F7A45);
   static const successSoft = Color(0xFFE8F4EC);
   static const successText = Color(0xFF1F5E37);

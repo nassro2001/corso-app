@@ -11,6 +11,10 @@ class NavItem {
 
 /// Barre flottante blanche (proposition B) : deux onglets de chaque côté et,
 /// au milieu, le gros bouton orange « Commander un camion ».
+///
+/// Sur iPhone, une barre d'onglets ne sert qu'à naviguer (Apple, Tab bars :
+/// « Use a tab bar to support navigation, not to provide actions ») : le
+/// bouton du milieu n'y apparaît pas ; « Où livrer ? » reste sur l'Accueil.
 class CommandNavBar extends StatelessWidget {
   const CommandNavBar({
     super.key,
@@ -25,8 +29,17 @@ class CommandNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final VoidCallback onOrder;
 
+  /// Bouton « Commander » au milieu de la barre (Android seulement).
+  static bool showsOrderButton(BuildContext context) =>
+      Theme.of(context).platform != TargetPlatform.iOS;
+
+  /// Hauteur totale de la barre (sans la marge du bas de l'écran).
+  static double heightOf(BuildContext context) =>
+      showsOrderButton(context) ? 72 + 30 : 72;
+
   @override
   Widget build(BuildContext context) {
+    final withOrder = showsOrderButton(context);
     Widget tab(int i) => Expanded(
       child: _Tab(
         item: items[i],
@@ -38,37 +51,43 @@ class CommandNavBar extends StatelessWidget {
       ),
     );
 
-    return SizedBox(
-      height: 72 + 30,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          Container(
-            height: 72,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(26),
-              boxShadow: [
-                BoxShadow(
-                  color: CorsoColors.navy.withValues(alpha: 0.16),
-                  blurRadius: 30,
-                  offset: const Offset(0, 14),
-                ),
-              ],
+    // Les libellés d'onglets gardent leur taille quand le texte est agrandi
+    // (Apple, Typography : les titres d'onglets ne grandissent pas).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1,
+      child: SizedBox(
+        height: heightOf(context),
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
+          children: [
+            Container(
+              height: 72,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: CorsoColors.navy.withValues(alpha: 0.16),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  tab(0),
+                  tab(1),
+                  if (withOrder) const SizedBox(width: 76),
+                  tab(2),
+                  tab(3),
+                ],
+              ),
             ),
-            child: Row(
-              children: [
-                tab(0),
-                tab(1),
-                const SizedBox(width: 76),
-                tab(2),
-                tab(3),
-              ],
-            ),
-          ),
-          Positioned(top: 0, child: _OrderButton(onPressed: onOrder)),
-        ],
+            if (withOrder)
+              Positioned(top: 0, child: _OrderButton(onPressed: onOrder)),
+          ],
+        ),
       ),
     );
   }

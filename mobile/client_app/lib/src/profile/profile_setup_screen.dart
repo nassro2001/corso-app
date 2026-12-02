@@ -535,7 +535,9 @@ class _LabeledFieldState extends State<_LabeledField> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: _focus.hasFocus ? CorsoColors.orange : CorsoColors.border,
+              color: _focus.hasFocus
+                  ? CorsoColors.orange
+                  : CorsoColors.fieldBorder,
               width: 2,
             ),
           ),

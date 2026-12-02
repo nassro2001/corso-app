@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../home/vehicle_visuals.dart';
 import '../widgets/fade_slide_in.dart';
+import '../widgets/adaptive.dart';
 import 'trip.dart';
 import 'trip_map.dart';
 import 'trip_widgets.dart';
@@ -69,25 +70,14 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Future<void> _confirmCancel({required bool found}) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(found ? 'Annuler la course ?' : 'Annuler la demande ?'),
-        content: const Text(
-          'Vous n\'avez rien payé : aucun frais ne vous sera demandé.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Continuer'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: CorsoColors.error),
-            child: const Text('Annuler'),
-          ),
-        ],
-      ),
+    // Libellés explicites : « Annuler » seul serait ambigu ici.
+    final ok = await confirm(
+      context,
+      title: found ? 'Annuler la course ?' : 'Annuler la demande ?',
+      message: "Vous n'avez rien payé : aucun frais ne vous sera demandé.",
+      confirmLabel: found ? 'Annuler la course' : 'Annuler la demande',
+      cancelLabel: found ? 'Garder la course' : 'Garder la demande',
+      destructive: true,
     );
     if (ok != true || !mounted) return;
     final id = widget.trip.courseId;

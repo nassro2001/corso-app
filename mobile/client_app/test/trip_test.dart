@@ -111,7 +111,7 @@ void main() {
     await tapOn(tester, find.byKey(const Key('order-button')));
     await tapOn(tester, find.text('Annuler la demande'));
     expect(find.textContaining('rien payé'), findsOneWidget);
-    await tapOn(tester, find.widgetWithText(TextButton, 'Annuler'));
+    await tapOn(tester, find.widgetWithText(TextButton, 'Annuler la demande'));
     expect(find.text('Votre prix fixe'), findsOneWidget);
   });
 }

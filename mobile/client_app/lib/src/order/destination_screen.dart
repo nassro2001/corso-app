@@ -335,7 +335,7 @@ class _RouteInput extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: CorsoColors.border, width: 2),
+        border: Border.all(color: CorsoColors.fieldBorder, width: 2),
       ),
       child: Stack(
         children: [

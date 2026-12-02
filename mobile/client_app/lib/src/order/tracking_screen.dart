@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:corso_core/corso_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -110,8 +111,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           ),
                         ),
                       ),
-                      if (phase != TripPhase.delivered)
-                        // Simulation : fait avancer la course sans attendre.
+                      // Simulation : fait avancer la course sans attendre.
+                      // Jamais dans la version publiée.
+                      if (phase != TripPhase.delivered && !kReleaseMode)
                         TextButton(
                           key: const Key('demo-next'),
                           onPressed: trip.skip,
@@ -120,7 +122,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
                               alpha: 0.92,
                             ),
                             foregroundColor: CorsoColors.asphalt,
-                            minimumSize: const Size(48, 36),
+                            minimumSize: const Size(48, 44),
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             textStyle: CorsoFonts.manrope(
                               size: 12,

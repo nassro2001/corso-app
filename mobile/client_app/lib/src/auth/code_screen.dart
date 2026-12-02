@@ -547,7 +547,7 @@ class _OtpField extends StatelessWidget {
         status != _Status.verified &&
         i == (code.length < length ? code.length : length - 1);
 
-    var border = CorsoColors.border;
+    var border = CorsoColors.fieldBorder;
     var fill = Colors.white;
     if (digit.isNotEmpty) border = CorsoColors.navy;
     if (active) border = CorsoColors.orange;

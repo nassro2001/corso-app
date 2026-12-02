@@ -96,7 +96,7 @@ void main() {
     await wait(tester);
     await tester.tap(find.text('Annuler la demande'));
     await wait(tester, 400);
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.widgetWithText(TextButton, 'Annuler la demande'));
     await wait(tester);
     expect((await courses.mine()).single.state, CourseState.cancelled);
     await stop(tester);
