@@ -11,7 +11,7 @@ export interface VehicleTariff {
 }
 
 export interface PricingSettings {
-  commissionRate: number; // 0.12 = 12 %
+  commissionRate: number; // 0.1 = 10 %
   freeWaitingMinutes: number;
   roundingStep: number; // FCFA
 }

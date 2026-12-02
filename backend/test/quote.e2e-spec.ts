@@ -107,7 +107,8 @@ describe('Devis à prix fixe (e2e)', () => {
     expect(rows[0].user_id).toBe(session.user.id);
     expect(rows[0].valid).toBe(true);
     expect(rows[0].prices.TRUCK_3_5T.price).toBe(truck);
-    expect(rows[0].prices.TRUCK_3_5T.commission).toBeGreaterThan(0);
+    // Commission de lancement : 10 % (synthèse du gérant, décembre 2026).
+    expect(rows[0].prices.TRUCK_3_5T.commission).toBe(Math.round(truck * 0.1));
   });
 
   it('refuses points outside Côte d’Ivoire and invalid input', async () => {

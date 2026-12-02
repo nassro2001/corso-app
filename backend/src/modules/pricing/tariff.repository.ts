@@ -77,6 +77,6 @@ export class InMemoryTariffRepository implements TariffRepository {
   }
 
   async getSettings(): Promise<PricingSettings> {
-    return { commissionRate: 0.12, freeWaitingMinutes: 30, roundingStep: 500 };
+    return { commissionRate: 0.1, freeWaitingMinutes: 30, roundingStep: 500 };
   }
 }
