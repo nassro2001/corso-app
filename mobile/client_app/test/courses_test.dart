@@ -212,4 +212,46 @@ void main() {
     expect(ongoing.dy, lessThan(cancelled.dy));
     await stop(tester);
   });
+
+  testWidgets(
+    'Payments lists what is still to pay, Account edits the profile',
+    (tester) async {
+      await courses.order(
+        offer: CarrierOffer.fromJson({
+          'id': 'o',
+          'carrier': {
+            'name': 'Awa',
+            'shortName': 'Awa',
+            'rating': 4.5,
+            'trips': 9,
+          },
+          'vehicle': 'PICKUP',
+          'pickupMinutes': 12,
+          'transport': 9000,
+          'handling': 0,
+          'price': 9000,
+          'waitingPer15Min': 500,
+        }),
+        pickupLabel: 'A',
+        destination: FakePlaceSearch().byId('port')!,
+      );
+      await open(tester, '/accueil');
+
+      await tester.tap(find.byKey(const ValueKey('tab-Paiements')));
+      await wait(tester);
+      expect(find.text('À payer au chargement'), findsOneWidget);
+      expect(find.text(formatFcfa(0)), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('tab-Compte')));
+      await wait(tester);
+      expect(find.text('Awa Koné'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('profile-edit')));
+      await wait(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Aya');
+      await tester.tap(find.byKey(const Key('profile-save')));
+      await wait(tester);
+      expect(find.text('Aya Koné'), findsOneWidget);
+      await stop(tester);
+    },
+  );
 }

@@ -9,7 +9,9 @@ import '../widgets/adaptive.dart';
 import '../order/trip.dart';
 import 'course_sheet.dart';
 import 'courses_tab.dart';
+import 'account_tab.dart';
 import 'home_tab.dart';
+import 'payments_tab.dart';
 import 'pill_nav_bar.dart';
 
 /// Écran 5 : Accueil, avec la barre de navigation flottante (pilule sombre).
@@ -23,6 +25,7 @@ class HomeShell extends StatefulWidget {
     this.googleMaps = false,
     this.courses,
     this.trip,
+    this.places,
   });
 
   /// Commandes du client (onglet Courses).
@@ -30,6 +33,9 @@ class HomeShell extends StatefulWidget {
 
   /// Course suivie par l'appli (bandeau « course en cours », liste).
   final TripController? trip;
+
+  /// Adresses enregistrées (onglet Compte).
+  final PlaceSearch? places;
 
   /// Position GPS du client (point de chargement).
   final LocationService location;
@@ -55,6 +61,19 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Incrémenté à chaque ouverture de l'onglet Courses : liste rechargée.
   int _coursesRefresh = 0;
+  int _paymentsRefresh = 0;
+
+  /// « +225 07 00 00 00 00 » ou l'e-mail, pour l'onglet Compte.
+  static String? _contactLabel(String? contact) {
+    if (contact == null) return null;
+    if (contact.contains('@')) return contact;
+    final d = contact.replaceAll(RegExp(r'\D'), '');
+    final pairs = [
+      for (var i = 0; i < d.length; i += 2)
+        d.substring(i, i + 2 > d.length ? d.length : i + 2),
+    ];
+    return '+225 ${pairs.join(' ')}';
+  }
 
   /// Première course en cours (bandeau de l'Accueil).
   Course? _active;
@@ -204,39 +223,38 @@ class _HomeShellState extends State<HomeShell> {
                             'Vos commandes en cours et passées apparaîtront '
                             'ici, avec le suivi en direct.',
                       )
-                    : CoursesTab(
-                        courses: widget.courses!,
-                        bottomInset: navSpace,
-                        refresh: _coursesRefresh,
-                        trip: widget.trip,
-                        onOrder: () => context.push('/adresse'),
+                    : _BelowStatusBar(
+                        CoursesTab(
+                          courses: widget.courses!,
+                          bottomInset: navSpace,
+                          refresh: _coursesRefresh,
+                          trip: widget.trip,
+                          onOrder: () => context.push('/adresse'),
+                        ),
                       ),
-                const _ComingSoon(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'Paiements',
-                  text:
-                      'Vos paiements Mobile Money et vos reçus apparaîtront ici.',
-                ),
-                _ComingSoon(
-                  icon: Icons.person_outline_rounded,
-                  title: 'Votre compte',
-                  text: 'Profil, adresses enregistrées et réglages.',
-                  action: OutlinedButton.icon(
-                    key: const Key('logout'),
-                    onPressed: _logout,
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Se déconnecter'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(200, 52),
-                      foregroundColor: CorsoColors.navy,
-                      side: const BorderSide(
-                        color: CorsoColors.border,
-                        width: 2,
+                widget.courses == null
+                    ? const _ComingSoon(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: 'Paiements',
+                        text:
+                            'Vos paiements Mobile Money et vos reçus '
+                            'apparaîtront ici.',
+                      )
+                    : _BelowStatusBar(
+                        PaymentsTab(
+                          courses: widget.courses!,
+                          trip: widget.trip,
+                          bottomInset: navSpace,
+                          refresh: _paymentsRefresh,
+                        ),
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
+                _BelowStatusBar(
+                  AccountTab(
+                    profiles: widget.profiles,
+                    savedPlaces: widget.places?.saved ?? const [],
+                    contact: _contactLabel(widget.auth.verifiedContact),
+                    bottomInset: navSpace,
+                    onLogout: _logout,
                   ),
                 ),
               ],
@@ -254,6 +272,7 @@ class _HomeShellState extends State<HomeShell> {
                 currentIndex: _tab,
                 onTap: (i) => setState(() {
                   if (i == 1 && _tab != 1) _coursesRefresh++;
+                  if (i == 2 && _tab != 2) _paymentsRefresh++;
                   if (i == 0 && _tab != 0) _loadActive();
                   _tab = i;
                 }),
@@ -273,13 +292,12 @@ class _ComingSoon extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
-    this.action,
   });
 
   final IconData icon;
   final String title;
   final String text;
-  final Widget? action;
+  final Widget? action = null;
 
   @override
   Widget build(BuildContext context) {
@@ -313,4 +331,18 @@ class _ComingSoon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Onglets en liste : le contenu ne défile pas sous la barre d'état (heure,
+/// batterie), qui reste lisible sur le fond de l'appli.
+class _BelowStatusBar extends StatelessWidget {
+  const _BelowStatusBar(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: CorsoColors.background,
+    child: SafeArea(bottom: false, child: child),
+  );
 }

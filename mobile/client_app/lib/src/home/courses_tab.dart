@@ -79,7 +79,6 @@ class _CoursesTabState extends State<CoursesTab> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
     final courses = _courses;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -90,7 +89,7 @@ class _CoursesTabState extends State<CoursesTab> {
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(20, top + 20, 20, widget.bottomInset),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, widget.bottomInset),
             children: [
               Text(
                 'Vos courses',

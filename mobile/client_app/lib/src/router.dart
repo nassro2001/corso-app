@@ -80,6 +80,7 @@ GoRouter buildRouter({
           googleMaps: googleMaps,
           courses: courseService,
           trip: course,
+          places: placeSearch,
         ),
       ),
       GoRoute(
