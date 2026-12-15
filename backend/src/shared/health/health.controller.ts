@@ -1,7 +1,9 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import pg from 'pg';
 import { PG_POOL } from '../database/database.module.js';
+import { Public } from '../security/public.decorator.js';
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}

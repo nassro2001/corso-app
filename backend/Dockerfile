@@ -14,5 +14,5 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/scripts ./scripts
 USER node
-EXPOSE 3000
+EXPOSE 3001
 CMD ["node", "dist/main.js"]

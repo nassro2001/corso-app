@@ -1,0 +1,264 @@
+<title>Maquettes CORSO Client</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Saira:ital,wght@1,800&display=swap">
+<style>
+/* Layout : une page de revue — le téléphone à gauche, les notes de design à droite ; un écran à la fois. */
+:root {
+  /* Page de revue (suit le thème du lecteur) */
+  --page: #f6f3f0;
+  --panel: #ffffff;
+  --ink: #0f2440;
+  --ink-2: rgba(15, 36, 64, .68);
+  --line: #e7e1db;
+  --chip: #fff1e6;
+
+  /* Charte CORSO (fixe, c'est l'appli) */
+  --orange: #fa6601;
+  --orange-600: #e25a00;
+  --orange-50: #fff4ec;
+  --orange-100: #ffe3cf;
+  --navy: #0f2440;
+  --navy-700: #1f3a5f;
+  --sand: #f7f4f1;
+  --white: #ffffff;
+  --stone: #8a8f98;
+  --success: #1c9a5f;
+  --warning: #e5a100;
+  --danger: #d23c2e;
+
+  --display: "Saira", "Arial Narrow", system-ui, sans-serif;
+  --ui: "Manrope", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #0c1626; --panel: #13213a; --ink: #eef1f6; --ink-2: rgba(238, 241, 246, .7);
+    --line: #22344f; --chip: #2a2420; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #0c1626; --panel: #13213a; --ink: #eef1f6; --ink-2: rgba(238, 241, 246, .7);
+  --line: #22344f; --chip: #2a2420; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--page); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 40px; }
+
+/* En-tête de la revue */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { width: 44px; height: 44px; flex: none; }
+.wordmark { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 28px; letter-spacing: .02em; line-height: 1; color: var(--ink); }
+.top p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.steps li { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.steps li[aria-current] { background: var(--orange); border-color: var(--orange); color: #fff; }
+
+/* Section écran */
+.screen { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 48px; align-items: start; }
+@media (max-width: 860px) { .screen { grid-template-columns: minmax(0, 1fr); justify-items: center; } }
+.notes { display: grid; gap: 24px; min-width: 0; width: 100%; }
+.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); margin: 0; }
+h1, h2 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 30px; font-weight: 800; }
+h2 { font-size: 17px; font-weight: 800; }
+.notes p { margin: 0; color: var(--ink-2); max-width: 62ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: grid; gap: 16px; }
+.why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.why li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; color: var(--ink-2); }
+.why b { color: var(--ink); }
+.dot { width: 24px; height: 24px; border-radius: 8px; background: var(--chip); color: var(--orange); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.ask { display: grid; gap: 8px; padding-left: 20px; margin: 0; color: var(--ink-2); }
+
+/* Palette */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.sw { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+.sw i { display: block; height: 64px; }
+.sw div { padding: 10px 12px; display: grid; gap: 2px; }
+.sw b { font-size: 13px; }
+.sw span { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.logo-tile { border-radius: 16px; padding: 20px; display: grid; place-items: center; gap: 10px; min-height: 140px; border: 1px solid var(--line); }
+.logo-tile small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.lt-orange { background: var(--orange); color: var(--navy); }
+.lt-navy { background: var(--navy); color: #fff; }
+.lt-white { background: #fff; color: var(--navy); }
+.app-icon { width: 72px; height: 72px; border-radius: 18px; background: var(--orange); display: grid; place-items: center; box-shadow: 0 8px 24px rgba(250, 102, 1, .35); }
+.app-icon svg { width: 52px; height: 52px; }
+
+/* ---------- Téléphone ---------- */
+.device { width: 100%; max-width: 390px; aspect-ratio: 390 / 844; border-radius: 52px; padding: 12px; background: #0b1220; box-shadow: 0 30px 60px rgba(15, 36, 64, .25), inset 0 0 0 2px #2a3446; }
+.app { position: relative; height: 100%; border-radius: 40px; overflow: hidden; background: var(--sand); color: var(--navy); font-family: var(--ui); display: flex; flex-direction: column; }
+.status { display: flex; justify-content: space-between; align-items: center; padding: 14px 28px 0; font-size: 13px; font-weight: 700; color: #fff; position: relative; z-index: 2; }
+.status .cam { width: 12px; height: 12px; border-radius: 50%; background: #0b1220; }
+
+/* Écran 1 : Bienvenue */
+.hero { position: relative; background: var(--orange); margin-top: -34px; padding: 56px 24px 32px; border-radius: 0 0 32px 32px; display: grid; gap: 24px; overflow: hidden; }
+.hero::after { content: ""; position: absolute; width: 360px; height: 360px; right: -150px; top: -60px; border-radius: 50%; border: 44px solid rgba(255, 255, 255, .08); }
+.hero-brand { display: flex; align-items: center; gap: 8px; color: var(--navy); }
+.hero-brand svg { width: 28px; height: 28px; }
+.hero-brand span { font-family: var(--display); font-style: italic; font-weight: 800; font-size: 20px; letter-spacing: .02em; }
+.route { position: relative; z-index: 1; background: rgba(255, 255, 255, .14); border-radius: 24px; padding: 16px; display: grid; gap: 12px; backdrop-filter: blur(6px); }
+.stop { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; color: #fff; }
+.stop b { font-size: 14px; font-weight: 700; display: block; line-height: 1.3; }
+.stop small { font-size: 12px; opacity: .85; }
+.pin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
+.pin.a { background: #fff; }
+.pin.a::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+.pin.b { background: var(--navy); }
+.pin.b::after { content: ""; width: 8px; height: 8px; border-radius: 2px; background: #fff; }
+.leg { margin-left: 11px; height: 16px; border-left: 2px dashed rgba(255, 255, 255, .7); }
+.quote { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 16px; padding: 12px 16px; color: var(--navy); }
+.quote small { font-size: 12px; color: rgba(15, 36, 64, .6); display: block; }
+.quote b { font-size: 14px; }
+.price { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.price span { font-size: 12px; font-weight: 700; margin-left: 2px; }
+.eta { font-size: 12px; font-weight: 700; color: #fff; background: var(--navy); border-radius: 999px; padding: 4px 10px; }
+
+.body { flex: 1; display: flex; flex-direction: column; padding: 24px 24px 16px; gap: 16px; }
+.body h3 { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+.body h3 em { font-style: normal; color: var(--orange); }
+.lead { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(15, 36, 64, .7); }
+.perks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.perks li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
+.perks svg { width: 20px; height: 20px; flex: none; color: var(--orange); }
+.cta { margin-top: auto; display: grid; gap: 8px; }
+.btn { appearance: none; border: 0; border-radius: 16px; min-height: 56px; font: 800 18px/1 var(--ui); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.btn-primary { background: var(--orange); color: #fff; box-shadow: 0 10px 24px rgba(250, 102, 1, .35), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.btn-primary:active { transform: translateY(1px); background: var(--orange-600); }
+.btn-ghost { background: transparent; color: var(--navy); font-size: 15px; font-weight: 700; min-height: 48px; }
+.legal { margin: 0; text-align: center; font-size: 12px; color: rgba(15, 36, 64, .55); }
+.home-bar { width: 120px; height: 4px; border-radius: 4px; background: var(--navy); opacity: .85; margin: 4px auto 8px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .route { animation: rise .6s ease-out both; }
+  @keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Marque CORSO : un « C » dessiné comme une route, qui finit sur le point d'arrivée -->
+    <symbol id="mark" viewBox="0 0 120 120">
+      <path d="M90.6 34.3 A40 40 0 1 0 90.6 85.7" fill="none" stroke="currentColor" stroke-width="22"/>
+      <path d="M90.6 34.3 A40 40 0 1 0 90.6 85.7" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7"/>
+      <circle cx="96" cy="94" r="9" fill="#fff"/>
+      <circle cx="96" cy="94" r="4" fill="#fa6601"/>
+    </symbol>
+    <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".14"/><path d="m7.5 12.2 3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg style="color:var(--ink)"><use href="#mark"/></svg>
+      <div>
+        <div class="wordmark">CORSO</div>
+        <p>Maquettes de l'appli client · revue écran par écran</p>
+      </div>
+    </div>
+    <ol class="steps" aria-label="Avancement">
+      <li aria-current="step">1 · Bienvenue</li>
+      <li>2 · Numéro</li>
+      <li>3 · Code SMS</li>
+      <li>4 · Accueil</li>
+      <li>5 · Commande</li>
+    </ol>
+  </header>
+
+  <section class="screen" aria-labelledby="s1">
+    <div class="device">
+      <div class="app" role="img" aria-label="Maquette de l'écran de bienvenue CORSO">
+        <div class="status"><span>9:41</span><span class="cam"></span><span>4G ▮▮▮</span></div>
+        <div class="hero">
+          <div class="hero-brand"><svg><use href="#mark"/></svg><span>CORSO</span></div>
+          <div class="route">
+            <div class="stop"><span class="pin a"></span><span><b>Zone 4, Marcory</b><small>Chargement · 08:30</small></span></div>
+            <div class="leg"></div>
+            <div class="stop"><span class="pin b"></span><span><b>Port-Bouët, Vridi</b><small>Livraison · 14,2 km</small></span><span class="eta">~45 min</span></div>
+            <div class="quote">
+              <span><small>Camion 3,5 t · bâché</small><b>Prix fixe</b></span>
+              <span class="price">38 500<span>FCFA</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="body">
+          <h3>Un camion pour vos marchandises, <em>en 2 minutes.</em></h3>
+          <p class="lead">Partout en Côte d'Ivoire, au prix annoncé, avec le suivi en direct.</p>
+          <ul class="perks">
+            <li><svg><use href="#check"/></svg>Prix connu avant de commander</li>
+            <li><svg><use href="#check"/></svg>Transporteurs vérifiés par CORSO</li>
+            <li><svg><use href="#check"/></svg>Paiement Orange Money, MTN, Wave</li>
+          </ul>
+          <div class="cta">
+            <button class="btn btn-primary" id="s1-start" type="button">Commencer</button>
+            <button class="btn btn-ghost" id="s1-login" type="button">J'ai déjà un compte</button>
+            <p class="legal">En continuant, vous acceptez les conditions d'utilisation.</p>
+          </div>
+        </div>
+        <div class="home-bar"></div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div>
+        <p class="eyebrow">Écran 1 sur 5 · à valider</p>
+        <h1 id="s1">Bienvenue</h1>
+      </div>
+      <p>Premier écran à la première ouverture. Son seul rôle : faire comprendre en 3 secondes ce que fait CORSO, et amener vers l'inscription.</p>
+
+      <div class="card">
+        <h2>Choix de design</h2>
+        <ul class="why">
+          <li><span class="dot">1</span><span><b>Montrer, pas expliquer.</b> En haut, une vraie course en exemple (Marcory → Vridi, 38 500 FCFA). Le client voit tout de suite le produit : un trajet, un camion, un prix fixe.</span></li>
+          <li><span class="dot">2</span><span><b>Une seule action principale</b>, « Commencer », en bas de l'écran, sous le pouce. « J'ai déjà un compte » reste discret.</span></li>
+          <li><span class="dot">3</span><span><b>Trois arguments, pas plus</b> : prix fixe, transporteurs vérifiés, Mobile Money. Ce sont les trois inquiétudes d'un client qui confie sa marchandise.</span></li>
+          <li><span class="dot">4</span><span><b>Orange en accent seulement</b> (environ 10 % de l'écran) : le bandeau du haut et le bouton. Le reste en sable et bleu nuit pour que l'orange garde son impact.</span></li>
+          <li><span class="dot">5</span><span><b>Léger pour les petits téléphones</b> : aucune photo, tout en formes vectorielles. L'écran s'affiche même en 3G.</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Charte proposée</h2>
+        <p>Votre orange reste la couleur de marque. J'ai gardé le bleu nuit et le gris du logo, et ajouté un fond sable légèrement chaud plutôt qu'un blanc pur, plus doux en plein soleil.</p>
+        <div class="swatches">
+          <div class="sw"><i style="background:#fa6601"></i><div><b>Orange CORSO</b><span>#FA6601 · actions</span></div></div>
+          <div class="sw"><i style="background:#0f2440"></i><div><b>Bleu nuit</b><span>#0F2440 · textes</span></div></div>
+          <div class="sw"><i style="background:#f7f4f1"></i><div><b>Sable</b><span>#F7F4F1 · fonds</span></div></div>
+          <div class="sw"><i style="background:#ffe3cf"></i><div><b>Orange clair</b><span>#FFE3CF · surlignage</span></div></div>
+          <div class="sw"><i style="background:#1c9a5f"></i><div><b>Vert</b><span>#1C9A5F · livré, payé</span></div></div>
+          <div class="sw"><i style="background:#d23c2e"></i><div><b>Rouge</b><span>#D23C2E · erreurs</span></div></div>
+        </div>
+        <p>Police : <b>Manrope</b> pour toute l'appli (très lisible sur petit écran, chiffres nets pour les prix), <b>Saira italique</b> uniquement pour le nom CORSO, qui garde l'élan du logo.</p>
+      </div>
+
+      <div class="card">
+        <h2>Logo simplifié</h2>
+        <p>Le logo actuel est très détaillé (camion, remorque, lignes de vitesse) : il devient illisible en petit, sur une icône d'appli ou une notification. Je propose une marque simple : le « C » dessiné comme une route qui se termine sur le point d'arrivée. Le logo complet reste utilisable pour les supports imprimés.</p>
+        <div class="logos">
+          <div class="logo-tile lt-orange"><div class="app-icon" style="box-shadow:none;background:transparent"><svg style="color:#0f2440"><use href="#mark"/></svg></div><small>Sur orange</small></div>
+          <div class="logo-tile lt-white"><div class="app-icon"><svg style="color:#0f2440"><use href="#mark"/></svg></div><small>Icône de l'appli</small></div>
+          <div class="logo-tile lt-navy"><div style="display:flex;align-items:center;gap:8px"><svg style="width:36px;height:36px;color:#fa6601"><use href="#mark"/></svg><span class="wordmark" style="color:#fff">CORSO</span></div><small>Sur bleu nuit</small></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>À me dire pour valider</h2>
+        <ol class="ask">
+          <li>Le message principal vous parle-t-il, ou préférez-vous garder le slogan « L'application qui transporte vos ambitions » ?</li>
+          <li>Le logo simplifié vous convient-il, ou je retravaille une autre piste ?</li>
+          <li>Les moyens de paiement cités (Orange Money, MTN, Wave) sont-ils les bons ?</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</div>

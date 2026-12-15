@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "Dart-Code.dart-code",
+    "Dart-Code.flutter",
+    "oxc.oxc-vscode",
+    "esbenp.prettier-vscode",
+    "vitest.explorer",
+    "ms-azuretools.vscode-docker",
+    "gitlab.gitlab-workflow",
+    "editorconfig.editorconfig"
+  ]
+}

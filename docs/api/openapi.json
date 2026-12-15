@@ -1,0 +1,1660 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/auth/otp/demande": {
+      "post": {
+        "description": "Envoie un code à 6 chiffres par SMS (Orange) ou par e-mail, valable 10 min. La réponse est la même que le compte existe ou non. Limites : 1 code toutes les 30 s et 5 par heure pour une même destination, 10 demandes par 15 min par adresse IP.",
+        "operationId": "AuthController_requestCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code envoyé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "DESTINATION_INVALIDE ou REQUETE_INVALIDE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "TROP_DE_DEMANDES (voir Retry-After).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Envoyer un code de connexion",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/otp/verification": {
+      "post": {
+        "description": "Crée le compte au premier passage (isNewUser = true). Un code est à usage unique ; après 5 erreurs, il faut en redemander un.",
+        "operationId": "AuthController_verifyCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyCodeBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connecté.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CODE_INVALIDE (avec attemptsLeft), DESTINATION_INVALIDE ou REQUETE_INVALIDE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "COMPTE_SUSPENDU.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Vérifier le code et ouvrir une session",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/renouveler": {
+      "post": {
+        "description": "Échange le jeton de renouvellement contre une nouvelle paire. L'ancien jeton devient inutilisable ; s'il est présenté de nouveau (vol probable), toute la session est révoquée.",
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SESSION_INVALIDE : il faut se reconnecter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Renouveler les jetons",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/auth/deconnexion": {
+      "post": {
+        "description": "Révoque la session de cet appareil côté serveur.",
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Déconnecté."
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Se déconnecter",
+        "tags": [
+          "Connexion"
+        ]
+      }
+    },
+    "/api/moi": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mon compte",
+        "tags": [
+          "Connexion",
+          "Compte"
+        ]
+      },
+      "delete": {
+        "description": "Définitif. Efface le profil, le numéro ou l'e-mail, les codes et toutes les sessions (tous les appareils sont déconnectés). Les commandes en attente d'un transporteur sont annulées. Les courses passées restent pour la comptabilité (montants, dates, transporteur), adresses effacées et positions arrondies à environ 1 km. Le même numéro peut ensuite créer un compte neuf. Refusé (409 COURSE_EN_COURS) tant qu'une course est acceptée, en route, chargée, livrée sans être clôturée, ou en litige.",
+        "operationId": "AccountController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Compte supprimé."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS (les transporteurs passent par le support).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COURSE_EN_COURS : une course doit d'abord se terminer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer mon compte",
+        "tags": [
+          "Compte"
+        ]
+      }
+    },
+    "/api/moi/profil": {
+      "get": {
+        "description": "Profil du client connecté. 404 PROFIL_ABSENT tant qu'il ne l'a pas renseigné (l'appli ouvre alors l'écran Profil).",
+        "operationId": "ProfileController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PROFIL_ABSENT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mon profil",
+        "tags": [
+          "Compte"
+        ]
+      },
+      "put": {
+        "description": "Crée le profil à la première connexion, puis le remplace à chaque modification. Les espaces en trop sont retirés.",
+        "operationId": "ProfileController_save",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil enregistré.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE (détail champ par champ dans « details »).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer mon profil",
+        "tags": [
+          "Compte"
+        ]
+      }
+    },
+    "/api/courses": {
+      "post": {
+        "description": "Crée la course à partir d’une offre (POST /api/offres) : transporteur, véhicule, prix et date sont ceux de l’offre. Aucun paiement à la commande : le client paie au chargement. La course attend la confirmation du transporteur (SEARCHING). Renvoyer la même offre redonne la même course (pas de doublon).",
+        "operationId": "CoursesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Commande créée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "404": {
+            "description": "OFFRE_INTROUVABLE."
+          },
+          "409": {
+            "description": "DEMANDE_DEJA_UTILISEE : cette demande a déjà donné une commande ; redemander les offres."
+          },
+          "410": {
+            "description": "OFFRE_EXPIREE : redemander les offres."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commander",
+        "tags": [
+          "Commande"
+        ]
+      },
+      "get": {
+        "description": "Les 50 dernières commandes du client, de la plus récente à la plus ancienne.",
+        "operationId": "CoursesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes commandes",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/courses/{id}": {
+      "get": {
+        "operationId": "CoursesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "COURSE_INTROUVABLE (y compris la commande d’un autre client)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Une commande",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/courses/{id}/annulation": {
+      "post": {
+        "description": "Possible jusqu’au chargement (tant que la marchandise n’est pas dans le camion). Rien n’a été payé : aucun remboursement à faire.",
+        "operationId": "CoursesController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCourseBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Commande annulée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "COURSE_INTROUVABLE."
+          },
+          "409": {
+            "description": "ANNULATION_IMPOSSIBLE : marchandise déjà chargée, livrée ou commande déjà annulée."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Annuler une commande",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/offres": {
+      "post": {
+        "description": "Calcule le trajet, puis le prix de chaque transporteur disponible avec SES propres tarifs (CORSO n’impose pas de prix). Seuls les transporteurs vérifiés, à moins de 50 km du chargement et avec un véhicule assez grand sont proposés. Les offres sont enregistrées 15 min : la commande en désigne une par son id, le prix ne vient jamais de l’appli.",
+        "operationId": "OffersController_find",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferRequestBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE, DATE_INVALIDE ou HORS_ZONE (hors Côte d’Ivoire)."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obtenir les offres des transporteurs",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/lieux": {
+      "get": {
+        "description": "Suggestions Google Places en Côte d'Ivoire, au plus près de lat/lng si donnés. « session » : jeton choisi par l’appli (8 à 64 caractères), le même pour la recherche et le choix du lieu (facturation Google par session).",
+        "operationId": "PlacesController_search",
+        "parameters": [
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": -3.9862
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 5.2939
+            }
+          },
+          {
+            "name": "session",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "a1b2c3d4e5f6"
+            }
+          },
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "port autonome"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE (pas de clé Google, ou Google en panne)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rechercher une adresse",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/lieux/{id}": {
+      "get": {
+        "description": "Adresse complète et coordonnées GPS d'une suggestion (même « session » que la recherche).",
+        "operationId": "PlacesController_locate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4",
+              "type": "string"
+            }
+          },
+          {
+            "name": "session",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": "a1b2c3d4e5f6"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceLocationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "404": {
+            "description": "LIEU_INTROUVABLE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Position d’une adresse",
+        "tags": [
+          "Commande"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "API CORSO",
+    "description": "API de l'application CORSO (transport de marchandises, Côte d'Ivoire).\n\nAuthentification : `Authorization: Bearer <accessToken>` (jeton de 15 min), renouvelé avec `POST /api/auth/renouveler`. En production : HTTPS uniquement.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Développement (ordinateur)"
+    },
+    {
+      "url": "http://10.0.2.2:3001",
+      "description": "Développement (émulateur Android)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RequestCodeBody": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "example": "sms",
+            "description": "Canal de réception du code."
+          },
+          "destination": {
+            "type": "string",
+            "example": "0708123456",
+            "description": "Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail."
+          }
+        },
+        "required": [
+          "channel",
+          "destination"
+        ]
+      },
+      "RequestCodeResponse": {
+        "type": "object",
+        "properties": {
+          "expiresIn": {
+            "type": "number",
+            "example": 600,
+            "description": "Validité du code, en secondes."
+          },
+          "resendIn": {
+            "type": "number",
+            "example": 30,
+            "description": "Délai avant de pouvoir redemander un code, en secondes."
+          }
+        },
+        "required": [
+          "expiresIn",
+          "resendIn"
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "error": {
+            "type": "string",
+            "example": "CODE_INVALIDE",
+            "description": "Code d'erreur stable, à utiliser dans l'appli."
+          },
+          "message": {
+            "type": "string",
+            "example": "Code incorrect ou expiré."
+          },
+          "attemptsLeft": {
+            "type": "number",
+            "example": 4
+          },
+          "retryAfter": {
+            "type": "number",
+            "example": 30,
+            "description": "Secondes à attendre (erreur 429), aussi dans l'en-tête Retry-After."
+          }
+        },
+        "required": [
+          "statusCode",
+          "error",
+          "message"
+        ]
+      },
+      "VerifyCodeBody": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "email"
+            ],
+            "example": "sms",
+            "description": "Canal de réception du code."
+          },
+          "destination": {
+            "type": "string",
+            "example": "0708123456",
+            "description": "Mobile ivoirien (01, 05 ou 07 ; formats « 0708123456 », « +2250708123456 » acceptés) ou adresse e-mail."
+          },
+          "code": {
+            "type": "string",
+            "example": "123456",
+            "description": "Code à 6 chiffres reçu."
+          },
+          "deviceName": {
+            "type": "string",
+            "example": "Pixel 8 de Awa",
+            "description": "Nom de l'appareil, affiché dans « Mes appareils »."
+          }
+        },
+        "required": [
+          "channel",
+          "destination",
+          "code"
+        ]
+      },
+      "UserResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "+2250708123456"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "client",
+              "carrier",
+              "operator",
+              "admin"
+            ],
+            "example": "client"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-12T16:30:00.000Z"
+          },
+          "profileComplete": {
+            "type": "boolean",
+            "example": false,
+            "description": "Le profil (prénom, nom, type) est renseigné. false : l'appli ouvre l'écran Profil."
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "email",
+          "role",
+          "createdAt",
+          "profileComplete"
+        ]
+      },
+      "VerifyCodeResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…",
+            "description": "Jeton d'accès (JWT ES256), à envoyer dans « Authorization: Bearer … »."
+          },
+          "accessTokenExpiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "Durée de vie du jeton d'accès, en secondes."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…",
+            "description": "Jeton de renouvellement (opaque, usage unique). À garder dans le coffre-fort du téléphone."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          },
+          "isNewUser": {
+            "type": "boolean",
+            "example": true,
+            "description": "true : premier passage, l'appli ouvre le Profil ; false : direction l'Accueil."
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserResponse"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresIn",
+          "refreshToken",
+          "tokenType",
+          "isNewUser",
+          "user"
+        ]
+      },
+      "RefreshBody": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "TokensResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…",
+            "description": "Jeton d'accès (JWT ES256), à envoyer dans « Authorization: Bearer … »."
+          },
+          "accessTokenExpiresIn": {
+            "type": "number",
+            "example": 900,
+            "description": "Durée de vie du jeton d'accès, en secondes."
+          },
+          "refreshToken": {
+            "type": "string",
+            "example": "q7mY0Zx3…",
+            "description": "Jeton de renouvellement (opaque, usage unique). À garder dans le coffre-fort du téléphone."
+          },
+          "tokenType": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ],
+            "example": "Bearer"
+          }
+        },
+        "required": [
+          "accessToken",
+          "accessTokenExpiresIn",
+          "refreshToken",
+          "tokenType"
+        ]
+      },
+      "ProfileResponse": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Awa"
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Koné"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ],
+            "example": "BUSINESS"
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ets Koné & Fils"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-13T14:05:00.000Z"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "type",
+          "companyName",
+          "updatedAt"
+        ]
+      },
+      "ProfileBody": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "example": "Awa",
+            "maxLength": 50,
+            "description": "Lettres, espaces, apostrophes et traits d'union."
+          },
+          "lastName": {
+            "type": "string",
+            "example": "Koné",
+            "maxLength": 50
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ],
+            "example": "BUSINESS",
+            "description": "INDIVIDUAL : particulier ; BUSINESS : entreprise."
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ets Koné & Fils",
+            "minLength": 2,
+            "maxLength": 100,
+            "description": "Obligatoire pour BUSINESS, absent ou null pour INDIVIDUAL."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "type"
+        ]
+      },
+      "CreateCourseBody": {
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Offre choisie, obtenue par POST /api/offres (valable 15 min). Le transporteur, le véhicule, le prix et la date viennent d’elle."
+          },
+          "pickupLabel": {
+            "type": "string",
+            "example": "Ma position actuelle",
+            "maxLength": 120
+          },
+          "destination": {
+            "type": "object",
+            "example": {
+              "name": "Port autonome d'Abidjan",
+              "area": "Vridi, Abidjan",
+              "landmark": "Portail 3"
+            },
+            "description": "Nom, quartier et repère affichés (les coordonnées viennent de la demande)."
+          }
+        },
+        "required": [
+          "offerId",
+          "pickupLabel",
+          "destination"
+        ]
+      },
+      "PlacePoint": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Ma position actuelle"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2939
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9862
+          }
+        },
+        "required": [
+          "label",
+          "lat",
+          "lng"
+        ]
+      },
+      "Dropoff": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan"
+          },
+          "area": {
+            "type": "string",
+            "example": "Vridi, Abidjan"
+          },
+          "landmark": {
+            "type": "string",
+            "example": "Portail 3, à côté de la station",
+            "description": "Repère pour le chauffeur (peut être vide)."
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2605
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.002
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "landmark",
+          "lat",
+          "lng"
+        ]
+      },
+      "CourseResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "SEARCHING",
+              "ACCEPTED",
+              "EN_ROUTE",
+              "ARRIVED_AT_PICKUP",
+              "LOADED",
+              "DELIVERED",
+              "CLOSED",
+              "CANCELLED",
+              "DISPUTED"
+            ],
+            "example": "SEARCHING",
+            "description": "SEARCHING : en attente de la confirmation du transporteur choisi. Annulable par le client jusqu’au chargement (LOADED)."
+          },
+          "carrierName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Koffi Yao",
+            "description": "Transporteur choisi ; null pour les anciennes commandes."
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "nullable": true,
+            "example": "FURNITURE"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T"
+          },
+          "price": {
+            "type": "number",
+            "example": 29000,
+            "description": "Prix en FCFA (celui de l’offre choisie), payé au chargement."
+          },
+          "handlers": {
+            "type": "number",
+            "example": 2
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PlacePoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/Dropoff"
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 7.5
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 18
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "Chargement programmé ; null : dès que possible."
+          },
+          "deliveryCode": {
+            "type": "string",
+            "example": "4821",
+            "description": "Code à donner au chauffeur à la livraison : il libère le paiement. Visible seulement par le client."
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true,
+            "example": null
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-17T11:30:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-17T11:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "carrierName",
+          "goods",
+          "vehicle",
+          "price",
+          "handlers",
+          "pickup",
+          "dropoff",
+          "distanceKm",
+          "durationMin",
+          "scheduledAt",
+          "deliveryCode",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CourseListResponse": {
+        "type": "object",
+        "properties": {
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseResponse"
+            }
+          }
+        },
+        "required": [
+          "courses"
+        ]
+      },
+      "CancelCourseBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Plus besoin",
+            "maxLength": 200
+          }
+        }
+      },
+      "PointBody": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "example": 5.2939,
+            "description": "Latitude."
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9862,
+            "description": "Longitude."
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "OfferRequestBody": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "Point de chargement.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointBody"
+              }
+            ]
+          },
+          "to": {
+            "example": {
+              "lat": 5.2605,
+              "lng": -4.002
+            },
+            "description": "Point de livraison.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PointBody"
+              }
+            ]
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE",
+            "description": "Marchandise : meubles, matériaux, vivres, cartons, électroménager, autre."
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T",
+            "description": "Plus petit véhicule qui convient au poids ; un plus grand peut être proposé."
+          },
+          "handlers": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 4,
+            "default": 0,
+            "example": 2,
+            "description": "Manutentionnaires demandés."
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": null,
+            "description": "Chargement programmé (dans les 30 jours) ; absent ou null : dès que possible."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "goods",
+          "vehicle"
+        ]
+      },
+      "OfferCarrier": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Koffi Yao"
+          },
+          "shortName": {
+            "type": "string",
+            "example": "Koffi",
+            "description": "Nom court, pour les boutons."
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "example": 4.8,
+            "description": "Note sur 5 ; null : pas encore noté."
+          },
+          "trips": {
+            "type": "number",
+            "example": 312,
+            "description": "Courses faites."
+          }
+        },
+        "required": [
+          "name",
+          "shortName",
+          "rating",
+          "trips"
+        ]
+      },
+      "OfferDoc": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37",
+            "description": "À envoyer à POST /api/courses pour commander."
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/OfferCarrier"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "example": "TRUCK_3_5T"
+          },
+          "pickupMinutes": {
+            "type": "number",
+            "example": 25,
+            "description": "Temps estimé pour arriver au chargement, en minutes."
+          },
+          "transport": {
+            "type": "number",
+            "example": 23000,
+            "description": "FCFA, base et kilomètres."
+          },
+          "handling": {
+            "type": "number",
+            "example": 6000,
+            "description": "FCFA, pour tous les manutentionnaires demandés."
+          },
+          "price": {
+            "type": "number",
+            "example": 29000,
+            "description": "Prix total en FCFA : transport + manutention."
+          },
+          "waitingPer15Min": {
+            "type": "number",
+            "example": 1000,
+            "description": "FCFA par 15 min d’attente, après le temps gratuit."
+          }
+        },
+        "required": [
+          "id",
+          "carrier",
+          "vehicle",
+          "pickupMinutes",
+          "transport",
+          "handling",
+          "price",
+          "waitingPer15Min"
+        ]
+      },
+      "OfferListResponse": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5f0c9d1e-3b7a-4a52-8e6d-1c2b3a4d5e6f"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-02T15:25:00.000Z",
+            "description": "Les offres sont valables 15 minutes."
+          },
+          "distanceKm": {
+            "type": "number",
+            "example": 7.5,
+            "description": "Km par la route."
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 18
+          },
+          "routeSource": {
+            "type": "string",
+            "enum": [
+              "google",
+              "estimation"
+            ],
+            "example": "google",
+            "description": "google : itinéraire Google Routes ; estimation : calcul local (sans clé Google ou si Google ne répond pas)."
+          },
+          "freeWaitingMinutes": {
+            "type": "number",
+            "example": 30,
+            "description": "Attente gratuite au chargement, en minutes."
+          },
+          "offers": {
+            "description": "De la moins chère à la plus chère, une par transporteur. Vide : aucun transporteur disponible.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferDoc"
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "expiresAt",
+          "distanceKm",
+          "durationMin",
+          "routeSource",
+          "freeWaitingMinutes",
+          "offers"
+        ]
+      },
+      "PlaceSuggestionDoc": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4"
+          },
+          "name": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan"
+          },
+          "area": {
+            "type": "string",
+            "example": "Vridi, Abidjan"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "area"
+        ]
+      },
+      "PlaceSearchResponse": {
+        "type": "object",
+        "properties": {
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceSuggestionDoc"
+            }
+          }
+        },
+        "required": [
+          "suggestions"
+        ]
+      },
+      "PlaceLocationResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ChIJq6qqZdHrwQ8R5qQ5xiZy6b4"
+          },
+          "address": {
+            "type": "string",
+            "example": "Port autonome d'Abidjan, Abidjan, Côte d'Ivoire"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.2605
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.002
+          }
+        },
+        "required": [
+          "id",
+          "address",
+          "lat",
+          "lng"
+        ]
+      }
+    }
+  }
+}

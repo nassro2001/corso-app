@@ -1,0 +1,892 @@
+{
+  "info": {
+    "name": "CORSO API",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Offres → 7. Commander.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001/api"
+    },
+    {
+      "key": "phone",
+      "value": "0708123456"
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "placeSession",
+      "value": "postman-session-01"
+    },
+    {
+      "key": "placeId",
+      "value": ""
+    },
+    {
+      "key": "courseId",
+      "value": ""
+    },
+    {
+      "key": "offerId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Santé du serveur",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "response": [
+        {
+          "name": "OK",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"status\": \"ok\",\n  \"database\": \"up\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "1. Demander un code",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/otp/demande",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\"\n}"
+        },
+        "description": "Envoie un code à 6 chiffres (10 min). Limites : 1 toutes les 30 s et 5 par heure pour un même numéro, 10 par 15 min par adresse IP.\n\nRecopiez ensuite le code reçu dans la variable `code` de la collection."
+      },
+      "response": [
+        {
+          "name": "Code envoyé",
+          "status": "Accepted",
+          "code": 202,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"expiresIn\": 600,\n  \"resendIn\": 30\n}"
+        },
+        {
+          "name": "Numéro invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DESTINATION_INVALIDE\",\n  \"message\": \"Numéro invalide : un mobile ivoirien commence par 01, 05 ou 07.\"\n}"
+        },
+        {
+          "name": "Trop de demandes",
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Retry-After",
+              "value": "30"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 429,\n  \"error\": \"TROP_DE_DEMANDES\",\n  \"message\": \"Trop de demandes. Réessayez dans 30 s.\",\n  \"retryAfter\": 30\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Vérifier le code (connexion)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Enregistre les jetons pour les requêtes suivantes.",
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/otp/verification",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"channel\": \"sms\",\n  \"destination\": \"{{phone}}\",\n  \"code\": \"{{code}}\",\n  \"deviceName\": \"Postman\"\n}"
+        },
+        "description": "Crée le compte au premier passage (isNewUser = true). Code à usage unique, 5 essais maximum."
+      },
+      "response": [
+        {
+          "name": "Connecté",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…\",\n  \"accessTokenExpiresIn\": 900,\n  \"tokenType\": \"Bearer\",\n  \"refreshToken\": \"q7mY0Zx3…\",\n  \"isNewUser\": true,\n  \"user\": {\n    \"id\": \"6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90\",\n    \"phone\": \"+2250708123456\",\n    \"email\": null,\n    \"role\": \"client\",\n    \"createdAt\": \"2026-11-12T16:30:00.000Z\",\n    \"profileComplete\": false\n  }\n}"
+        },
+        {
+          "name": "Code incorrect",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"CODE_INVALIDE\",\n  \"message\": \"Code incorrect ou expiré.\",\n  \"attemptsLeft\": 4\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Mon compte",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/moi",
+        "description": "Exige `Authorization: Bearer {{accessToken}}` (géré par la collection). `profileComplete` = false : l'appli ouvre l'écran Profil."
+      },
+      "response": [
+        {
+          "name": "OK",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"6f1c2a4e-0b7d-4c1e-9a55-3c2f1d7e8b90\",\n  \"phone\": \"+2250708123456\",\n  \"email\": null,\n  \"role\": \"client\",\n  \"createdAt\": \"2026-11-12T16:30:00.000Z\",\n  \"profileComplete\": true\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3b. Mon profil",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/moi/profil",
+        "description": "Profil du client connecté (comptes clients uniquement)."
+      },
+      "response": [
+        {
+          "name": "OK",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"firstName\": \"Awa\",\n  \"lastName\": \"Koné\",\n  \"type\": \"BUSINESS\",\n  \"companyName\": \"Ets Koné & Fils\",\n  \"updatedAt\": \"2026-11-13T14:05:00.000Z\"\n}"
+        },
+        {
+          "name": "Profil absent",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"PROFIL_ABSENT\",\n  \"message\": \"Le profil n'est pas encore renseigné.\"\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Ce profil est réservé aux comptes clients.\"\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3c. Enregistrer mon profil",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/moi/profil",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Awa\",\n  \"lastName\": \"Koné\",\n  \"type\": \"BUSINESS\",\n  \"companyName\": \"Ets Koné & Fils\"\n}"
+        },
+        "description": "Crée le profil à la première connexion, puis le remplace. `type` : INDIVIDUAL (particulier, sans `companyName`) ou BUSINESS (`companyName` obligatoire, 2 à 100 caractères). Prénom et nom : 1 à 50 lettres, espaces, apostrophes, traits d'union. Les espaces en trop sont retirés ; tout champ inconnu est refusé."
+      },
+      "response": [
+        {
+          "name": "Profil enregistré",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"firstName\": \"Awa\",\n  \"lastName\": \"Koné\",\n  \"type\": \"BUSINESS\",\n  \"companyName\": \"Ets Koné & Fils\",\n  \"updatedAt\": \"2026-11-13T14:05:00.000Z\"\n}"
+        },
+        {
+          "name": "Requête invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"companyName\",\n      \"message\": \"Nom de l'entreprise obligatoire pour un compte entreprise.\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Ce profil est réservé aux comptes clients.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "3d. Supprimer mon compte",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/moi",
+        "description": "Définitif (exigé par l'App Store). Efface le profil, le numéro ou l'e-mail, les codes et toutes les sessions. Les commandes en attente d'un transporteur sont annulées ; les courses passées restent pour la comptabilité, adresses effacées. Le même numéro peut ensuite créer un compte neuf. 409 COURSE_EN_COURS tant qu'une course est acceptée, en route, chargée, livrée sans être clôturée, ou en litige."
+      },
+      "response": [
+        {
+          "name": "Compte supprimé",
+          "status": "No Content",
+          "code": 204,
+          "header": [],
+          "body": ""
+        },
+        {
+          "name": "Course en cours",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"COURSE_EN_COURS\",\n  \"message\": \"Une course est en cours. Vous pourrez supprimer votre compte une fois la livraison terminée.\"\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Seul un compte client peut être supprimé depuis l'appli. Contactez le support.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Renouveler les jetons",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('accessToken', body.accessToken);",
+              "  pm.collectionVariables.set('refreshToken', body.refreshToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/renouveler",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+        },
+        "description": "Rotation : l'ancien jeton de renouvellement devient inutilisable. S'il est présenté une deuxième fois (vol probable), toute la session est révoquée."
+      },
+      "response": [
+        {
+          "name": "Nouveaux jetons",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"accessToken\": \"eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9…\",\n  \"accessTokenExpiresIn\": 900,\n  \"tokenType\": \"Bearer\",\n  \"refreshToken\": \"Zb81Kq…\"\n}"
+        },
+        {
+          "name": "Session invalide",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"SESSION_INVALIDE\",\n  \"message\": \"Session expirée. Reconnectez-vous.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Déconnexion",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/deconnexion",
+        "description": "Révoque la session côté serveur : le jeton d'accès et le jeton de renouvellement ne marchent plus."
+      },
+      "response": [
+        {
+          "name": "Déconnecté",
+          "status": "No Content",
+          "code": 204,
+          "header": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "5a. Rechercher une adresse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la première suggestion pour « 5b. Position d’une adresse ».",
+              "if (pm.response.code === 200) {",
+              "  const s = pm.response.json().suggestions;",
+              "  if (s.length) pm.collectionVariables.set('placeId', s[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/lieux?q=port autonome&session={{placeSession}}&lat=5.2939&lng=-3.9862",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lieux"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "port autonome",
+              "description": "2 à 100 caractères."
+            },
+            {
+              "key": "session",
+              "value": "{{placeSession}}",
+              "description": "Jeton choisi par l'appli (8 à 64 caractères), le même pour la recherche et le choix du lieu."
+            },
+            {
+              "key": "lat",
+              "value": "5.2939",
+              "description": "Facultatif : rechercher près de ce point."
+            },
+            {
+              "key": "lng",
+              "value": "-3.9862"
+            }
+          ]
+        },
+        "description": "Suggestions Google Places en Côte d'Ivoire, relayées par le serveur (la clé Google reste sur le serveur). Exige GOOGLE_MAPS_API_KEY côté serveur, sinon 503 RECHERCHE_INDISPONIBLE."
+      },
+      "response": [
+        {
+          "name": "Suggestions",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"suggestions\": [\n    {\n      \"id\": \"ChIJq6qqZdHrwQ8R5qQ5xiZy6b4\",\n      \"name\": \"Port autonome d'Abidjan\",\n      \"area\": \"Vridi, Abidjan\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Requête invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"q\",\n      \"message\": \"Too small: expected string to have >=2 characters\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Recherche indisponible",
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5b. Position d’une adresse",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/lieux/{{placeId}}?session={{placeSession}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lieux",
+            "{{placeId}}"
+          ],
+          "query": [
+            {
+              "key": "session",
+              "value": "{{placeSession}}"
+            }
+          ]
+        },
+        "description": "Adresse complète et coordonnées GPS d'une suggestion. À utiliser ensuite dans « 6. Offres » (to)."
+      },
+      "response": [
+        {
+          "name": "Position",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"ChIJq6qqZdHrwQ8R5qQ5xiZy6b4\",\n  \"address\": \"Port autonome d'Abidjan, Abidjan, Côte d'Ivoire\",\n  \"lat\": 5.2605,\n  \"lng\": -4.002\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"LIEU_INTROUVABLE\",\n  \"message\": \"Adresse introuvable.\"\n}"
+        },
+        {
+          "name": "Recherche indisponible",
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Offres des transporteurs",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la première offre (la moins chère) pour « 7. Commander ».",
+              "if (pm.response.code === 200 && pm.response.json().offers.length) {",
+              "  pm.collectionVariables.set('offerId', pm.response.json().offers[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/offres",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"from\": {\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"to\": {\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"handlers\": 2,\n  \"scheduledAt\": null\n}"
+        },
+        "description": "Prix de chaque transporteur disponible, calculé avec SES tarifs (CORSO n'impose pas de prix). Seulement les transporteurs vérifiés, à moins de 50 km du chargement, avec ce véhicule ou un plus grand ; une offre par transporteur, de la moins chère à la plus chère. Liste vide : personne de disponible. Valable 15 min.\n\ngoods : FURNITURE, MATERIALS, FOOD, PARCELS, APPLIANCES, OTHER. vehicle : TRICYCLE (500 kg), PICKUP (1 t), VAN (1,5 t), TRUCK_3_5T, TRUCK_5T, TRUCK_10T. handlers : 0 à 4. scheduledAt : null (dès que possible) ou une date dans les 30 jours.\n\nEn local, créer des transporteurs fictifs : npm run db:seed:dev (dans backend/)."
+      },
+      "response": [
+        {
+          "name": "Offres",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"requestId\": \"5f0c9d1e-3b7a-4a52-8e6d-1c2b3a4d5e6f\",\n  \"expiresAt\": \"2026-12-02T15:25:00.000Z\",\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"routeSource\": \"google\",\n  \"freeWaitingMinutes\": 30,\n  \"offers\": [\n    {\n      \"id\": \"b3c1f0e2-7a4d-4f1e-9c2b-5d8e6a1f4c37\",\n      \"carrier\": {\n        \"name\": \"Koffi Yao\",\n        \"shortName\": \"Koffi\",\n        \"rating\": 4.8,\n        \"trips\": 312\n      },\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"pickupMinutes\": 6,\n      \"transport\": 25500,\n      \"handling\": 6000,\n      \"price\": 31500,\n      \"waitingPer15Min\": 1000\n    },\n    {\n      \"id\": \"0a9b8c7d-6e5f-4a3b-9c1d-2e3f4a5b6c7d\",\n      \"carrier\": {\n        \"name\": \"Serge Kouassi\",\n        \"shortName\": \"Serge\",\n        \"rating\": null,\n        \"trips\": 0\n      },\n      \"vehicle\": \"TRUCK_10T\",\n      \"pickupMinutes\": 64,\n      \"transport\": 52000,\n      \"handling\": 6000,\n      \"price\": 58000,\n      \"waitingPer15Min\": 2000\n    }\n  ]\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Date invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"DATE_INVALIDE\",\n  \"message\": \"Le chargement se programme dans les 30 prochains jours.\"\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Les demandes sont réservées aux comptes clients.\"\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Commander",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la commande pour « 7b » et « 7c ».",
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set('courseId', pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  }\n}"
+        },
+        "description": "Commande l'offre choisie (« 6. Offres », variable offerId) : transporteur, véhicule, prix et date viennent de l'offre, jamais de l'appli. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING : en attente de la confirmation du transporteur. Renvoyer la même offre redonne la même commande (pas de doublon)."
+      },
+      "response": [
+        {
+          "name": "Commande créée",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Offre expirée",
+          "status": "Gone",
+          "code": 410,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"OFFRE_EXPIREE\",\n  \"message\": \"Cette offre a expiré. Voici de nouvelles offres.\"\n}"
+        },
+        {
+          "name": "Demande déjà utilisée",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"DEMANDE_DEJA_UTILISEE\",\n  \"message\": \"Cette demande a déjà servi. Voici de nouvelles offres.\"\n}"
+        },
+        {
+          "name": "Offre introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": \"OFFRE_INTROUVABLE\",\n  \"message\": \"Offre introuvable.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7b. Mes commandes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/courses",
+        "description": "Les 50 dernières commandes, de la plus récente à la plus ancienne. Une commande précise : GET {{baseUrl}}/courses/{{courseId}}."
+      },
+      "response": [
+        {
+          "name": "Liste",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"carrierName\": \"Koffi Yao\",\n      \"goods\": \"FURNITURE\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 31500,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "7c. Annuler la commande",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/courses/{{courseId}}/annulation",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Plus besoin\"\n}"
+        },
+        "description": "Possible jusqu'au chargement (statuts SEARCHING, ACCEPTED, EN_ROUTE, ARRIVED_AT_PICKUP). Rien n'a été payé : aucun remboursement. reason : facultatif (200 caractères)."
+      },
+      "response": [
+        {
+          "name": "Annulée",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Trop tard",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"ANNULATION_IMPOSSIBLE\",\n  \"message\": \"Cette commande ne peut plus être annulée : la marchandise est déjà chargée ou la commande est terminée.\"\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"COURSE_INTROUVABLE\",\n  \"message\": \"Commande introuvable.\"\n}"
+        }
+      ]
+    }
+  ]
+}

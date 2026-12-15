@@ -10,15 +10,27 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
 
+  # Fausse boîte mail de développement : les e-mails envoyés par le serveur
+  # arrivent ici et se lisent sur http://localhost:8025 (rien ne part sur Internet).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # boîte de réception (navigateur)
+
   api:
     build: ./backend
     environment:
       DATABASE_URL: postgres://corso:corso@db:5432/corso
-      PORT: 3000
+      PORT: 3001
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
     ports:
-      - "3000:3000"
+      - "3001:3001"
     depends_on:
       - db
+      - mailpit
 
 volumes:
   db-data:

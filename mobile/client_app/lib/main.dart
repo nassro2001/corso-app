@@ -1,64 +1,124 @@
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:go_router/go_router.dart';
+
+import 'src/location/location_service.dart';
+import 'src/order/order_draft.dart';
+import 'src/router.dart';
+
+/// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
+/// (faux services, code 123456).
+const _demo = bool.fromEnvironment('CORSO_DEMO');
 
 void main() {
-  runApp(CorsoClientApp(api: CorsoApiClient()));
-}
-
-class CorsoClientApp extends StatelessWidget {
-  const CorsoClientApp({super.key, required this.api});
-
-  final CorsoApiClient api;
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'CORSO',
-      theme: corsoTheme(),
-      home: VehicleChoiceScreen(api: api),
+  WidgetsFlutterBinding.ensureInitialized();
+  final AuthService auth;
+  final ProfileService profiles;
+  final OfferService offers;
+  final CourseService courses;
+  PlaceSearch? places;
+  // Partagé avec l'écran Adresse (point de chargement de la recherche).
+  final draft = OrderDraft();
+  if (_demo) {
+    auth = FakeAuthService();
+    profiles = FakeProfileService();
+    offers = FakeOfferService(latency: const Duration(milliseconds: 400));
+    courses = FakeCourseService(latency: const Duration(milliseconds: 400));
+  } else {
+    // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
+    // vu depuis l'émulateur : http://10.0.2.2:3001/api).
+    final api = CorsoApiClient();
+    final session = SessionManager(api: api, store: SecureTokenStore());
+    auth = ApiAuthService(api: api, session: session);
+    profiles = ApiProfileService(api: api, session: session);
+    offers = ApiOfferService(api: api, session: session);
+    courses = ApiCourseService(api: api, session: session);
+    places = ApiPlaceSearch(
+      api: api,
+      session: session,
+      origin: () => draft.pickup,
     );
   }
+  runApp(
+    CorsoClientApp(
+      auth: auth,
+      profiles: profiles,
+      offers: offers,
+      courses: courses,
+      places: places,
+      draft: draft,
+      location: DeviceLocationService(),
+      googleMaps: true,
+    ),
+  );
 }
 
-/// Écran provisoire : sera remplacé par le parcours A du cadrage
-/// (adresses, marchandise, choix du véhicule avec prix, paiement).
-class VehicleChoiceScreen extends StatelessWidget {
-  const VehicleChoiceScreen({super.key, required this.api});
+class CorsoClientApp extends StatefulWidget {
+  const CorsoClientApp({
+    super.key,
+    required this.auth,
+    required this.profiles,
+    this.offers,
+    this.courses,
+    this.places,
+    this.draft,
+    this.location = const FakeLocationService(),
+    this.googleMaps = false,
+  });
 
-  final CorsoApiClient api;
+  final AuthService auth;
+  final ProfileService profiles;
+
+  /// Par défaut : offres de démonstration (tests).
+  final OfferService? offers;
+
+  /// Par défaut : commandes de démonstration (tests).
+  final CourseService? courses;
+
+  /// Par défaut : lieux d'exemple (tests, démonstration).
+  final PlaceSearch? places;
+  final OrderDraft? draft;
+
+  /// GPS du téléphone (point de chargement) ; aucun dans les tests.
+  final LocationService location;
+
+  /// Vraie carte Google ; carte dessinée dans les tests (pas de vue native).
+  final bool googleMaps;
+
+  @override
+  State<CorsoClientApp> createState() => _CorsoClientAppState();
+}
+
+class _CorsoClientAppState extends State<CorsoClientApp> {
+  late final GoRouter _router = buildRouter(
+    auth: widget.auth,
+    profiles: widget.profiles,
+    offers: widget.offers,
+    courses: widget.courses,
+    places: widget.places,
+    draft: widget.draft,
+    location: widget.location,
+    googleMaps: widget.googleMaps,
+  );
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Commander une course')),
-      body: Column(
-        children: [
-          FutureBuilder<bool>(
-            future: api.isHealthy(),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) return const LinearProgressIndicator();
-              return snapshot.data!
-                  ? const SizedBox.shrink()
-                  : const MaterialBanner(
-                      content: Text('Serveur CORSO injoignable'),
-                      actions: [SizedBox.shrink()],
-                    );
-            },
-          ),
-          Expanded(
-            child: ListView(
-              children: [
-                for (final category in VehicleCategory.values)
-                  ListTile(
-                    leading: const Icon(Icons.local_shipping_outlined),
-                    title: Text(category.label),
-                    subtitle: Text(category.capacity),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return MaterialApp.router(
+      title: 'CORSO',
+      debugShowCheckedModeBanner: false,
+      theme: corsoTheme(),
+      // Appli en français : calendriers, horloge (24 h), libellés système.
+      locale: const Locale('fr', 'FR'),
+      supportedLocales: const [Locale('fr', 'FR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      routerConfig: _router,
     );
   }
 }
