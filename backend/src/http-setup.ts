@@ -21,6 +21,11 @@ export function configureHttp(app: INestApplication): void {
   // Derrière le répartiteur de charge AWS : l'IP réelle vient de X-Forwarded-For.
   if (production) express.set('trust proxy', 1);
   express.useBodyParser('json', { limit: '20kb' });
+  // Photos de la marchandise (POST /api/photos) : l'image brute, 2 Mo au plus.
+  express.useBodyParser('raw', {
+    type: ['image/jpeg', 'image/png', 'image/webp'],
+    limit: '2mb',
+  });
 
   app.use(
     helmet({

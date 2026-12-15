@@ -443,7 +443,7 @@
             }
           },
           "400": {
-            "description": "REQUETE_INVALIDE."
+            "description": "REQUETE_INVALIDE, ou PHOTO_INTROUVABLE (photo expirée, d'un autre client ou déjà utilisée)."
           },
           "401": {
             "description": "NON_AUTHENTIFIE."
@@ -597,6 +597,106 @@
           }
         ],
         "summary": "Annuler une commande",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/photos": {
+      "post": {
+        "description": "Corps : l’image elle-même (pas de JSON), avec Content-Type image/jpeg, image/png ou image/webp ; 2 Mo au plus. Renvoie son identifiant, à passer dans `photoIds` de POST /api/courses (4 photos au plus par commande). Une photo jamais commandée est effacée au bout d’un jour.",
+        "operationId": "PhotosController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Le fichier image.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Photo enregistrée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PHOTO_INVALIDE : pas une image JPEG, PNG ou WebP, ou plus de 2 Mo."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "429": {
+            "description": "TROP_DE_PHOTOS : 20 photos en attente de commande au plus."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Envoyer une photo de la marchandise",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/photos/{id}": {
+      "get": {
+        "description": "L’image, telle qu’envoyée. Réservée au client qui l’a envoyée.",
+        "operationId": "PhotosController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L’image."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "PHOTO_INTROUVABLE (y compris la photo d’un autre client)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Voir une photo",
         "tags": [
           "Commande"
         ]
@@ -1142,6 +1242,17 @@
               "landmark": "Portail 3"
             },
             "description": "Nom, quartier et repère affichés (les coordonnées viennent de la demande)."
+          },
+          "photoIds": {
+            "maxItems": 4,
+            "example": [
+              "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+            ],
+            "description": "Photos de la marchandise envoyées avant par POST /api/photos (4 au plus).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -1296,6 +1407,16 @@
             "example": "4821",
             "description": "Code à donner au chauffeur à la livraison : il libère le paiement. Visible seulement par le client."
           },
+          "photoIds": {
+            "example": [
+              "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+            ],
+            "description": "Photos de la marchandise (GET /api/photos/{id}), dans l'ordre d'envoi ; vide s'il n'y en a pas.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "cancelReason": {
             "type": "string",
             "nullable": true,
@@ -1326,6 +1447,7 @@
           "durationMin",
           "scheduledAt",
           "deliveryCode",
+          "photoIds",
           "createdAt",
           "updatedAt"
         ]
@@ -1353,6 +1475,19 @@
             "maxLength": 200
           }
         }
+      },
+      "PhotoCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+          }
+        },
+        "required": [
+          "id"
+        ]
       },
       "PointBody": {
         "type": "object",

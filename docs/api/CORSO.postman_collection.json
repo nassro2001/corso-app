@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "CORSO API",
-    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Offres → 7. Commander.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
+    "description": "Connexion CORSO (code SMS / e-mail et sessions).\n\nOrdre : 1. Demander un code → 2. Vérifier le code (enregistre les jetons automatiquement) → 3. Mon compte → 3b/3c. Profil → 4. Renouveler → 5. Déconnexion → 5a/5b. Adresse → 6. Offres → 6b. Photo → 7. Commander → 7b/7c/7d.\n\nEn développement, le code s'affiche dans le terminal du serveur (« Messages (dev) »).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -49,6 +49,10 @@
     },
     {
       "key": "offerId",
+      "value": ""
+    },
+    {
+      "key": "photoId",
       "value": ""
     }
   ],
@@ -729,6 +733,78 @@
       ]
     },
     {
+      "name": "6b. Envoyer une photo de la marchandise",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Garde la photo pour « 7. Commander ».",
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set('photoId', pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "image/jpeg"
+          }
+        ],
+        "url": "{{baseUrl}}/photos",
+        "body": {
+          "mode": "file",
+          "file": {
+            "src": ""
+          }
+        },
+        "description": "Corps : l'image elle-même (onglet Body › binary, choisir un fichier), Content-Type image/jpeg, image/png ou image/webp ; 2 Mo au plus. Renvoie son id, à passer dans photoIds de « 7. Commander » (4 au plus). Une photo jamais commandée est effacée au bout d'un jour. 413 si le fichier dépasse 2 Mo."
+      },
+      "response": [
+        {
+          "name": "Photo enregistrée",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c\"\n}"
+        },
+        {
+          "name": "Photo invalide",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"PHOTO_INVALIDE\",\n  \"message\": \"Envoyez une photo JPEG, PNG ou WebP de 2 Mo au plus.\"\n}"
+        },
+        {
+          "name": "Trop de photos en attente",
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 429,\n  \"error\": \"TROP_DE_PHOTOS\",\n  \"message\": \"Trop de photos en attente. Passez d’abord votre commande.\"\n}"
+        }
+      ]
+    },
+    {
       "name": "7. Commander",
       "event": [
         {
@@ -755,9 +831,9 @@
         "url": "{{baseUrl}}/courses",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  }\n}"
+          "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"pickupLabel\": \"Ma position actuelle\",\n  \"destination\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\"\n  },\n  \"photoIds\": [\n    \"{{photoId}}\"\n  ]\n}"
         },
-        "description": "Commande l'offre choisie (« 6. Offres », variable offerId) : transporteur, véhicule, prix et date viennent de l'offre, jamais de l'appli. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING : en attente de la confirmation du transporteur. Renvoyer la même offre redonne la même commande (pas de doublon)."
+        "description": "Commande l'offre choisie (« 6. Offres », variable offerId) : transporteur, véhicule, prix et date viennent de l'offre, jamais de l'appli. Aucun paiement à la commande : le client paie au chargement. Statut SEARCHING : en attente de la confirmation du transporteur. Renvoyer la même offre redonne la même commande (pas de doublon). photoIds (facultatif) : photos envoyées avant par « 6b » (4 au plus) ; 400 PHOTO_INTROUVABLE si l'une a expiré ou a déjà servi."
       },
       "response": [
         {
@@ -770,7 +846,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"SEARCHING\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": null,\n  \"photoIds\": [\n    \"7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c\"\n  ],\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
         },
         {
           "name": "Offre expirée",
@@ -807,6 +883,18 @@
             }
           ],
           "body": "{\n  \"error\": \"OFFRE_INTROUVABLE\",\n  \"message\": \"Offre introuvable.\"\n}"
+        },
+        {
+          "name": "Photo introuvable",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"PHOTO_INTROUVABLE\",\n  \"message\": \"Une photo a expiré ou n'existe pas. Ajoutez-la de nouveau.\"\n}"
         }
       ]
     },
@@ -828,7 +916,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"carrierName\": \"Koffi Yao\",\n      \"goods\": \"FURNITURE\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 31500,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
+          "body": "{\n  \"courses\": [\n    {\n      \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n      \"status\": \"SEARCHING\",\n      \"carrierName\": \"Koffi Yao\",\n      \"goods\": \"FURNITURE\",\n      \"vehicle\": \"TRUCK_3_5T\",\n      \"price\": 31500,\n      \"handlers\": 2,\n      \"pickup\": {\n        \"label\": \"Ma position actuelle\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Port autonome d'Abidjan\",\n        \"area\": \"Vridi, Abidjan\",\n        \"landmark\": \"Portail 3\",\n        \"lat\": 5.2605,\n        \"lng\": -4.002\n      },\n      \"distanceKm\": 7.5,\n      \"durationMin\": 18,\n      \"scheduledAt\": null,\n      \"deliveryCode\": \"4821\",\n      \"cancelReason\": null,\n      \"photoIds\": [],\n      \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n      \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n    }\n  ]\n}"
         }
       ]
     },
@@ -860,7 +948,7 @@
               "value": "application/json"
             }
           ],
-          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
+          "body": "{\n  \"id\": \"0e6f3a52-4c1b-4d7e-9b8a-2f5c7d1e9a40\",\n  \"status\": \"CANCELLED\",\n  \"carrierName\": \"Koffi Yao\",\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_3_5T\",\n  \"price\": 31500,\n  \"handlers\": 2,\n  \"pickup\": {\n    \"label\": \"Ma position actuelle\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Port autonome d'Abidjan\",\n    \"area\": \"Vridi, Abidjan\",\n    \"landmark\": \"Portail 3\",\n    \"lat\": 5.2605,\n    \"lng\": -4.002\n  },\n  \"distanceKm\": 7.5,\n  \"durationMin\": 18,\n  \"scheduledAt\": null,\n  \"deliveryCode\": \"4821\",\n  \"cancelReason\": \"Plus besoin\",\n  \"photoIds\": [],\n  \"createdAt\": \"2026-11-17T11:30:00.000Z\",\n  \"updatedAt\": \"2026-11-17T11:30:00.000Z\"\n}"
         },
         {
           "name": "Trop tard",
@@ -885,6 +973,40 @@
             }
           ],
           "body": "{\n  \"statusCode\": 404,\n  \"error\": \"COURSE_INTROUVABLE\",\n  \"message\": \"Commande introuvable.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "7d. Voir une photo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/photos/{{photoId}}",
+        "description": "L'image telle qu'envoyée (Content-Type de la photo). Réservée au client qui l'a envoyée : 404 PHOTO_INTROUVABLE sinon."
+      },
+      "response": [
+        {
+          "name": "Image",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "image/jpeg"
+            }
+          ],
+          "body": ""
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"PHOTO_INTROUVABLE\",\n  \"message\": \"Photo introuvable.\"\n}"
         }
       ]
     }

@@ -72,6 +72,10 @@ export class CoursesAccountDeletion
         );
       }
       await client.query(
+        'DELETE FROM courses.goods_photos WHERE owner_id = $1',
+        [userId],
+      );
+      await client.query(
         `UPDATE courses.courses
             SET pickup_label = 'Adresse effacée', dropoff_name = 'Adresse effacée',
                 dropoff_area = '', dropoff_landmark = '',

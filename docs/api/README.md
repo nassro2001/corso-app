@@ -36,7 +36,9 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | POST | `/api/offres` | oui (client) | Offres des transporteurs disponibles, chacun à son prix ; valables 15 min |
-| POST | `/api/courses` | oui (client) | Commander l’offre choisie (aucun paiement à la commande) |
+| POST | `/api/photos` | oui (client) | Envoyer une photo de la marchandise (image brute, 2 Mo max) ; renvoie son `id` |
+| GET | `/api/photos/:id` | oui (client) | Voir une de mes photos (404 pour celle d’un autre client) |
+| POST | `/api/courses` | oui (client) | Commander l’offre choisie (aucun paiement à la commande) ; `photoIds` facultatif (4 max) |
 | GET | `/api/courses` | oui (client) | Mes commandes (50 dernières) |
 | GET | `/api/courses/:id` | oui (client) | Une commande (404 pour celle d’un autre client) |
 | POST | `/api/courses/:id/annulation` | oui (client) | Annuler jusqu’au chargement |
