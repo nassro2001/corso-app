@@ -74,12 +74,26 @@ class Place {
   /// Nom donné par le client à une adresse enregistrée (« Entrepôt Yopougon »).
   final String? label;
 
-  /// « 14,2 km » (vide sans position).
-  String get kmLabel =>
-      km == null ? '' : '${km!.toStringAsFixed(1).replaceAll('.', ',')} km';
+  /// « ~14 km » (vide sans position) : une estimation, arrondie pour ne pas
+  /// contredire la distance exacte que le serveur donne avec les offres.
+  String get kmLabel => km == null ? '' : '~${math.max(1, km!.round())} km';
 
   /// Durée estimée en ville (environ 3,2 min par km à Abidjan).
   String get minutesLabel => km == null ? '' : '~${(km! * 3.2).round()} min';
+
+  /// Même lieu, distance recalculée depuis [origin] (le point de chargement
+  /// réel) : c'est ce calcul que font les offres, les deux chiffres
+  /// concordent.
+  Place from(LatLng origin) => position == null
+      ? this
+      : Place(
+          id: id,
+          name: name,
+          area: area,
+          position: position,
+          km: (estimateRoadKm(origin, position!) * 10).round() / 10,
+          label: label,
+        );
 
   Place withLabel(String label) => Place(
     id: id,

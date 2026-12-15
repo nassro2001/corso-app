@@ -11,6 +11,7 @@ class TripMap extends StatelessWidget {
     this.routeProgress = 0,
     this.truckAt,
     this.centerOnPickup = false,
+    this.topInset = 0,
   });
 
   /// 0 → 1 en boucle pendant la recherche ; `null` sinon.
@@ -26,6 +27,9 @@ class TripMap extends StatelessWidget {
   /// Centre la vue sur le point de chargement (écran de recherche).
   final bool centerOnPickup;
 
+  /// Décale le dessin vers le bas (place laissée aux boutons du haut).
+  final double topInset;
+
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
@@ -38,6 +42,7 @@ class TripMap extends StatelessWidget {
             routeProgress,
             truckAt,
             centerOnPickup,
+            topInset,
           ),
         ),
       ),
@@ -59,6 +64,7 @@ class _TripMapPainter extends CustomPainter {
     this.progress,
     this.truckAt,
     this.centerOnPickup,
+    this.topInset,
   );
 
   final double? pulse;
@@ -66,6 +72,9 @@ class _TripMapPainter extends CustomPainter {
   final double progress;
   final double? truckAt;
   final bool centerOnPickup;
+
+  /// Décale le dessin vers le bas (place laissée aux boutons du haut).
+  final double topInset;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -85,7 +94,7 @@ class _TripMapPainter extends CustomPainter {
         size.height * 0.42 - 118 * scale,
       );
     } else {
-      canvas.translate((size.width - 390 * scale) / 2, 0);
+      canvas.translate((size.width - 390 * scale) / 2, topInset);
     }
     canvas.scale(scale);
 
@@ -243,6 +252,7 @@ class _TripMapPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TripMapPainter old) =>
       old.pulse != pulse ||
+      old.topInset != topInset ||
       old.progress != progress ||
       old.truckAt != truckAt ||
       old.showRoute != showRoute ||

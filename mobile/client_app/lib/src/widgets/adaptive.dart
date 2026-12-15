@@ -30,9 +30,12 @@ Future<bool> confirm(
             )
           : TextButton(
               onPressed: () => pop(context),
-              style: isDestructive
-                  ? TextButton.styleFrom(foregroundColor: CorsoColors.error)
-                  : null,
+              // Largeur à la taille du texte (le thème met les boutons en
+              // pleine largeur) : les deux choix restent côte à côte.
+              style: TextButton.styleFrom(
+                minimumSize: const Size(64, 48),
+                foregroundColor: isDestructive ? CorsoColors.error : null,
+              ),
               child: Text(label),
             ),
     );

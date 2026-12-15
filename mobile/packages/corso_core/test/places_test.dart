@@ -21,8 +21,19 @@ void main() {
   test('labels in French format', () {
     final port = places.byId('port')!;
     // Zone 4 → Port de Vridi : distance estimée depuis les coordonnées.
-    expect(port.kmLabel, '5,7 km');
+    expect(port.kmLabel, '~6 km');
     expect(port.minutesLabel, '~18 min');
+  });
+
+  test('distance follows the real pickup, like the offers', () {
+    final port = places.byId('port')!;
+    const elsewhere = LatLng(5.36, -4.0);
+    final moved = port.from(elsewhere);
+    expect(
+      moved.km,
+      (estimateRoadKm(elsewhere, port.position!) * 10).round() / 10,
+    );
+    expect(moved.km, isNot(port.km));
   });
 
   test('saved places carry the customer label', () {

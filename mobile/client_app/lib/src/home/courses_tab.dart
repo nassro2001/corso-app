@@ -52,12 +52,23 @@ class _CoursesTabState extends State<CoursesTab> {
     if (old.refresh != widget.refresh) _load();
   }
 
+  /// Déjà livrée sur ce téléphone (le serveur l'apprendra du transporteur).
+  bool _deliveredHere(Course c) =>
+      (widget.trip?.follows(c.id) ?? false) &&
+      widget.trip!.phase == TripPhase.delivered;
+
+  bool _isOngoing(Course c) => c.state.isActive && !_deliveredHere(c);
+
   Future<void> _load() async {
     try {
       final courses = await widget.courses.mine();
       if (mounted) {
         setState(() {
-          _courses = courses;
+          // En cours d'abord (ordre du serveur conservé dans chaque groupe).
+          _courses = [
+            ...courses.where(_isOngoing),
+            ...courses.where((c) => !_isOngoing(c)),
+          ];
           _error = null;
         });
       }
@@ -125,6 +136,7 @@ class _CoursesTabState extends State<CoursesTab> {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: _CourseCard(
                         course: c,
+                        ongoing: _isOngoing(c),
                         label: (widget.trip?.follows(c.id) ?? false)
                             ? widget.trip!.stateLabel
                             : null,
@@ -148,7 +160,15 @@ class _CoursesTabState extends State<CoursesTab> {
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.course, required this.onTap, this.label});
+  const _CourseCard({
+    required this.course,
+    required this.onTap,
+    required this.ongoing,
+    this.label,
+  });
+
+  /// Encadrée en orange tant qu'elle n'est pas terminée.
+  final bool ongoing;
 
   /// Étape vue par l'appli, si elle en sait plus que le serveur.
   final String? label;
@@ -180,8 +200,10 @@ class _CourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = course;
-    final active = c.state.isActive;
-    final (chipBg, chipFg) = courseStateColors(c.state);
+    final active = ongoing;
+    final (chipBg, chipFg) = courseStateColors(
+      c.state.isActive && !ongoing ? CourseState.delivered : c.state,
+    );
     // Toute la carte s'ouvre : détail, code, suivi ou annulation.
     return Material(
       color: Colors.white,

@@ -25,6 +25,7 @@ class OrderDraft extends ChangeNotifier {
 
   void setPickupFromGps(LatLng position) => _set(() {
     _pickup = position;
+    _destination = _destination?.from(position);
     _pickupFromGps = true;
   });
 
@@ -32,7 +33,7 @@ class OrderDraft extends ChangeNotifier {
   String get landmark => _landmark;
 
   void setDestination(Place place, {String landmark = ''}) => _set(() {
-    _destination = place;
+    _destination = place.from(_pickup);
     _landmark = landmark.trim();
   });
 

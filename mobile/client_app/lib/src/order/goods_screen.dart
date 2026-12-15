@@ -325,15 +325,15 @@ class _VehicleForWeight extends StatelessWidget {
         children: [
           SizedBox(
             width: 108,
-            height: 64,
+            height: 56,
             child: Align(
-              alignment: Alignment.bottomLeft,
+              alignment: Alignment.bottomCenter,
               child: AnimatedSize(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
                     : const Duration(milliseconds: 250),
                 curve: Curves.easeOutCubic,
-                alignment: Alignment.bottomLeft,
+                alignment: Alignment.bottomCenter,
                 child: VehicleIcon(
                   category: v ?? VehicleCategory.tricycle,
                   width: v == null ? 58 : 58 + v.index * 10,
@@ -349,7 +349,7 @@ class _VehicleForWeight extends StatelessWidget {
                   ? 'Choisissez un poids : on vous dit quel véhicule il faut.'
                   : '${v.label.replaceAll(' t', '\u00A0t')} ou plus grand',
               style: CorsoFonts.manrope(
-                size: 15,
+                size: 17,
                 weight: v == null ? FontWeight.w500 : FontWeight.w700,
                 color: v == null ? CorsoColors.asphalt : CorsoColors.navy,
                 height: 1.35,

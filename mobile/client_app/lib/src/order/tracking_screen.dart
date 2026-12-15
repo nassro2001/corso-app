@@ -51,7 +51,10 @@ class _TrackingScreenState extends State<TrackingScreen> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final mapHeight = math.min(360.0, size.height * 0.42);
+    // Un peu plus haute que la maquette : le trajet descend sous la
+    // pastille du haut, qui sinon cache le camion au chargement.
+    final mapHeight = math.min(400.0, size.height * 0.46);
+    final mapInset = (mapHeight - 340).clamp(0.0, 24.0);
     final top = MediaQuery.paddingOf(context).top;
     // Retour système : vers l'Accueil, jamais vers l'écran de commande (on
     // pourrait y annuler une course déjà payée).
@@ -94,8 +97,11 @@ class _TrackingScreenState extends State<TrackingScreen> {
                           ? trip.legDuration
                           : const Duration(milliseconds: 1),
                       curve: Curves.linear,
-                      builder: (context, t, _) =>
-                          TripMap(routeProgress: t.clamp(0.0, 1.0), truckAt: t),
+                      builder: (context, t, _) => TripMap(
+                        routeProgress: t.clamp(0.0, 1.0),
+                        truckAt: t,
+                        topInset: mapInset,
+                      ),
                     ),
                   ),
                   Positioned(
@@ -192,7 +198,9 @@ class _TrackingScreenState extends State<TrackingScreen> {
   }
 
   String _eta(TripController trip) => switch (trip.phase) {
-    TripPhase.searching || TripPhase.enRoute => 'Arrive dans 8 min',
+    // Délai annoncé par le transporteur choisi dans son offre.
+    TripPhase.searching ||
+    TripPhase.enRoute => 'Arrive dans ${trip.pickupMinutes} min',
     TripPhase.booked => 'Prévu ${formatWhen(trip.scheduledAt!)}',
     TripPhase.loading =>
       '${trip.carrier?.shortName ?? 'Le chauffeur'} est arrivé',

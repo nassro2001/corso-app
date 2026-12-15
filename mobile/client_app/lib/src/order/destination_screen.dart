@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
 import 'order_draft.dart';
+import 'trip_map.dart';
 
 /// Écran 6 : saisie de l'adresse de livraison.
 class DestinationScreen extends StatefulWidget {
@@ -33,6 +34,11 @@ class _DestinationScreenState extends State<DestinationScreen> {
   final _focus = FocusNode();
   List<Place> _results = const [];
   Place? _pick;
+
+  /// Hauteur du panneau de confirmation, pour que l'aperçu du trajet
+  /// occupe exactement l'espace libre au-dessus.
+  final _panelKey = GlobalKey();
+  double _panelHeight = 0;
   int _searchId = 0;
 
   @override
@@ -45,7 +51,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
         ? null
         : widget.places.byId(widget.initialPlaceId!);
     if (initial != null) {
-      _pick = initial;
+      _pick = initial.from(widget.draft.pickup);
       _query.text = initial.name;
     }
   }
@@ -83,7 +89,9 @@ class _DestinationScreenState extends State<DestinationScreen> {
     try {
       // Suggestion Google : on récupère sa position avant d'aller plus loin.
       final resolved = await widget.places.resolve(place);
-      if (mounted && id == _searchId) setState(() => _pick = resolved);
+      if (mounted && id == _searchId) {
+        setState(() => _pick = resolved.from(widget.draft.pickup));
+      }
     } on ApiException catch (e) {
       if (mounted) _say(e.message);
     }
@@ -126,6 +134,15 @@ class _DestinationScreenState extends State<DestinationScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _query.text.trim();
+    if (_pick != null) {
+      // Mesure le panneau après l'affichage : l'aperçu prend le reste.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final h = _panelKey.currentContext?.size?.height ?? 0;
+        if (mounted && (h - _panelHeight).abs() > 1) {
+          setState(() => _panelHeight = h);
+        }
+      });
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
@@ -203,6 +220,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                   child: _pick == null
                       ? const SizedBox(height: 300)
                       : _PickPanel(
+                          key: _panelKey,
                           place: _pick!,
                           landmark: _landmark,
                           onConfirm: () {
@@ -263,7 +281,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
         ],
       );
     }
-    if (_pick != null) return const SizedBox.shrink();
+    if (_pick != null) return _RoutePreview(panelHeight: _panelHeight);
     if (_results.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -299,7 +317,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
             icon: Icons.location_on_outlined,
             title: p.name,
             subtitle: p.area,
-            trailing: p.km == null ? null : p.kmLabel,
+            trailing: p.km == null ? null : p.from(widget.draft.pickup).kmLabel,
             onTap: () => _choose(p),
           ),
       ],
@@ -633,6 +651,7 @@ class _PlaceRow extends StatelessWidget {
 
 class _PickPanel extends StatelessWidget {
   const _PickPanel({
+    super.key,
     required this.place,
     required this.landmark,
     required this.onConfirm,
@@ -797,6 +816,39 @@ class _PickPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Aperçu du trajet entre le chargement et la livraison, dans l'espace
+/// laissé libre au-dessus du panneau de confirmation.
+class _RoutePreview extends StatelessWidget {
+  const _RoutePreview({required this.panelHeight});
+
+  final double panelHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final free = box.maxHeight - panelHeight - 32;
+        // Trop peu de place (texte très agrandi) : rien plutôt qu'une bande.
+        if (panelHeight == 0 || free < 120) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: SizedBox(
+                height: free,
+                width: double.infinity,
+                child: const TripMap(routeProgress: 1),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

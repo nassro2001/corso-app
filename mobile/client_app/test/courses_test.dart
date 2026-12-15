@@ -178,4 +178,38 @@ void main() {
       await stop(tester);
     },
   );
+
+  testWidgets('ongoing courses come first in the list', (tester) async {
+    CarrierOffer offer(String name) => CarrierOffer.fromJson({
+      'id': name,
+      'carrier': {'name': name, 'shortName': name, 'rating': 4.5, 'trips': 9},
+      'vehicle': 'PICKUP',
+      'pickupMinutes': 12,
+      'transport': 9000,
+      'handling': 0,
+      'price': 9000,
+      'waitingPer15Min': 500,
+    });
+    final port = FakePlaceSearch().byId('port')!;
+    await courses.order(
+      offer: offer('Awa'),
+      pickupLabel: 'A',
+      destination: port,
+    );
+    final newer = await courses.order(
+      offer: offer('Bakary'),
+      pickupLabel: 'B',
+      destination: port,
+    );
+    await courses.cancel(newer.id);
+
+    await open(tester, '/accueil');
+    await tester.tap(find.byKey(const ValueKey('tab-Courses')));
+    await wait(tester);
+    // La course annulée est la plus récente, mais celle en cours passe devant.
+    final ongoing = tester.getTopLeft(find.textContaining('Awa'));
+    final cancelled = tester.getTopLeft(find.textContaining('Bakary'));
+    expect(ongoing.dy, lessThan(cancelled.dy));
+    await stop(tester);
+  });
 }
