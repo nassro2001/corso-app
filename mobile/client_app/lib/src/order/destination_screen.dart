@@ -38,6 +38,8 @@ class _DestinationScreenState extends State<DestinationScreen> {
   @override
   void initState() {
     super.initState();
+    // Chaque ouverture de cet écran commence une nouvelle commande.
+    widget.draft.startNew();
     _focus.addListener(() => setState(() {}));
     final initial = widget.initialPlaceId == null
         ? null
@@ -332,6 +334,7 @@ class _RouteInput extends StatelessWidget {
       weight: FontWeight.w700,
       color: CorsoColors.navy,
     );
+    final big = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -339,22 +342,25 @@ class _RouteInput extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          // Pointillés entre les deux points.
-          Positioned(
-            left: 24,
-            top: 40,
-            height: 32,
-            child: CustomPaint(
-              size: const Size(2, 32),
-              painter: _DashPainter(),
+          // Pointillés entre les deux points. Masqués en texte agrandi : les
+          // lignes grandissent et les points ne sont plus à cette hauteur.
+          if (!big)
+            Positioned(
+              left: 24,
+              top: 40,
+              height: 32,
+              child: CustomPaint(
+                size: const Size(2, 32),
+                painter: _DashPainter(),
+              ),
             ),
-          ),
           Column(
             children: [
-              SizedBox(
-                height: 56,
+              // Hauteur minimale, pas fixe : la ligne grandit avec le texte.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 8),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
                   child: Row(
                     children: [
                       const _Dot(origin: true),
@@ -373,7 +379,7 @@ class _RouteInput extends StatelessWidget {
                             ),
                             Text(
                               pickup,
-                              maxLines: 1,
+                              maxLines: big ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                               style: CorsoFonts.manrope(
                                 size: 15,
@@ -406,10 +412,10 @@ class _RouteInput extends StatelessWidget {
                 margin: const EdgeInsets.only(left: 48),
                 color: CorsoColors.border,
               ),
-              SizedBox(
-                height: 60,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 60),
                 child: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 6),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
                   child: Row(
                     children: [
                       const _Dot(origin: false),
@@ -554,10 +560,14 @@ class _PlaceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Texte agrandi : deux lignes plutôt qu'un nom coupé.
+    final big = MediaQuery.textScalerOf(context).scale(10) > 13;
     return InkWell(
       onTap: onTap,
       child: Container(
-        height: subtitle == null ? 60 : 64,
+        // Hauteur minimale : la ligne grandit avec le texte agrandi.
+        constraints: BoxConstraints(minHeight: subtitle == null ? 60 : 64),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           border: divider
               ? const Border(bottom: BorderSide(color: Color(0xFFF0EEEA)))
@@ -582,7 +592,7 @@ class _PlaceRow extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
+                    maxLines: big ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: CorsoFonts.manrope(
                       size: 15,
@@ -595,7 +605,7 @@ class _PlaceRow extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      maxLines: 1,
+                      maxLines: big ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: CorsoFonts.manrope(
                         size: 13,

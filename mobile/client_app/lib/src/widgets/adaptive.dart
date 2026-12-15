@@ -62,6 +62,22 @@ Future<DateTime?> pickDateTime(
   String title = 'Jour et heure du chargement',
 }) async {
   if (!isIos(context)) {
+    // Boutons du thème en pleine largeur : dans ces fenêtres, ils
+    // s'empileraient. On les remet côte à côte (Annuler, puis Suivant).
+    Widget sideBySide(BuildContext context, Widget? child) {
+      final theme = Theme.of(context);
+      return Theme(
+        data: theme.copyWith(
+          textButtonTheme: TextButtonThemeData(
+            style: theme.textButtonTheme.style?.copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+            ),
+          ),
+        ),
+        child: child!,
+      );
+    }
+
     final day = await showDatePicker(
       context: context,
       initialDate: initial,
@@ -70,6 +86,7 @@ Future<DateTime?> pickDateTime(
       helpText: 'Jour du chargement',
       cancelText: 'Annuler',
       confirmText: 'Suivant',
+      builder: sideBySide,
     );
     if (day == null || !context.mounted) return null;
     final time = await showTimePicker(
@@ -78,6 +95,7 @@ Future<DateTime?> pickDateTime(
       helpText: 'Heure du chargement',
       cancelText: 'Annuler',
       confirmText: 'Valider',
+      builder: sideBySide,
     );
     if (time == null) return null;
     return DateTime(day.year, day.month, day.day, time.hour, time.minute);

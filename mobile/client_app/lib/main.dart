@@ -1,5 +1,6 @@
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import 'src/location/location_service.dart';
@@ -113,6 +114,10 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
       title: 'CORSO',
       debugShowCheckedModeBanner: false,
       theme: corsoTheme(),
+      // Appli en français : calendriers, horloge (24 h), libellés système.
+      locale: const Locale('fr', 'FR'),
+      supportedLocales: const [Locale('fr', 'FR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: _router,
     );
   }

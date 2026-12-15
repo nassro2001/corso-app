@@ -79,6 +79,7 @@ GoRouter buildRouter({
           location: location,
           googleMaps: googleMaps,
           courses: courseService,
+          trip: course,
         ),
       ),
       GoRoute(
@@ -125,8 +126,12 @@ GoRouter buildRouter({
       GoRoute(
         path: '/suivi',
         // Pas de course en cours (redémarrage) : retour à l'accueil.
-        redirect: (context, state) =>
-            course.carrier == null ? '/accueil' : null,
+        redirect: (context, state) => course.carrier == null
+            ? '/accueil'
+            // Course programmée : rien à suivre avant le jour prévu.
+            : course.phase == TripPhase.booked
+            ? '/recherche'
+            : null,
         builder: (context, state) => TrackingScreen(trip: course),
       ),
       GoRoute(

@@ -6,6 +6,8 @@ import '../widgets/fade_slide_in.dart';
 import '../order/order_draft.dart';
 import '../location/location_service.dart';
 import '../widgets/adaptive.dart';
+import '../order/trip.dart';
+import 'course_sheet.dart';
 import 'courses_tab.dart';
 import 'home_tab.dart';
 import 'pill_nav_bar.dart';
@@ -20,10 +22,14 @@ class HomeShell extends StatefulWidget {
     this.location = const FakeLocationService(),
     this.googleMaps = false,
     this.courses,
+    this.trip,
   });
 
   /// Commandes du client (onglet Courses).
   final CourseService? courses;
+
+  /// Course suivie par l'appli (bandeau « course en cours », liste).
+  final TripController? trip;
 
   /// Position GPS du client (point de chargement).
   final LocationService location;
@@ -50,12 +56,70 @@ class _HomeShellState extends State<HomeShell> {
   /// Incrémenté à chaque ouverture de l'onglet Courses : liste rechargée.
   int _coursesRefresh = 0;
 
+  /// Première course en cours (bandeau de l'Accueil).
+  Course? _active;
+  TripPhase? _lastPhase;
+
   @override
   void initState() {
     super.initState();
     // Appli rouverte : le profil n'est pas encore en mémoire.
     if (widget.profiles.current == null) _loadProfile();
     _locate();
+    _loadActive();
+    widget.trip?.addListener(_onTrip);
+  }
+
+  @override
+  void dispose() {
+    widget.trip?.removeListener(_onTrip);
+    super.dispose();
+  }
+
+  /// La course suivie change d'étape (commandée, annulée, livrée…) : le
+  /// bandeau est mis à jour.
+  void _onTrip() {
+    final phase = widget.trip!.phase;
+    if (phase == _lastPhase) return;
+    _lastPhase = phase;
+    _loadActive();
+  }
+
+  Future<void> _loadActive() async {
+    final courses = widget.courses;
+    if (courses == null) return;
+    try {
+      final mine = await courses.mine();
+      if (!mounted) return;
+      setState(() {
+        // Une course que l'appli a déjà menée à la livraison n'est plus « en
+        // cours », même si le serveur ne le sait pas encore.
+        final trip = widget.trip;
+        _active = mine
+            .where((c) => c.state.isActive)
+            .where(
+              (c) =>
+                  !(trip != null &&
+                      trip.follows(c.id) &&
+                      trip.phase == TripPhase.delivered),
+            )
+            .firstOrNull;
+      });
+    } on ApiException {
+      // Hors connexion : pas de bandeau.
+    }
+  }
+
+  void _openActive() {
+    final course = _active;
+    if (course == null) return;
+    showCourseSheet(
+      context,
+      course: course,
+      courses: widget.courses!,
+      trip: widget.trip,
+      onChanged: _loadActive,
+    );
   }
 
   Future<void> _locate() async {
@@ -124,6 +188,13 @@ class _HomeShellState extends State<HomeShell> {
                   bottomInset: navSpace,
                   onNotYetAvailable: _notYet,
                   googleMaps: widget.googleMaps,
+                  activeCourse: _active,
+                  activeLabel:
+                      _active != null &&
+                          (widget.trip?.follows(_active!.id) ?? false)
+                      ? widget.trip!.stateLabel
+                      : null,
+                  onOpenActive: _openActive,
                 ),
                 widget.courses == null
                     ? const _ComingSoon(
@@ -137,6 +208,7 @@ class _HomeShellState extends State<HomeShell> {
                         courses: widget.courses!,
                         bottomInset: navSpace,
                         refresh: _coursesRefresh,
+                        trip: widget.trip,
                         onOrder: () => context.push('/adresse'),
                       ),
                 const _ComingSoon(
@@ -182,6 +254,7 @@ class _HomeShellState extends State<HomeShell> {
                 currentIndex: _tab,
                 onTap: (i) => setState(() {
                   if (i == 1 && _tab != 1) _coursesRefresh++;
+                  if (i == 0 && _tab != 0) _loadActive();
                   _tab = i;
                 }),
                 onOrder: () => context.push('/adresse'),

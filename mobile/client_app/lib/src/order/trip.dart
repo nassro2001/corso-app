@@ -11,6 +11,7 @@ import 'order_draft.dart';
 /// destinataire donne le code de livraison.
 enum TripPhase {
   searching,
+  booked, // course programmée confirmée : rien ne bouge avant le jour prévu
   enRoute, // le chauffeur vient au chargement
   loading, // arrivé : le client paie une fois la marchandise chargée
   paying, // confirmation Mobile Money en attente
@@ -124,6 +125,7 @@ class TripController extends ChangeNotifier {
   String _deliveryCode = '';
   MobileMoney _operator = MobileMoney.orange;
   DateTime? _deliveredAt;
+  bool _cancelled = false;
   Timer? _timer;
 
   /// Commande enregistrée sur le serveur (`null` : démonstration).
@@ -151,6 +153,33 @@ class TripController extends ChangeNotifier {
   String get deliveryCode => _deliveryCode;
   MobileMoney get operator => _operator;
   DateTime? get deliveredAt => _deliveredAt;
+
+  /// Course programmée pour plus tard (pas « maintenant »).
+  bool get isLater =>
+      scheduledAt != null && scheduledAt!.isAfter(DateTime.now());
+
+  /// Une course est en cours : commandée, ni annulée ni livrée.
+  bool get isLive =>
+      _chosen != null && !_cancelled && _phase != TripPhase.delivered;
+
+  /// Le client peut encore annuler : tant qu'il n'a pas payé.
+  bool get canCancel => isLive && _phase.index < TripPhase.paying.index;
+
+  bool get isCancelled => _cancelled;
+
+  /// Cette course (du serveur) est celle que l'appli simule ici.
+  bool follows(String id) => _chosen != null && !_cancelled && courseId == id;
+
+  /// Étape vue par le client, pour la liste et l'Accueil.
+  String get stateLabel => switch (_phase) {
+    TripPhase.searching => 'En attente du transporteur',
+    TripPhase.booked => 'Confirmée',
+    TripPhase.enRoute => 'En route vers le chargement',
+    TripPhase.loading => 'Arrivé au chargement',
+    TripPhase.paying => 'Paiement en cours',
+    TripPhase.delivering => 'En livraison',
+    TripPhase.delivered => 'Livrée',
+  };
 
   set operator(MobileMoney value) {
     _operator = value;
@@ -180,6 +209,7 @@ class TripController extends ChangeNotifier {
     price = offer.price;
     _carrier = null;
     _deliveredAt = null;
+    _cancelled = false;
     _deliveryCode =
         deliveryCode ?? List.generate(4, (_) => _random.nextInt(10)).join();
     _goTo(TripPhase.searching);
@@ -201,6 +231,17 @@ class TripController extends ChangeNotifier {
   void _found() {
     _searchProgress = 1;
     _carrier = _chosen;
+    // Course programmée : le transporteur viendra le jour prévu, pas tout de
+    // suite. La suite ne démarre qu'avec « Démo » (version de développement).
+    if (isLater) {
+      _goTo(TripPhase.booked);
+      return;
+    }
+    _setOff();
+  }
+
+  /// Le transporteur part vers le chargement.
+  void _setOff() {
     _goTo(TripPhase.enRoute);
     _timer = Timer(legDuration, () => _goTo(TripPhase.loading));
   }
@@ -225,6 +266,8 @@ class TripController extends ChangeNotifier {
     switch (_phase) {
       case TripPhase.searching:
         _found();
+      case TripPhase.booked:
+        _setOff();
       case TripPhase.enRoute:
         _goTo(TripPhase.loading);
       case TripPhase.loading:
@@ -239,8 +282,11 @@ class TripController extends ChangeNotifier {
     }
   }
 
-  /// Annulation par le client avant le chargement : rien n'a été payé.
+  /// Annulation par le client avant de payer. Sans effet une fois payé :
+  /// l'argent est en séquestre et la course va jusqu'à la livraison.
   void cancel() {
+    if (!canCancel) return;
+    _cancelled = true;
     _timer?.cancel();
     _goTo(TripPhase.searching);
     _searchProgress = 0;

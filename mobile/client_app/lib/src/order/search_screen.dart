@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:corso_core/corso_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,8 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   Future<void> _confirmCancel({required bool found}) async {
+    // Déjà payé : l'argent est en séquestre, la course va jusqu'au bout.
+    if (!widget.trip.canCancel) return;
     // Libellés explicites : « Annuler » seul serait ambigu ici.
     final ok = await confirm(
       context,
@@ -136,7 +139,10 @@ class _SearchScreenState extends State<SearchScreen>
                       pulse: found ? null : _pulse.value,
                       showRoute: false,
                       centerOnPickup: true,
-                      truckAt: found ? truck : null,
+                      // Course programmée : pas de camion en route avant le jour prévu.
+                      truckAt: found && trip.phase != TripPhase.booked
+                          ? truck
+                          : null,
                     ),
                   ),
                 ),
@@ -331,6 +337,7 @@ class _Found extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final carrier = trip.carrier!;
+    final booked = trip.phase == TripPhase.booked;
     final grey = CorsoFonts.manrope(size: 12, color: CorsoColors.asphalt);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -433,6 +440,10 @@ class _Found extends StatelessWidget {
                   height: 1.45,
                 ),
               ),
+              if (booked) ...[
+                const SizedBox(height: 12),
+                _BookedNote(trip: trip),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -459,24 +470,107 @@ class _Found extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: OutlineAction(label: 'Annuler', onTap: onCancel),
-            ),
-            const SizedBox(width: 10),
+            // Plus d'annulation une fois payé.
+            if (trip.canCancel) ...[
+              Expanded(
+                child: OutlineAction(label: 'Annuler', onTap: onCancel),
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               flex: 2,
-              child: FilledButton(
-                key: const Key('follow-trip'),
-                onPressed: () => context.push('/suivi'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(52),
-                ),
-                child: const Text('Suivre la course'),
-              ),
+              child: booked
+                  // Course programmée : rien à suivre avant le jour prévu.
+                  ? FilledButton(
+                      key: const Key('booked-home'),
+                      onPressed: () => context.go('/accueil'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: const Text('Retour à l\'accueil'),
+                    )
+                  : FilledButton(
+                      key: const Key('follow-trip'),
+                      // Remplace cet écran : au retour du suivi, on revient
+                      // à l'Accueil, pas ici.
+                      onPressed: () => context.pushReplacement('/suivi'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
+                      child: const Text('Suivre la course'),
+                    ),
             ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Course programmée et confirmée : ce qui se passe ensuite.
+class _BookedNote extends StatelessWidget {
+  const _BookedNote({required this.trip});
+
+  final TripController trip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('booked-note'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: CorsoColors.orangeSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.event_available_rounded,
+            color: CorsoColors.orangeDark,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${trip.carrier!.shortName} viendra '
+                  '${formatWhenLong(trip.scheduledAt!)}',
+                  style: CorsoFonts.manrope(
+                    size: 15,
+                    weight: FontWeight.w700,
+                    color: CorsoColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Rien à payer d\'ici là. Retrouvez cette course et son code '
+                  'dans l\'onglet Courses.',
+                  style: CorsoFonts.manrope(
+                    size: 14,
+                    color: CorsoColors.asphalt,
+                    height: 1.45,
+                  ),
+                ),
+                // Simulation : avance au jour prévu. Jamais dans la version
+                // publiée.
+                if (!kReleaseMode)
+                  TextButton(
+                    key: const Key('demo-day'),
+                    onPressed: trip.skip,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 44),
+                      padding: EdgeInsets.zero,
+                      foregroundColor: CorsoColors.orangeDark,
+                    ),
+                    child: const Text('Démo : passer au jour prévu ›'),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

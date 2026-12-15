@@ -109,4 +109,73 @@ void main() {
     expect((await courses.mine()).single.state, CourseState.cancelled);
     await stop(tester);
   });
+
+  testWidgets(
+    'a course opens its detail, with its code, and can be cancelled',
+    (tester) async {
+      await open(tester, '/offres');
+      await tester.tap(find.text('Koffi Yao'));
+      await wait(tester);
+      await tester.tap(find.byKey(const Key('order-button')));
+      await wait(tester);
+      final course = (await courses.mine()).single;
+      await stop(tester);
+
+      // Appli rouverte : l'Accueil rappelle la course en cours.
+      await open(tester, '/accueil');
+      expect(find.byKey(const Key('active-course')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tab-Courses')));
+      await wait(tester);
+      await tester.tap(find.byKey(Key('course-${course.id}')));
+      await wait(tester);
+      expect(find.byKey(Key('course-sheet-${course.id}')), findsOneWidget);
+      expect(find.text('Code de livraison'), findsOneWidget);
+      expect(find.text('Koffi Yao · Camion 3,5 t'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('course-cancel')));
+      await wait(tester, 400);
+      await tester.tap(find.widgetWithText(TextButton, 'Annuler la course'));
+      await wait(tester);
+      expect((await courses.mine()).single.state, CourseState.cancelled);
+      expect(find.byKey(Key('course-sheet-${course.id}')), findsNothing);
+      expect(find.text('Annulée'), findsOneWidget);
+      await stop(tester);
+    },
+  );
+
+  testWidgets(
+    'after paying, back goes home and the course cannot be cancelled',
+    (tester) async {
+      await open(tester, '/offres');
+      await tester.tap(find.text('Koffi Yao'));
+      await wait(tester);
+      await tester.tap(find.byKey(const Key('order-button')));
+      await wait(tester);
+      trip.skip(); // transporteur trouvé
+      await wait(tester);
+      await tester.tap(find.byKey(const Key('follow-trip')));
+      await wait(tester);
+      trip.skip(); // arrivé au chargement
+      await wait(tester);
+      await tester.tap(find.byKey(const Key('pay-button')));
+      await wait(tester);
+      expect(trip.canCancel, isFalse);
+
+      // Retour système depuis le suivi : l'Accueil, pas l'écran de commande.
+      await tester.binding.handlePopRoute();
+      await wait(tester);
+      expect(
+        find.text('Qu\'est-ce qu\'on transporte aujourd\'hui ?'),
+        findsOneWidget,
+      );
+      expect(find.text('Annuler la course'), findsNothing);
+
+      // Depuis le bandeau : on revoit la course, sans pouvoir l'annuler.
+      await tester.tap(find.byKey(const Key('active-course')));
+      await wait(tester);
+      expect(find.byKey(const Key('course-follow')), findsOneWidget);
+      expect(find.byKey(const Key('course-cancel')), findsNothing);
+      await stop(tester);
+    },
+  );
 }

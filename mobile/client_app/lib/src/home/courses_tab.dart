@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../order/trip.dart';
+import 'course_sheet.dart';
 import 'vehicle_visuals.dart';
 
 /// Onglet « Courses » : les commandes du client, en cours puis passées.
@@ -13,6 +15,7 @@ class CoursesTab extends StatefulWidget {
     required this.bottomInset,
     required this.onOrder,
     this.refresh = 0,
+    this.trip,
   });
 
   final CourseService courses;
@@ -25,6 +28,9 @@ class CoursesTab extends StatefulWidget {
 
   /// Change à chaque ouverture de l'onglet : la liste est rechargée.
   final int refresh;
+
+  /// Course suivie par l'appli (pour la rouvrir depuis la liste).
+  final TripController? trip;
 
   @override
   State<CoursesTab> createState() => _CoursesTabState();
@@ -117,7 +123,19 @@ class _CoursesTabState extends State<CoursesTab> {
                     offset: 10,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: _CourseCard(course: c),
+                      child: _CourseCard(
+                        course: c,
+                        label: (widget.trip?.follows(c.id) ?? false)
+                            ? widget.trip!.stateLabel
+                            : null,
+                        onTap: () => showCourseSheet(
+                          context,
+                          course: c,
+                          courses: widget.courses,
+                          trip: widget.trip,
+                          onChanged: _load,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -130,9 +148,13 @@ class _CoursesTabState extends State<CoursesTab> {
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.course});
+  const _CourseCard({required this.course, required this.onTap, this.label});
+
+  /// Étape vue par l'appli, si elle en sait plus que le serveur.
+  final String? label;
 
   final Course course;
+  final VoidCallback onTap;
 
   static const _days = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
 
@@ -159,129 +181,128 @@ class _CourseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = course;
     final active = c.state.isActive;
-    final (chipBg, chipFg) = switch (c.state) {
-      CourseState.cancelled => (CorsoColors.background, CorsoColors.asphalt),
-      CourseState.delivered ||
-      CourseState.closed => (CorsoColors.successSoft, CorsoColors.successText),
-      CourseState.disputed => (const Color(0xFFFDECEC), CorsoColors.error),
-      _ => (CorsoColors.orangeSoft, CorsoColors.orangeDark),
-    };
-    return Container(
-      key: Key('course-${c.id}'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    final (chipBg, chipFg) = courseStateColors(c.state);
+    // Toute la carte s'ouvre : détail, code, suivi ou annulation.
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
+        side: BorderSide(
           color: active ? CorsoColors.orange : CorsoColors.border,
           width: 2,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: CorsoColors.background,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: VehicleIcon(
-                  category: c.vehicle,
-                  width: 36,
-                  color: active ? CorsoColors.orangeDark : CorsoColors.navy,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('course-${c.id}'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: _content(c, active, chipBg, chipFg),
+        ),
+      ),
+    );
+  }
+
+  Widget _content(Course c, bool active, Color chipBg, Color chipFg) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: CorsoColors.background,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: VehicleIcon(
+                category: c.vehicle,
+                width: 36,
+                color: active ? CorsoColors.orangeDark : CorsoColors.navy,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.dropoff.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CorsoFonts.manrope(
+                      size: 15,
+                      weight: FontWeight.w700,
+                      color: CorsoColors.navy,
+                    ),
+                  ),
+                  Text(
+                    [
+                      ?c.carrierName,
+                      _when(c.scheduledAt ?? c.createdAt),
+                    ].join(' · '),
+                    style: CorsoFonts.manrope(
+                      size: 13,
+                      color: CorsoColors.asphalt,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              formatFcfa(c.price),
+              style: CorsoFonts.saira(size: 16, color: CorsoColors.navy),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        // Statut à gauche, code de livraison à droite ; passe à la ligne
+        // si l'écran est étroit ou le texte agrandi.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                label ?? c.state.label,
+                style: CorsoFonts.manrope(
+                  size: 12,
+                  weight: FontWeight.w700,
+                  color: chipFg,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            if (active)
+              Text.rich(
+                TextSpan(
+                  text: 'Code de livraison ',
                   children: [
-                    Text(
-                      c.dropoff.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: CorsoFonts.manrope(
-                        size: 15,
-                        weight: FontWeight.w700,
-                        color: CorsoColors.navy,
-                      ),
-                    ),
-                    Text(
-                      [
-                        ?c.carrierName,
-                        _when(c.scheduledAt ?? c.createdAt),
-                      ].join(' · '),
+                    TextSpan(
+                      text: c.deliveryCode,
                       style: CorsoFonts.manrope(
                         size: 13,
-                        color: CorsoColors.asphalt,
+                        weight: FontWeight.w800,
+                        color: CorsoColors.navy,
+                        letterSpacing: 1.5,
                       ),
                     ),
                   ],
                 ),
+                style: CorsoFonts.manrope(size: 13, color: CorsoColors.asphalt),
               ),
-              Text(
-                formatFcfa(c.price),
-                style: CorsoFonts.saira(size: 16, color: CorsoColors.navy),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Statut à gauche, code de livraison à droite ; passe à la ligne
-          // si l'écran est étroit ou le texte agrandi.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: chipBg,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  c.state.label,
-                  style: CorsoFonts.manrope(
-                    size: 12,
-                    weight: FontWeight.w700,
-                    color: chipFg,
-                  ),
-                ),
-              ),
-              if (active)
-                Text.rich(
-                  TextSpan(
-                    text: 'Code de livraison ',
-                    children: [
-                      TextSpan(
-                        text: c.deliveryCode,
-                        style: CorsoFonts.manrope(
-                          size: 13,
-                          weight: FontWeight.w800,
-                          color: CorsoColors.navy,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                  style: CorsoFonts.manrope(
-                    size: 13,
-                    color: CorsoColors.asphalt,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }

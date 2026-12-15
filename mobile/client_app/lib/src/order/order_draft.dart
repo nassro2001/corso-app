@@ -63,6 +63,19 @@ class OrderDraft extends ChangeNotifier {
     if (_handlers > 0) '$_handlers personne${_handlers > 1 ? 's' : ''} en aide',
   ].join(' · ');
 
+  /// Nouvelle commande : on oublie l'adresse, la marchandise, le poids, la
+  /// date et l'aide de la commande précédente. Seul le point de chargement
+  /// (position GPS) est gardé. Sans notification : appelé pendant
+  /// l'ouverture de l'écran Adresse, alors que l'Accueil est encore affiché.
+  void startNew() {
+    _destination = null;
+    _landmark = '';
+    _goods = null;
+    _vehicle = null;
+    _handlers = 0;
+    _scheduledAt = null;
+  }
+
   void _set(VoidCallback change) {
     change();
     notifyListeners();
@@ -97,5 +110,32 @@ String formatWhen(DateTime at) {
       '${days[at.weekday - 1]} ${at.day}/${at.month.toString().padLeft(2, '0')}',
   };
   return '$day · ${at.hour.toString().padLeft(2, '0')}:'
+      '${at.minute.toString().padLeft(2, '0')}';
+}
+
+/// « demain à 08:00 », « vendredi 18/12 à 08:00 » (dans une phrase).
+String formatWhenLong(DateTime at) {
+  const days = [
+    'lundi',
+    'mardi',
+    'mercredi',
+    'jeudi',
+    'vendredi',
+    'samedi',
+    'dimanche',
+  ];
+  final now = DateTime.now();
+  final diff = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(DateTime(now.year, now.month, now.day)).inDays;
+  final day = switch (diff) {
+    0 => 'aujourd\'hui',
+    1 => 'demain',
+    _ =>
+      '${days[at.weekday - 1]} ${at.day}/${at.month.toString().padLeft(2, '0')}',
+  };
+  return '$day à ${at.hour.toString().padLeft(2, '0')}:'
       '${at.minute.toString().padLeft(2, '0')}';
 }

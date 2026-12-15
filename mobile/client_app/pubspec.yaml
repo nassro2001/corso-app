@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   corso_core:
     path: ../packages/corso_core
   cupertino_icons: ^1.0.8

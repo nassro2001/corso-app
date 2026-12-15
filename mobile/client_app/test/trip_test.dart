@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late TripController trip;
 
-  Future<void> openOffers(WidgetTester tester) async {
+  Future<void> openOffers(WidgetTester tester, {DateTime? scheduledAt}) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -24,7 +24,8 @@ void main() {
       draft: OrderDraft()
         ..setDestination(FakePlaceSearch().byId('port')!)
         ..goods = GoodsType.furniture
-        ..vehicle = VehicleCategory.truck3_5t,
+        ..vehicle = VehicleCategory.truck3_5t
+        ..scheduledAt = scheduledAt,
       trip: trip,
       initialLocation: '/offres',
     );
@@ -119,5 +120,91 @@ void main() {
     expect(find.textContaining('rien payé'), findsOneWidget);
     await tapOn(tester, find.widgetWithText(TextButton, 'Annuler la demande'));
     expect(find.text('3 offres'), findsOneWidget);
+  });
+
+  testWidgets('a scheduled order waits for its day: nothing to follow yet', (
+    tester,
+  ) async {
+    final later = DateTime.now().add(const Duration(days: 3));
+    await openOffers(
+      tester,
+      scheduledAt: DateTime(later.year, later.month, later.day, 8),
+    );
+    await tapOn(tester, find.text('Koffi Yao'));
+    await tapOn(tester, find.byKey(const Key('order-button')));
+    await wait(tester, const Duration(milliseconds: 1600));
+
+    // Confirmée, mais le transporteur ne part pas tout de suite.
+    expect(trip.phase, TripPhase.booked);
+    expect(find.byKey(const Key('booked-note')), findsOneWidget);
+    expect(find.textContaining('Koffi viendra'), findsOneWidget);
+    expect(find.byKey(const Key('follow-trip')), findsNothing);
+    expect(find.byKey(const Key('booked-home')), findsOneWidget);
+    await wait(tester, const Duration(seconds: 5));
+    expect(trip.phase, TripPhase.booked);
+
+    // Démo : on passe au jour prévu.
+    await tapOn(tester, find.byKey(const Key('demo-day')));
+    expect(trip.phase, TripPhase.enRoute);
+    expect(find.byKey(const Key('follow-trip')), findsOneWidget);
+    // Arrête le trajet simulé (minuteur) avant la fin du test.
+    trip.cancel();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('a paid course can no longer be cancelled', () {
+    final t = TripController(
+      searchDuration: const Duration(seconds: 1),
+      paymentDuration: const Duration(seconds: 1),
+      legDuration: const Duration(seconds: 1),
+    );
+    addTearDown(t.dispose);
+    final draft = OrderDraft()
+      ..setDestination(FakePlaceSearch().byId('port')!)
+      ..goods = GoodsType.furniture
+      ..vehicle = VehicleCategory.truck3_5t;
+    final offer = CarrierOffer.fromJson({
+      'id': 'o1',
+      'carrier': {
+        'name': 'Koffi Yao',
+        'shortName': 'Koffi',
+        'rating': 4.8,
+        'trips': 312,
+      },
+      'vehicle': 'TRUCK_3_5T',
+      'pickupMinutes': 25,
+      'transport': 20000,
+      'handling': 0,
+      'price': 20000,
+      'waitingPer15Min': 500,
+    });
+    t.start(draft, offer);
+    expect(t.canCancel, isTrue);
+    t.skip(); // trouvé
+    t.skip(); // arrivé au chargement
+    expect(t.canCancel, isTrue);
+    t.pay();
+    expect(t.phase, TripPhase.paying);
+    expect(t.canCancel, isFalse);
+    t.cancel();
+    expect(t.phase, TripPhase.paying);
+    expect(t.isLive, isTrue);
+  });
+
+  test('a new order forgets the previous one, keeps the pickup', () {
+    final draft = OrderDraft()
+      ..setPickupFromGps(const LatLng(5.33, -4.07))
+      ..setDestination(FakePlaceSearch().byId('port')!)
+      ..goods = GoodsType.furniture
+      ..vehicle = VehicleCategory.truck3_5t
+      ..handlers = 2
+      ..scheduledAt = DateTime(2030, 1, 1, 8);
+    draft.startNew();
+    expect(draft.destination, isNull);
+    expect(draft.goods, isNull);
+    expect(draft.vehicle, isNull);
+    expect(draft.handlers, 0);
+    expect(draft.scheduledAt, isNull);
+    expect(draft.pickupFromGps, isTrue);
   });
 }

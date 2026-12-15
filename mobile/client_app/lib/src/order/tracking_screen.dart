@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'order_draft.dart';
 import 'trip.dart';
 import 'trip_map.dart';
 import 'trip_widgets.dart';
@@ -52,128 +53,139 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final size = MediaQuery.sizeOf(context);
     final mapHeight = math.min(360.0, size.height * 0.42);
     final top = MediaQuery.paddingOf(context).top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: CorsoColors.background,
-        body: ListenableBuilder(
-          listenable: widget.trip,
-          builder: (context, _) {
-            final trip = widget.trip;
-            final phase = trip.phase;
-            // Un trajet par étape (début, fin, en mouvement) ; la clé relance
-            // l'animation à chaque changement d'étape, y compris avec « Démo ».
-            final (leg, truckStart, truckEnd, moving) = switch (phase) {
-              TripPhase.searching ||
-              TripPhase.enRoute => ('approche', -0.4, 0.0, true),
-              TripPhase.loading ||
-              TripPhase.paying => ('chargement', 0.0, 0.0, false),
-              TripPhase.delivering => ('livraison', 0.0, 1.0, true),
-              TripPhase.delivered => ('livre', 1.0, 1.0, false),
-            };
-            return Stack(
-              children: [
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: mapHeight,
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(leg),
-                    tween: Tween(begin: truckStart, end: truckEnd),
-                    duration: moving
-                        ? trip.legDuration
-                        : const Duration(milliseconds: 1),
-                    curve: Curves.linear,
-                    builder: (context, t, _) =>
-                        TripMap(routeProgress: t.clamp(0.0, 1.0), truckAt: t),
+    // Retour système : vers l'Accueil, jamais vers l'écran de commande (on
+    // pourrait y annuler une course déjà payée).
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/accueil');
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: CorsoColors.background,
+          body: ListenableBuilder(
+            listenable: widget.trip,
+            builder: (context, _) {
+              final trip = widget.trip;
+              final phase = trip.phase;
+              // Un trajet par étape (début, fin, en mouvement) ; la clé relance
+              // l'animation à chaque changement d'étape, y compris avec « Démo ».
+              final (leg, truckStart, truckEnd, moving) = switch (phase) {
+                TripPhase.searching ||
+                TripPhase.booked ||
+                TripPhase.enRoute => ('approche', -0.4, 0.0, true),
+                TripPhase.loading ||
+                TripPhase.paying => ('chargement', 0.0, 0.0, false),
+                TripPhase.delivering => ('livraison', 0.0, 1.0, true),
+                TripPhase.delivered => ('livre', 1.0, 1.0, false),
+              };
+              return Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: mapHeight,
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey(leg),
+                      tween: Tween(begin: truckStart, end: truckEnd),
+                      duration: moving
+                          ? trip.legDuration
+                          : const Duration(milliseconds: 1),
+                      curve: Curves.linear,
+                      builder: (context, t, _) =>
+                          TripMap(routeProgress: t.clamp(0.0, 1.0), truckAt: t),
+                    ),
                   ),
-                ),
-                Positioned(
-                  top: top + 12,
-                  left: 16,
-                  right: 16,
-                  child: Row(
-                    children: [
-                      _RoundButton(
-                        icon: Icons.arrow_back_ios_new_rounded,
-                        label: 'Retour à l\'accueil',
-                        onTap: () => context.go('/accueil'),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 250),
-                            child: MapPill(
-                              key: ValueKey(phase),
-                              child: Text(_eta(trip)),
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Simulation : fait avancer la course sans attendre.
-                      // Jamais dans la version publiée.
-                      if (phase != TripPhase.delivered && !kReleaseMode)
-                        TextButton(
-                          key: const Key('demo-next'),
-                          onPressed: trip.skip,
-                          style: TextButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.92,
-                            ),
-                            foregroundColor: CorsoColors.asphalt,
-                            minimumSize: const Size(48, 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            textStyle: CorsoFonts.manrope(
-                              size: 12,
-                              weight: FontWeight.w700,
-                            ),
-                          ),
-                          child: const Text('Démo ›'),
-                        )
-                      else
-                        const SizedBox(width: 48),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: mapHeight - 28,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: TripSheet(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Positioned(
+                    top: top + 12,
+                    left: 16,
+                    right: 16,
+                    child: Row(
                       children: [
-                        _Steps(phase: phase),
-                        const SizedBox(height: 16),
+                        _RoundButton(
+                          icon: Icons.arrow_back_ios_new_rounded,
+                          label: 'Retour à l\'accueil',
+                          onTap: () => context.go('/accueil'),
+                        ),
                         Expanded(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 400),
-                            switchInCurve: Curves.easeOutCubic,
-                            transitionBuilder: (child, a) => FadeTransition(
-                              opacity: a,
-                              child: SlideTransition(
-                                position: Tween(
-                                  begin: const Offset(0, 0.06),
-                                  end: Offset.zero,
-                                ).animate(a),
-                                child: child,
+                          child: Center(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 250),
+                              child: MapPill(
+                                key: ValueKey(phase),
+                                child: Text(_eta(trip)),
                               ),
                             ),
-                            child: KeyedSubtree(
-                              key: ValueKey(phase),
-                              child: _content(context, trip),
-                            ),
                           ),
                         ),
+                        // Simulation : fait avancer la course sans attendre.
+                        // Jamais dans la version publiée.
+                        if (phase != TripPhase.delivered && !kReleaseMode)
+                          TextButton(
+                            key: const Key('demo-next'),
+                            onPressed: trip.skip,
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.92,
+                              ),
+                              foregroundColor: CorsoColors.asphalt,
+                              minimumSize: const Size(48, 44),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              textStyle: CorsoFonts.manrope(
+                                size: 12,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                            child: const Text('Démo ›'),
+                          )
+                        else
+                          const SizedBox(width: 48),
                       ],
                     ),
                   ),
-                ),
-              ],
-            );
-          },
+                  Positioned(
+                    top: mapHeight - 28,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: TripSheet(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Steps(phase: phase),
+                          const SizedBox(height: 16),
+                          Expanded(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 400),
+                              switchInCurve: Curves.easeOutCubic,
+                              transitionBuilder: (child, a) => FadeTransition(
+                                opacity: a,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, 0.06),
+                                    end: Offset.zero,
+                                  ).animate(a),
+                                  child: child,
+                                ),
+                              ),
+                              child: KeyedSubtree(
+                                key: ValueKey(phase),
+                                child: _content(context, trip),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -181,6 +193,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
 
   String _eta(TripController trip) => switch (trip.phase) {
     TripPhase.searching || TripPhase.enRoute => 'Arrive dans 8 min',
+    TripPhase.booked => 'Prévu ${formatWhen(trip.scheduledAt!)}',
     TripPhase.loading =>
       '${trip.carrier?.shortName ?? 'Le chauffeur'} est arrivé',
     TripPhase.paying => 'Paiement en cours',
@@ -193,7 +206,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
     final carrier = trip.carrier;
     final name = carrier?.shortName ?? 'Le chauffeur';
     return switch (trip.phase) {
-      TripPhase.searching || TripPhase.enRoute => ListView(
+      TripPhase.searching || TripPhase.booked || TripPhase.enRoute => ListView(
         padding: EdgeInsets.zero,
         children: [
           _Title('$name arrive au chargement'),
@@ -400,7 +413,7 @@ class _Steps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = switch (phase) {
-      TripPhase.searching || TripPhase.enRoute => 0,
+      TripPhase.searching || TripPhase.booked || TripPhase.enRoute => 0,
       TripPhase.loading || TripPhase.paying => 1,
       TripPhase.delivering => 2,
       TripPhase.delivered => 3,
