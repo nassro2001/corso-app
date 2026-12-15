@@ -2,7 +2,8 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Onglet Compte : profil (modifiable), adresses enregistrées, déconnexion.
+/// Onglet Compte : profil (modifiable), adresses enregistrées, déconnexion,
+/// suppression du compte (exigée par l'App Store).
 class AccountTab extends StatefulWidget {
   const AccountTab({
     super.key,
@@ -10,6 +11,7 @@ class AccountTab extends StatefulWidget {
     required this.savedPlaces,
     required this.bottomInset,
     required this.onLogout,
+    required this.onDeleteAccount,
     this.contact,
   });
 
@@ -17,6 +19,7 @@ class AccountTab extends StatefulWidget {
   final List<Place> savedPlaces;
   final double bottomInset;
   final VoidCallback onLogout;
+  final VoidCallback onDeleteAccount;
 
   /// Numéro (ou e-mail) vérifié à la connexion, s'il est connu.
   final String? contact;
@@ -92,6 +95,26 @@ class _AccountTabState extends State<AccountTab> {
                   onTap: widget.onLogout,
                 ),
               ],
+            ),
+            const SizedBox(height: 24),
+            _Group(
+              children: [
+                _Row(
+                  key: const Key('delete-account'),
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Supprimer mon compte',
+                  color: CorsoColors.error,
+                  onTap: widget.onDeleteAccount,
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                'Efface votre profil, votre numéro et vos adresses. '
+                'Possible une fois vos courses terminées.',
+                style: CorsoFonts.manrope(size: 15, color: CorsoColors.asphalt),
+              ),
             ),
           ],
         ),

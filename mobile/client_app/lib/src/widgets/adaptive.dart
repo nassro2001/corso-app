@@ -55,6 +55,33 @@ Future<bool> confirm(
   return ok == true;
 }
 
+/// Information à lire, un seul bouton « OK » (Apple, Alerts : purement
+/// informative, donc OK suffit).
+Future<void> inform(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) => showAdaptiveDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog.adaptive(
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      isIos(context)
+          ? CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('OK'),
+            )
+          : TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+              child: const Text('OK'),
+            ),
+    ],
+  ),
+);
+
 /// Choix d'un jour et d'une heure entre [first] et [last] : roue iOS sur
 /// iPhone, calendrier puis horloge Material sur Android.
 Future<DateTime?> pickDateTime(

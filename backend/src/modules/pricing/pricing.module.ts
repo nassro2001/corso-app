@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CarriersModule } from '../carriers/index.js';
+import { IdentityModule } from '../identity/index.js';
+import { PricingAccountDeletion } from './pricing-account-deletion.js';
 import { OfferBook } from './offer-book.js';
 import { OffersController } from './offers.controller.js';
 import {
@@ -19,10 +21,11 @@ import {
 // Google Routes si GOOGLE_MAPS_API_KEY est renseignée, sinon estimation
 // locale), et recherche d'adresse.
 @Module({
-  imports: [CarriersModule],
+  imports: [CarriersModule, IdentityModule],
   controllers: [OffersController, PlacesController],
   providers: [
     OfferBook,
+    PricingAccountDeletion,
     {
       provide: ROUTE_PROVIDER,
       useFactory: () => {

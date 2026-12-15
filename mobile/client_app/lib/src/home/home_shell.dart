@@ -175,6 +175,44 @@ class _HomeShellState extends State<HomeShell> {
       );
   }
 
+  bool _deleting = false;
+
+  Future<void> _deleteAccount() async {
+    if (_deleting) return;
+    final ok = await confirm(
+      context,
+      title: 'Supprimer votre compte ?',
+      message:
+          'C\'est définitif. Votre profil, votre numéro et vos adresses seront '
+          'effacés, et les commandes en attente annulées. Les montants de vos '
+          'courses passées restent dans la comptabilité de CORSO.',
+      confirmLabel: 'Supprimer',
+      destructive: true,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      await widget.auth.deleteAccount();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      await inform(
+        context,
+        title: 'Compte non supprimé',
+        message: e.isNetwork
+            ? 'Pas de connexion. Réessayez une fois en ligne.'
+            : e.message,
+      );
+      return;
+    }
+    widget.profiles.clear();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Compte supprimé')));
+    context.go('/bienvenue');
+  }
+
   Future<void> _logout() async {
     final ok = await confirm(
       context,
@@ -255,6 +293,7 @@ class _HomeShellState extends State<HomeShell> {
                     contact: _contactLabel(widget.auth.verifiedContact),
                     bottomInset: navSpace,
                     onLogout: _logout,
+                    onDeleteAccount: _deleteAccount,
                   ),
                 ),
               ],

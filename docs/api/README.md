@@ -32,6 +32,7 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/moi` | oui | Mon compte (avec `profileComplete`) |
 | GET | `/api/moi/profil` | oui (client) | Mon profil ; 404 `PROFIL_ABSENT` s'il n'est pas encore renseigné |
 | PUT | `/api/moi/profil` | oui (client) | Créer ou modifier mon profil (prénom, nom, particulier ou entreprise) |
+| DELETE | `/api/moi` | oui (client) | Supprimer mon compte (définitif) ; 409 `COURSE_EN_COURS` si une course est en cours |
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | POST | `/api/offres` | oui (client) | Offres des transporteurs disponibles, chacun à son prix ; valables 15 min |

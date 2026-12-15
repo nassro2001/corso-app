@@ -109,4 +109,25 @@ void main() {
     expect(auth.isLoggedIn, isFalse);
     expect(find.text('Commencer'), findsOneWidget);
   });
+
+  testWidgets('deleting the account asks first, then goes to Bienvenue', (
+    tester,
+  ) async {
+    final auth = FakeAuthService(latency: Duration.zero, loggedIn: true);
+    await open(tester, auth);
+    await tapOn(tester, find.byKey(const ValueKey('tab-Compte')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-account')),
+      200,
+    );
+    await tapOn(tester, find.byKey(const Key('delete-account')));
+    expect(find.text('Supprimer votre compte ?'), findsOneWidget);
+    await tapOn(tester, find.widgetWithText(TextButton, 'Annuler'));
+    expect(auth.isLoggedIn, isTrue);
+
+    await tapOn(tester, find.byKey(const Key('delete-account')));
+    await tapOn(tester, find.widgetWithText(TextButton, 'Supprimer'));
+    expect(auth.isLoggedIn, isFalse);
+    expect(find.text('Commencer'), findsOneWidget);
+  });
 }

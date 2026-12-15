@@ -10,6 +10,9 @@ class FakeServer {
   int refreshCount = 0;
   int meCalls = 0;
   bool loggedOut = false;
+
+  /// Une course est en cours : la suppression du compte est refusée.
+  bool busy = false;
   String currentAccess = 'access-0';
   String currentRefresh = 'refresh-0-xxxxxxxxxxxxxxxxxxxx';
   String? lastAuthHeader;
@@ -86,7 +89,18 @@ class FakeServer {
             'message': 'Connexion requise.',
           });
         }
-        return _json(200, {'id': 'u1'});
+        if (request.method == 'DELETE') {
+          if (busy) {
+            return _json(409, {
+              'statusCode': 409,
+              'error': 'COURSE_EN_COURS',
+              'message': 'Une course est en cours.',
+            });
+          }
+          loggedOut = true;
+          return http.Response('', 204);
+        }
+        return _json(200, {'id': 'u1', 'phone': '+2250708123456'});
       case '/auth/deconnexion':
         loggedOut = true;
         return http.Response('', 204);
@@ -234,5 +248,39 @@ void main() {
       auth.requestCode(channel: LoginChannel.sms, destination: '0708123456'),
       throwsA(isA<ApiException>().having((e) => e.isNetwork, 'network', true)),
     );
+  });
+
+  test('restore brings the phone number back from the server', () async {
+    store.token = server.currentRefresh;
+    expect(await auth.restoreSession(), isTrue);
+    expect(auth.verifiedContact, '0708123456');
+  });
+
+  test('deleting the account forgets the session', () async {
+    await auth.verifyCode(
+      channel: LoginChannel.sms,
+      destination: '0708123456',
+      code: '123456',
+    );
+    await auth.deleteAccount();
+    expect(auth.isLoggedIn, isFalse);
+    expect(auth.verifiedContact, isNull);
+    expect(store.token, isNull);
+  });
+
+  test('a refused deletion keeps the session', () async {
+    await auth.verifyCode(
+      channel: LoginChannel.sms,
+      destination: '0708123456',
+      code: '123456',
+    );
+    server.busy = true;
+    await expectLater(
+      auth.deleteAccount(),
+      throwsA(
+        isA<ApiException>().having((e) => e.code, 'code', 'COURSE_EN_COURS'),
+      ),
+    );
+    expect(auth.isLoggedIn, isTrue);
   });
 }

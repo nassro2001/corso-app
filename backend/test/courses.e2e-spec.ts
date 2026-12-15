@@ -260,6 +260,78 @@ describe('Commandes (e2e)', () => {
     await cancel(loaded.body.id).expect(409);
   });
 
+  it('deletes the account: waiting orders cancelled, past ones anonymised', async () => {
+    const phone = newPhone();
+    const session = await login(phone);
+    const auth = `Bearer ${session.accessToken}`;
+    await api()
+      .put('/api/moi/profil')
+      .set('Authorization', auth)
+      .send({ firstName: 'Awa', lastName: 'Koné', type: 'INDIVIDUAL' })
+      .expect(200);
+    const [first] = await offers(auth);
+    const [second] = await offers(auth);
+    const waiting = await order(auth, first.id).expect(201);
+    const ongoing = await order(auth, second.id).expect(201);
+    await pool.query(
+      "UPDATE courses.courses SET status = 'EN_ROUTE' WHERE id = $1",
+      [ongoing.body.id],
+    );
+
+    // Une course en route bloque la suppression.
+    await api()
+      .delete('/api/moi')
+      .set('Authorization', auth)
+      .expect(409)
+      .expect((r) => expect(r.body.error).toBe('COURSE_EN_COURS'));
+
+    await pool.query(
+      "UPDATE courses.courses SET status = 'CLOSED' WHERE id = $1",
+      [ongoing.body.id],
+    );
+    await api().delete('/api/moi').set('Authorization', auth).expect(204);
+
+    // Session coupée, compte vidé.
+    await api().get('/api/moi').set('Authorization', auth).expect(401);
+    const user = await pool.query(
+      'SELECT phone, email, status FROM identity.users WHERE id = $1',
+      [session.user.id],
+    );
+    expect(user.rows[0]).toEqual({
+      phone: null,
+      email: null,
+      status: 'deleted',
+    });
+    const profile = await pool.query(
+      'SELECT 1 FROM identity.customer_profiles WHERE user_id = $1',
+      [session.user.id],
+    );
+    expect(profile.rowCount).toBe(0);
+
+    // Courses gardées pour la comptabilité, sans adresse.
+    const kept = await pool.query(
+      `SELECT id, status, price, pickup_label, dropoff_landmark, pickup_lat
+         FROM courses.courses WHERE client_id = $1 ORDER BY created_at`,
+      [session.user.id],
+    );
+    expect(kept.rows).toEqual([
+      expect.objectContaining({
+        id: waiting.body.id,
+        status: 'CANCELLED',
+        price: first.price,
+        pickup_label: 'Adresse effacée',
+        dropoff_landmark: '',
+      }),
+      expect.objectContaining({ id: ongoing.body.id, status: 'CLOSED' }),
+    ]);
+    expect(kept.rows[0].pickup_lat).toBe(7.69);
+
+    // Le même numéro ouvre un compte neuf.
+    const again = await login(phone);
+    expect(again.isNewUser).toBe(true);
+    expect(again.user.id).not.toBe(session.user.id);
+  });
+
   it('requires a session', async () => {
     await api().get('/api/courses').expect(401);
   });

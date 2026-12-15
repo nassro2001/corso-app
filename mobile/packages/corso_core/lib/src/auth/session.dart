@@ -130,6 +130,13 @@ class SessionManager extends ChangeNotifier {
     await _clear();
   }
 
+  /// Supprime le compte sur le serveur (définitif), puis oublie la session.
+  /// Lève [ApiException] (ex. `COURSE_EN_COURS`) : la session reste alors.
+  Future<void> deleteAccount() async {
+    await authorized((token) => api.delete('/moi', bearer: token));
+    await _clear();
+  }
+
   /// Un seul renouvellement à la fois, même si plusieurs appels l'attendent.
   Future<void> _refresh() =>
       _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);

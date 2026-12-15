@@ -352,6 +352,47 @@
       ]
     },
     {
+      "name": "3d. Supprimer mon compte",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/moi",
+        "description": "Définitif (exigé par l'App Store). Efface le profil, le numéro ou l'e-mail, les codes et toutes les sessions. Les commandes en attente d'un transporteur sont annulées ; les courses passées restent pour la comptabilité, adresses effacées. Le même numéro peut ensuite créer un compte neuf. 409 COURSE_EN_COURS tant qu'une course est acceptée, en route, chargée, livrée sans être clôturée, ou en litige."
+      },
+      "response": [
+        {
+          "name": "Compte supprimé",
+          "status": "No Content",
+          "code": 204,
+          "header": [],
+          "body": ""
+        },
+        {
+          "name": "Course en cours",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"COURSE_EN_COURS\",\n  \"message\": \"Une course est en cours. Vous pourrez supprimer votre compte une fois la livraison terminée.\"\n}"
+        },
+        {
+          "name": "Pas un client",
+          "status": "Forbidden",
+          "code": 403,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 403,\n  \"error\": \"RESERVE_AUX_CLIENTS\",\n  \"message\": \"Seul un compte client peut être supprimé depuis l'appli. Contactez le support.\"\n}"
+        }
+      ]
+    },
+    {
       "name": "4. Renouveler les jetons",
       "event": [
         {

@@ -8,7 +8,7 @@ export interface UserRow {
   phone: string | null;
   email: string | null;
   role: Role;
-  status: 'active' | 'suspended';
+  status: 'active' | 'suspended' | 'deleted';
   created_at: Date;
   /** Le client a renseigné son profil. */
   has_profile: boolean;
@@ -37,7 +37,7 @@ export interface SessionRow {
   id: string;
   user_id: string;
   role: Role;
-  status: 'active' | 'suspended';
+  status: 'active' | 'suspended' | 'deleted';
 }
 
 /** Accès SQL du module (schéma « identity » uniquement). */
@@ -205,6 +205,36 @@ export class IdentityRepository {
       ],
     );
     return rows[0];
+  }
+
+  /**
+   * Efface le compte : profil, codes, sessions, numéro et e-mail. La ligne
+   * reste (statut « deleted ») pour les courses gardées en comptabilité.
+   */
+  async eraseUser(userId: string): Promise<void> {
+    await this.transaction(async (tx) => {
+      await tx.query(
+        `DELETE FROM identity.otp_challenges c USING identity.users u
+          WHERE u.id = $1 AND c.destination IN (u.phone, u.email)`,
+        [userId],
+      );
+      await tx.query(
+        'DELETE FROM identity.customer_profiles WHERE user_id = $1',
+        [userId],
+      );
+      await tx.query(
+        `UPDATE identity.sessions
+            SET revoked_at = now(), revoked_reason = 'account_deleted'
+          WHERE user_id = $1 AND revoked_at IS NULL`,
+        [userId],
+      );
+      await tx.query(
+        `UPDATE identity.users
+            SET phone = NULL, email = NULL, status = 'deleted', deleted_at = now()
+          WHERE id = $1`,
+        [userId],
+      );
+    });
   }
 
   async touchLogin(client: pg.PoolClient, userId: string): Promise<void> {

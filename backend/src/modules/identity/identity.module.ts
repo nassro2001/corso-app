@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AccountController } from './account.controller.js';
+import { AccountDeletion } from './account-deletion.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
@@ -22,7 +24,7 @@ import { AccessTokens } from './tokens.js';
 // Comptes & identité : connexion par code SMS ou e-mail, sessions, rôles
 // (client, transporteur, opérateur, administrateur).
 @Module({
-  controllers: [AuthController, ProfileController],
+  controllers: [AuthController, ProfileController, AccountController],
   providers: [
     { provide: IDENTITY_CONFIG, useFactory: loadIdentityConfig },
     {
@@ -47,10 +49,11 @@ import { AccessTokens } from './tokens.js';
       inject: [IDENTITY_CONFIG],
     },
     IdentityRepository,
+    AccountDeletion,
     AuthService,
     // Toutes les routes de l'API exigent une session, sauf celles marquées @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [AccessTokens],
+  exports: [AccessTokens, AccountDeletion],
 })
 export class IdentityModule {}

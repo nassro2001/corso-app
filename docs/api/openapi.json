@@ -241,6 +241,55 @@
           "Connexion",
           "Compte"
         ]
+      },
+      "delete": {
+        "description": "Définitif. Efface le profil, le numéro ou l'e-mail, les codes et toutes les sessions (tous les appareils sont déconnectés). Les commandes en attente d'un transporteur sont annulées. Les courses passées restent pour la comptabilité (montants, dates, transporteur), adresses effacées et positions arrondies à environ 1 km. Le même numéro peut ensuite créer un compte neuf. Refusé (409 COURSE_EN_COURS) tant qu'une course est acceptée, en route, chargée, livrée sans être clôturée, ou en litige.",
+        "operationId": "AccountController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Compte supprimé."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS (les transporteurs passent par le support).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "COURSE_EN_COURS : une course doit d'abord se terminer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer mon compte",
+        "tags": [
+          "Compte"
+        ]
       }
     },
     "/api/moi/profil": {

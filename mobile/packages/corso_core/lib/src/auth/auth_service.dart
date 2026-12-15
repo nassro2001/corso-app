@@ -52,6 +52,10 @@ abstract interface class AuthService {
   });
 
   Future<void> logout();
+
+  /// Supprime le compte (définitif) et ferme la session.
+  /// Lève [ApiException], par exemple `COURSE_EN_COURS`.
+  Future<void> deleteAccount();
 }
 
 /// Connexion réelle, sur l'API CORSO.
@@ -69,7 +73,19 @@ class ApiAuthService implements AuthService {
   String? get verifiedContact => _verifiedContact;
 
   @override
-  Future<bool> restoreSession() => session.restore();
+  Future<bool> restoreSession() async {
+    if (!await session.restore()) return false;
+    // Le numéro n'est pas gardé sur l'appareil : on le redemande au serveur.
+    try {
+      final user = await session.authorized(
+        (token) => api.get('/moi', bearer: token),
+      );
+      _verifiedContact = _contactOf(user, fallback: null);
+    } on ApiException {
+      // Hors connexion : le compte s'affichera sans numéro.
+    }
+    return session.isLoggedIn;
+  }
 
   @override
   Future<void> requestCode({
@@ -104,10 +120,7 @@ class ApiAuthService implements AuthService {
     }
     await session.start(body);
     final user = body['user'] as Map<String, dynamic>?;
-    final phone = user?['phone'] as String?;
-    _verifiedContact = phone != null && phone.startsWith('+225')
-        ? phone.substring(4)
-        : (user?['email'] as String? ?? destination);
+    _verifiedContact = _contactOf(user, fallback: destination);
     return LoginResult(
       isNewUser: body['isNewUser'] as bool? ?? false,
       profileComplete: user?['profileComplete'] as bool?,
@@ -118,6 +131,19 @@ class ApiAuthService implements AuthService {
   Future<void> logout() async {
     _verifiedContact = null;
     await session.logout();
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await session.deleteAccount();
+    _verifiedContact = null;
+  }
+
+  /// Numéro sans l'indicatif +225, sinon l'e-mail du compte.
+  static String? _contactOf(Map<String, dynamic>? user, {String? fallback}) {
+    final phone = user?['phone'] as String?;
+    if (phone != null && phone.startsWith('+225')) return phone.substring(4);
+    return phone ?? user?['email'] as String? ?? fallback;
   }
 }
 
@@ -174,5 +200,12 @@ class FakeAuthService implements AuthService {
   Future<void> logout() async {
     loggedIn = false;
     verifiedContact = null;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    await Future<void>.delayed(latency);
+    if (verifiedContact != null) _known.remove(verifiedContact);
+    await logout();
   }
 }
