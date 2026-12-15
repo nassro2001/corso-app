@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../home/vehicle_visuals.dart';
 import '../widgets/adaptive.dart';
+import 'goods_photos.dart';
 import 'order_draft.dart';
 
 extension on GoodsType {
@@ -26,9 +27,18 @@ extension on GoodsType {
 /// instead of requiring text entry »). Le camion dessiné grandit avec le
 /// poids : c'est lui qui répond à « quel véhicule me faut-il ? ».
 class GoodsScreen extends StatefulWidget {
-  const GoodsScreen({super.key, required this.draft});
+  const GoodsScreen({
+    super.key,
+    required this.draft,
+    required this.courses,
+    this.photoPicker = systemPhotoPicker,
+  });
 
   final OrderDraft draft;
+
+  /// Envoi des photos de la marchandise.
+  final CourseService courses;
+  final PhotoPicker photoPicker;
 
   @override
   State<GoodsScreen> createState() => _GoodsScreenState();
@@ -206,6 +216,20 @@ class _GoodsScreenState extends State<GoodsScreen> {
           const SizedBox(height: 28),
           const _Title('Aide pour charger et décharger'),
           _Helpers(count: draft.handlers, onChanged: (n) => draft.handlers = n),
+          const SizedBox(height: 28),
+          const _Title('Photos de la marchandise'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Facultatif. Le transporteur voit ce qu\'il va charger.',
+              style: CorsoFonts.manrope(size: 15, color: CorsoColors.asphalt),
+            ),
+          ),
+          GoodsPhotosField(
+            draft: draft,
+            courses: widget.courses,
+            picker: widget.photoPicker,
+          ),
         ],
       ),
       bottomNavigationBar: _BottomBar(

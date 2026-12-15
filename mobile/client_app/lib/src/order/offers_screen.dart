@@ -96,6 +96,7 @@ class _OffersScreenState extends State<OffersScreen> {
         pickupLabel: draft.pickupLabel,
         destination: draft.destination!,
         landmark: draft.landmark,
+        photoIds: draft.photoIds,
       );
       if (!mounted) return;
       widget.trip.start(

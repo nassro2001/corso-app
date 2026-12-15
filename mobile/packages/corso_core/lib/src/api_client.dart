@@ -94,18 +94,60 @@ class CorsoApiClient {
   Future<Map<String, dynamic>> delete(String path, {String? bearer}) =>
       _send('DELETE', path, bearer: bearer);
 
+  /// Envoie un fichier brut (photo) ; la réponse est du JSON.
+  Future<Map<String, dynamic>> postBytes(
+    String path, {
+    required List<int> bytes,
+    required String contentType,
+    String? bearer,
+  }) async {
+    final response = await _raw(
+      'POST',
+      path,
+      bytes: bytes,
+      contentType: contentType,
+      bearer: bearer,
+    );
+    return _decode(response.body) ?? const {};
+  }
+
+  /// Télécharge un fichier brut (photo).
+  Future<Uint8List> getBytes(String path, {String? bearer}) async =>
+      (await _raw('GET', path, bearer: bearer, accept: 'image/*')).bodyBytes;
+
   Future<Map<String, dynamic>> _send(
     String method,
     String path, {
     Map<String, Object?>? body,
     String? bearer,
   }) async {
+    final response = await _raw(
+      method,
+      path,
+      bytes: body == null ? null : utf8.encode(jsonEncode(body)),
+      contentType: body == null ? null : 'application/json',
+      bearer: bearer,
+    );
+    return response.body.isEmpty
+        ? const {}
+        : (_decode(response.body) ?? const {});
+  }
+
+  /// Appel HTTP ; lève [ApiException] sur erreur réseau ou code d'erreur.
+  Future<http.Response> _raw(
+    String method,
+    String path, {
+    List<int>? bytes,
+    String? contentType,
+    String? bearer,
+    String accept = 'application/json',
+  }) async {
     final request = http.Request(method, Uri.parse('$baseUrl$path'))
-      ..headers['Accept'] = 'application/json';
+      ..headers['Accept'] = accept;
     if (bearer != null) request.headers['Authorization'] = 'Bearer $bearer';
-    if (body != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(body);
+    if (bytes != null) {
+      request.headers['Content-Type'] = contentType!;
+      request.bodyBytes = bytes;
     }
 
     final http.Response response;
@@ -124,11 +166,10 @@ class CorsoApiClient {
       throw const ApiException.network();
     }
 
-    final decoded = response.body.isEmpty ? null : _decode(response.body);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      return decoded ?? const {};
+      return response;
     }
-    final error = decoded ?? const {};
+    final error = _decode(response.body) ?? const {};
     throw ApiException(
       statusCode: response.statusCode,
       code: error['error'] as String? ?? 'ERREUR_${response.statusCode}',

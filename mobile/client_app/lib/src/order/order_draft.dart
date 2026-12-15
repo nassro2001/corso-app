@@ -52,6 +52,23 @@ class OrderDraft extends ChangeNotifier {
   DateTime? get scheduledAt => _scheduledAt;
   set scheduledAt(DateTime? value) => _set(() => _scheduledAt = value);
 
+  /// Photos de la marchandise (facultatives), envoyées dès leur ajout.
+  List<GoodsPhoto> get photos => List.unmodifiable(_photos);
+  final List<GoodsPhoto> _photos = [];
+  static const maxPhotos = 4;
+
+  void addPhoto(GoodsPhoto photo) => _set(() => _photos.add(photo));
+  void removePhoto(GoodsPhoto photo) => _set(() => _photos.remove(photo));
+
+  /// Une photo a fini (ou raté) son envoi.
+  void photoChanged() => notifyListeners();
+
+  /// Photos déjà sur le serveur, à joindre à la commande.
+  List<String> get photoIds => [
+    for (final p in _photos)
+      if (p.id != null) p.id!,
+  ];
+
   /// On peut demander les offres.
   bool get isReady =>
       _destination != null && _goods != null && _vehicle != null;
@@ -75,12 +92,43 @@ class OrderDraft extends ChangeNotifier {
     _vehicle = null;
     _handlers = 0;
     _scheduledAt = null;
+    _photos.clear();
   }
 
   void _set(VoidCallback change) {
     change();
     notifyListeners();
   }
+}
+
+/// Photo de la marchandise : gardée sur le téléphone (aperçu, suivi) et
+/// envoyée au serveur ; [id] est connu une fois l'envoi réussi.
+class GoodsPhoto {
+  GoodsPhoto(this.bytes, {this.contentType = 'image/jpeg'});
+
+  final Uint8List bytes;
+  final String contentType;
+  String? id;
+  bool failed = false;
+
+  bool get uploading => id == null && !failed;
+}
+
+/// Type d'image d'après son contenu ; `null` si le serveur la refuserait
+/// (HEIC, par exemple).
+String? photoContentType(Uint8List b) {
+  if (b.length > 3 && b[0] == 0xff && b[1] == 0xd8 && b[2] == 0xff) {
+    return 'image/jpeg';
+  }
+  if (b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4e) {
+    return 'image/png';
+  }
+  if (b.length > 12 &&
+      String.fromCharCodes(b.sublist(0, 4)) == 'RIFF' &&
+      String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
 }
 
 extension VehicleWeight on VehicleCategory {

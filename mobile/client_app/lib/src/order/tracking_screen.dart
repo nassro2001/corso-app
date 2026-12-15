@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'goods_photos.dart';
 import 'order_draft.dart';
 import 'trip.dart';
 import 'trip_map.dart';
@@ -225,6 +226,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             'Préparez la marchandise. Vous paierez une fois qu\'elle sera '
             'chargée dans le camion.',
           ),
+          _Photos(trip.photos),
         ],
       ),
       TripPhase.loading => _Payment(trip: trip),
@@ -324,10 +326,44 @@ class _TrackingScreenState extends State<TrackingScreen> {
             label: 'Partager le suivi avec le destinataire',
             onTap: () => showNotYet(context, 'Le partage du suivi'),
           ),
+          _Photos(trip.photos),
         ],
       ),
       TripPhase.delivered => _Delivered(trip: trip),
     };
+  }
+}
+
+/// « Votre marchandise » : les photos ajoutées dans Votre demande.
+class _Photos extends StatelessWidget {
+  const _Photos(this.photos);
+
+  final List<Uint8List> photos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (photos.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Votre marchandise',
+              style: CorsoFonts.manrope(
+                size: 17,
+                weight: FontWeight.w800,
+                color: CorsoColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          GoodsPhotoStrip(photos: photos),
+        ],
+      ),
+    );
   }
 }
 

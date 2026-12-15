@@ -105,7 +105,8 @@ GoRouter buildRouter({
         // Sans adresse choisie (redémarrage), on revient à la saisie.
         redirect: (context, state) =>
             order.destination == null ? '/adresse' : null,
-        builder: (context, state) => GoodsScreen(draft: order),
+        builder: (context, state) =>
+            GoodsScreen(draft: order, courses: courseService),
       ),
       GoRoute(
         path: '/offres',

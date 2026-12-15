@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../api_client.dart';
 import '../auth/session.dart';
 import '../places/places.dart';
@@ -58,6 +60,7 @@ class Course {
     this.carrierName,
     this.scheduledAt,
     this.cancelReason,
+    this.photoIds = const [],
   });
 
   factory Course.fromJson(Map<String, dynamic> json) {
@@ -91,6 +94,10 @@ class Course {
           ? null
           : DateTime.parse(json['scheduledAt'] as String),
       cancelReason: json['cancelReason'] as String?,
+      photoIds: [
+        for (final id in json['photoIds'] as List<dynamic>? ?? const [])
+          id as String,
+      ],
     );
   }
 
@@ -115,17 +122,31 @@ class Course {
   final DateTime createdAt;
   final DateTime? scheduledAt;
   final String? cancelReason;
+
+  /// Photos de la marchandise (voir [CourseService.photo]).
+  final List<String> photoIds;
 }
 
 abstract interface class CourseService {
   /// Commande l'offre choisie. Lève [ApiException]
-  /// (`OFFRE_EXPIREE`, `DEMANDE_DEJA_UTILISEE`, `RESEAU`…).
+  /// (`OFFRE_EXPIREE`, `DEMANDE_DEJA_UTILISEE`, `PHOTO_INTROUVABLE`…).
   Future<Course> order({
     required CarrierOffer offer,
     required String pickupLabel,
     required Place destination,
     String landmark = '',
+    List<String> photoIds = const [],
   });
+
+  /// Envoie une photo de la marchandise avant de commander (2 Mo au plus) ;
+  /// renvoie son identifiant. Lève [ApiException] (`PHOTO_INVALIDE`…).
+  Future<String> uploadPhoto(
+    Uint8List bytes, {
+    String contentType = 'image/jpeg',
+  });
+
+  /// Une photo de la marchandise, envoyée par ce client.
+  Future<Uint8List> photo(String id);
 
   /// Les commandes du client, de la plus récente à la plus ancienne.
   Future<List<Course>> mine();
@@ -147,6 +168,7 @@ class ApiCourseService implements CourseService {
     required String pickupLabel,
     required Place destination,
     String landmark = '',
+    List<String> photoIds = const [],
   }) async => Course.fromJson(
     await session.authorized(
       (token) => api.post(
@@ -159,10 +181,33 @@ class ApiCourseService implements CourseService {
             'area': destination.area,
             'landmark': landmark,
           },
+          if (photoIds.isNotEmpty) 'photoIds': photoIds,
         },
         bearer: token,
       ),
     ),
+  );
+
+  @override
+  Future<String> uploadPhoto(
+    Uint8List bytes, {
+    String contentType = 'image/jpeg',
+  }) async {
+    final body = await session.authorized(
+      (token) => api.postBytes(
+        '/photos',
+        bytes: bytes,
+        contentType: contentType,
+        bearer: token,
+      ),
+    );
+    return body['id'] as String;
+  }
+
+  @override
+  Future<Uint8List> photo(String id) => session.authorized(
+    (token) =>
+        api.getBytes('/photos/${Uri.encodeComponent(id)}', bearer: token),
   );
 
   @override
@@ -203,9 +248,11 @@ class FakeCourseService implements CourseService {
     required String pickupLabel,
     required Place destination,
     String landmark = '',
+    List<String> photoIds = const [],
   }) async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     final course = Course(
+      photoIds: photoIds,
       id: 'course-${++_count}',
       state: CourseState.searching,
       carrierName: offer.name,
@@ -228,6 +275,32 @@ class FakeCourseService implements CourseService {
   Future<List<Course>> mine() async {
     if (latency > Duration.zero) await Future<void>.delayed(latency);
     return List.unmodifiable(_courses);
+  }
+
+  final Map<String, Uint8List> _photos = {};
+
+  @override
+  Future<String> uploadPhoto(
+    Uint8List bytes, {
+    String contentType = 'image/jpeg',
+  }) async {
+    if (latency > Duration.zero) await Future<void>.delayed(latency);
+    final id = 'photo-${_photos.length + 1}';
+    _photos[id] = bytes;
+    return id;
+  }
+
+  @override
+  Future<Uint8List> photo(String id) async {
+    final bytes = _photos[id];
+    if (bytes == null) {
+      throw const ApiException(
+        statusCode: 404,
+        code: 'PHOTO_INTROUVABLE',
+        message: 'Photo introuvable.',
+      );
+    }
+    return bytes;
   }
 
   @override
@@ -258,6 +331,7 @@ class FakeCourseService implements CourseService {
       createdAt: c.createdAt,
       scheduledAt: c.scheduledAt,
       cancelReason: reason,
+      photoIds: c.photoIds,
     );
     _courses[i] = cancelled;
     return cancelled;
