@@ -4,6 +4,8 @@
     <!-- Position du client : point de chargement par défaut. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Alertes de course (Android 13 et plus : demandée à la première commande). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="CORSO"
         android:name="${applicationName}"

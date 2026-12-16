@@ -2,9 +2,12 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/location/location_service.dart';
+import 'src/notifications/trip_alerts.dart';
 import 'src/order/order_draft.dart';
+import 'src/order/trip.dart';
 import 'src/router.dart';
 
 /// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
@@ -40,8 +43,17 @@ void main() {
       origin: () => draft.pickup,
     );
   }
+  // Alertes aux étapes de la course, quand l'appli est en arrière-plan.
+  final trip = TripController();
+  final alerts = TripAlerts(
+    trip: trip,
+    notifier: LocalNotifier(),
+    prefs: SharedPreferencesAsync(),
+  )..attach();
   runApp(
     CorsoClientApp(
+      trip: trip,
+      alerts: alerts,
       auth: auth,
       profiles: profiles,
       offers: offers,
@@ -65,7 +77,15 @@ class CorsoClientApp extends StatefulWidget {
     this.draft,
     this.location = const FakeLocationService(),
     this.googleMaps = false,
+    this.trip,
+    this.alerts,
   });
+
+  /// Course suivie ; par défaut une nouvelle (tests).
+  final TripController? trip;
+
+  /// Alertes de course ; aucune dans les tests.
+  final TripAlerts? alerts;
 
   final AuthService auth;
   final ProfileService profiles;
@@ -100,6 +120,8 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     draft: widget.draft,
     location: widget.location,
     googleMaps: widget.googleMaps,
+    trip: widget.trip,
+    alerts: widget.alerts,
   );
 
   @override

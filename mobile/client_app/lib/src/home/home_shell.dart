@@ -7,6 +7,7 @@ import '../order/order_draft.dart';
 import '../location/location_service.dart';
 import '../widgets/adaptive.dart';
 import '../order/trip.dart';
+import '../notifications/trip_alerts.dart';
 import 'course_sheet.dart';
 import 'courses_tab.dart';
 import 'account_tab.dart';
@@ -26,7 +27,11 @@ class HomeShell extends StatefulWidget {
     this.courses,
     this.trip,
     this.places,
+    this.alerts,
   });
+
+  /// Alertes de course (réglage dans Compte) ; `null` : pas de réglage.
+  final TripAlerts? alerts;
 
   /// Commandes du client (onglet Courses).
   final CourseService? courses;
@@ -297,6 +302,7 @@ class _HomeShellState extends State<HomeShell> {
                     bottomInset: navSpace,
                     onLogout: _logout,
                     onDeleteAccount: _deleteAccount,
+                    alerts: widget.alerts,
                   ),
                 ),
               ],

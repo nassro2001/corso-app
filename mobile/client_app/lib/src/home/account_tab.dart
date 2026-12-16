@@ -2,6 +2,8 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../notifications/trip_alerts.dart';
+
 /// Onglet Compte : profil (modifiable), adresses enregistrées, déconnexion,
 /// suppression du compte (exigée par l'App Store).
 class AccountTab extends StatefulWidget {
@@ -13,7 +15,11 @@ class AccountTab extends StatefulWidget {
     required this.onLogout,
     required this.onDeleteAccount,
     this.contact,
+    this.alerts,
   });
+
+  /// Réglage des alertes de course ; `null` : section masquée.
+  final TripAlerts? alerts;
 
   final ProfileService profiles;
   final List<Place> savedPlaces;
@@ -84,6 +90,36 @@ class _AccountTabState extends State<AccountTab> {
                     ),
               ],
             ),
+            if (widget.alerts case final alerts?) ...[
+              const SizedBox(height: 24),
+              const _SectionTitle('Notifications'),
+              ListenableBuilder(
+                listenable: alerts,
+                builder: (context, _) => _Group(
+                  children: [
+                    _SwitchRow(
+                      key: const Key('trip-alerts'),
+                      icon: Icons.notifications_none_rounded,
+                      title: 'Étapes de la course',
+                      subtitle: 'Transporteur en route, arrivé, livraison',
+                      value: alerts.enabled,
+                      onChanged: alerts.setEnabled,
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  'Si rien n\'arrive, autorisez aussi CORSO dans les réglages '
+                  'de notifications du téléphone.',
+                  style: CorsoFonts.manrope(
+                    size: 15,
+                    color: CorsoColors.asphalt,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             _Group(
               children: [
@@ -335,6 +371,73 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Semantics(button: true, child: row),
+    );
+  }
+}
+
+/// Ligne avec interrupteur (switch iOS sur iPhone) ; toute la ligne bascule.
+class _SwitchRow extends StatelessWidget {
+  const _SwitchRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.onChanged,
+    this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            child: Row(
+              children: [
+                Icon(icon, color: CorsoColors.orangeDark),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: CorsoFonts.manrope(
+                          size: 17,
+                          weight: FontWeight.w700,
+                          color: CorsoColors.navy,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          style: CorsoFonts.manrope(
+                            size: 15,
+                            color: CorsoColors.asphalt,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Switch.adaptive(
+                  value: value,
+                  activeTrackColor: CorsoColors.orange,
+                  onChanged: onChanged,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

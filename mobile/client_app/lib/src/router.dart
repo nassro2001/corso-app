@@ -19,6 +19,7 @@ import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
 import 'order/tracking_screen.dart';
 import 'order/trip.dart';
+import 'notifications/trip_alerts.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
@@ -29,6 +30,7 @@ GoRouter buildRouter({
   CourseService? courses,
   OrderDraft? draft,
   TripController? trip,
+  TripAlerts? alerts,
   LocationService location = const FakeLocationService(),
   bool googleMaps = false,
   String initialLocation = '/',
@@ -83,6 +85,7 @@ GoRouter buildRouter({
           courses: courseService,
           trip: course,
           places: placeSearch,
+          alerts: alerts,
         ),
       ),
       GoRoute(
