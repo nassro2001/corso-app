@@ -24,6 +24,11 @@ enum MapPickPurpose {
     'Livraison',
     'Livrer ici',
     'Placez le repère sur le lieu de livraison',
+  ),
+  saved(
+    'Adresse',
+    'Choisir ce lieu',
+    'Placez le repère sur l\'adresse à enregistrer',
   );
 
   const MapPickPurpose(this.label, this.action, this.hint);

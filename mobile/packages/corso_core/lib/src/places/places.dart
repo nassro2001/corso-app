@@ -106,7 +106,23 @@ class Place {
 }
 
 abstract interface class PlaceSearch {
+  /// Adresses enregistrées par le client, dans l'ordre d'ajout (dernière
+  /// liste chargée, voir [loadSaved]).
   List<Place> get saved;
+
+  /// Recharge les adresses enregistrées. Lève [ApiException].
+  Future<List<Place>> loadSaved();
+
+  /// Enregistre [place] (avec sa position) sous le nom [label]. Lève
+  /// [ApiException] (`HORS_ZONE`, `TROP_D_ADRESSES`…).
+  Future<Place> savePlace(Place place, String label);
+
+  /// Renomme une adresse enregistrée. Lève [ApiException].
+  Future<Place> renameSaved(String id, String label);
+
+  /// Supprime une adresse enregistrée. Lève [ApiException].
+  Future<void> removeSaved(String id);
+
   List<Place> get recent;
 
   /// Suggestions pour [query] ; elles peuvent être sans position.
@@ -121,6 +137,15 @@ abstract interface class PlaceSearch {
   /// `RECHERCHE_INDISPONIBLE`, `RESEAU`).
   Future<Place> reverse(LatLng at);
 }
+
+/// Adresses enregistrées, au plus, par compte.
+const maxSaved = 20;
+
+const _savedNotFound = ApiException(
+  statusCode: 404,
+  code: 'ADRESSE_INTROUVABLE',
+  message: 'Adresse enregistrée introuvable.',
+);
 
 /// Identifiant d'un point posé sur la carte.
 String mapPointId(LatLng at) =>
@@ -193,18 +218,60 @@ class FakePlaceSearch implements PlaceSearch {
   ];
 
   @override
-  Place? byId(String id) {
+  Place? byId(String id) => _byId(id);
+
+  Place? _byId(String id) {
     for (final p in _places) {
       if (p.id == id) return p;
     }
     return null;
   }
 
-  @override
-  List<Place> get saved => [
-    byId('ziyop')!.withLabel('Entrepôt Yopougon'),
-    byId('port')!.withLabel('Port, Vridi'),
+  late final List<Place> _saved = [
+    _byId('ziyop')!.withLabel('Entrepôt Yopougon'),
+    _byId('port')!.withLabel('Port, Vridi'),
   ];
+  var _savedCount = 0;
+
+  @override
+  List<Place> get saved => List.unmodifiable(_saved);
+
+  @override
+  Future<List<Place>> loadSaved() async => saved;
+
+  @override
+  Future<Place> savePlace(Place place, String label) async {
+    if (_saved.length >= maxSaved) {
+      throw const ApiException(
+        statusCode: 429,
+        code: 'TROP_D_ADRESSES',
+        message: 'Vous avez déjà 20 adresses.',
+      );
+    }
+    final saved = Place(
+      id: 'enr-${++_savedCount}',
+      name: place.name,
+      area: place.area,
+      position: place.position,
+      km: place.km,
+      label: label.trim(),
+    );
+    _saved.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<Place> renameSaved(String id, String label) async {
+    final i = _saved.indexWhere((p) => p.id == id);
+    if (i < 0) throw _savedNotFound;
+    return _saved[i] = _saved[i].withLabel(label.trim());
+  }
+
+  @override
+  Future<void> removeSaved(String id) async {
+    if (!_saved.any((p) => p.id == id)) throw _savedNotFound;
+    _saved.removeWhere((p) => p.id == id);
+  }
 
   @override
   List<Place> get recent => [byId('adjame')!, byId('riviera')!];
@@ -254,8 +321,7 @@ String normalizeForSearch(String text) {
 }
 
 /// Recherche d'adresse Google Places, relayée par le serveur CORSO (la clé
-/// Google n'est jamais dans l'appli). Les adresses enregistrées viendront
-/// du serveur ; en attendant, celles d'exemple.
+/// Google n'est jamais dans l'appli). Adresses enregistrées : `/adresses`.
 class ApiPlaceSearch implements PlaceSearch {
   ApiPlaceSearch({
     required this.api,
@@ -284,15 +350,100 @@ class ApiPlaceSearch implements PlaceSearch {
         .replaceAll('=', '');
   }
 
+  List<Place> _saved = const [];
+
   @override
-  List<Place> get saved => _examples.saved;
+  List<Place> get saved => _saved;
+
+  Place _fromSaved(Map<String, dynamic> p) {
+    final position = LatLng(
+      (p['lat'] as num).toDouble(),
+      (p['lng'] as num).toDouble(),
+    );
+    return Place(
+      id: p['id'] as String,
+      name: p['name'] as String,
+      area: p['area'] as String? ?? '',
+      position: position,
+      km: (estimateRoadKm(origin(), position) * 10).round() / 10,
+      label: p['label'] as String,
+    );
+  }
+
+  @override
+  Future<List<Place>> loadSaved() async {
+    final body = await session.authorized(
+      (token) => api.get('/adresses', bearer: token),
+    );
+    return _saved = List.unmodifiable([
+      for (final p
+          in (body['places'] as List<dynamic>).cast<Map<String, dynamic>>())
+        _fromSaved(p),
+    ]);
+  }
+
+  @override
+  Future<Place> savePlace(Place place, String label) async {
+    final at = place.position!;
+    final saved = _fromSaved(
+      await session.authorized(
+        (token) => api.post(
+          '/adresses',
+          body: {
+            'label': label.trim(),
+            'name': place.name,
+            'area': place.area,
+            'lat': at.lat,
+            'lng': at.lng,
+          },
+          bearer: token,
+        ),
+      ),
+    );
+    _saved = List.unmodifiable([..._saved, saved]);
+    return saved;
+  }
+
+  @override
+  Future<Place> renameSaved(String id, String label) async {
+    final renamed = _fromSaved(
+      await session.authorized(
+        (token) => api.patch(
+          '/adresses/${Uri.encodeComponent(id)}',
+          body: {'label': label.trim()},
+          bearer: token,
+        ),
+      ),
+    );
+    _saved = List.unmodifiable([
+      for (final p in _saved) p.id == id ? renamed : p,
+    ]);
+    return renamed;
+  }
+
+  @override
+  Future<void> removeSaved(String id) async {
+    await session.authorized(
+      (token) =>
+          api.delete('/adresses/${Uri.encodeComponent(id)}', bearer: token),
+    );
+    _saved = List.unmodifiable([
+      for (final p in _saved)
+        if (p.id != id) p,
+    ]);
+  }
 
   @override
   List<Place> get recent =>
       _recent.isEmpty ? _examples.recent : List.unmodifiable(_recent);
 
   @override
-  Place? byId(String id) => _known[id] ?? _examples.byId(id);
+  Place? byId(String id) {
+    for (final p in _saved) {
+      if (p.id == id) return p;
+    }
+    return _known[id] ?? _examples.byId(id);
+  }
 
   @override
   Future<List<Place>> search(String query) async {

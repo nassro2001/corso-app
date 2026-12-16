@@ -49,4 +49,21 @@ void main() {
     expect(point.id, mapPointId(near));
     expect(point.km, isNotNull);
   });
+
+  test('saved addresses: add, rename, remove', () async {
+    final places = FakePlaceSearch();
+    expect(places.saved, hasLength(2));
+    final home = await places.savePlace(places.byId('riviera')!, ' Maison ');
+    expect(home.label, 'Maison');
+    expect(home.position, isNotNull);
+    expect(places.saved.last.id, home.id);
+    await places.renameSaved(home.id, 'Chez moi');
+    expect(places.saved.last.label, 'Chez moi');
+    await places.removeSaved(home.id);
+    expect(places.saved, hasLength(2));
+    await expectLater(
+      places.removeSaved(home.id),
+      throwsA(isA<ApiException>()),
+    );
+  });
 }

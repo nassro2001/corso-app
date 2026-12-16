@@ -302,7 +302,7 @@ class _HomeShellState extends State<HomeShell> {
                 _BelowStatusBar(
                   AccountTab(
                     profiles: widget.profiles,
-                    savedPlaces: widget.places?.saved ?? const [],
+                    places: widget.places,
                     contact: _contactLabel(widget.auth.verifiedContact),
                     bottomInset: navSpace,
                     onLogout: _logout,

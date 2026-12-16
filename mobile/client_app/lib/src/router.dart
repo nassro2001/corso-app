@@ -17,6 +17,7 @@ import 'order/order_draft.dart';
 import 'order/pickup_screen.dart';
 import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
+import 'home/saved_place_screen.dart';
 import 'order/quote_screen.dart';
 import 'order/tracking_screen.dart';
 import 'order/trip.dart';
@@ -147,6 +148,11 @@ GoRouter buildRouter({
           courses: courseService,
           trip: course,
         ),
+      ),
+      GoRoute(
+        path: '/adresses/nouvelle',
+        builder: (context, state) =>
+            SavedPlaceScreen(places: placeSearch, start: order.pickup),
       ),
       GoRoute(
         path: '/devis',

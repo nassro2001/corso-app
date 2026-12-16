@@ -91,6 +91,12 @@ class CorsoApiClient {
     String? bearer,
   }) => _send('PUT', path, body: body, bearer: bearer);
 
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, Object?>? body,
+    String? bearer,
+  }) => _send('PATCH', path, body: body, bearer: bearer);
+
   Future<Map<String, dynamic>> delete(String path, {String? bearer}) =>
       _send('DELETE', path, bearer: bearer);
 
