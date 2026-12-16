@@ -29,7 +29,11 @@ void main() {
     auth = FakeAuthService();
     profiles = FakeProfileService();
     offers = FakeOfferService(latency: const Duration(milliseconds: 400));
-    courses = FakeCourseService(latency: const Duration(milliseconds: 400));
+    // Historique fictif : de quoi essayer les filtres de l'onglet Courses.
+    courses = FakeCourseService(
+      latency: const Duration(milliseconds: 400),
+      initial: sampleCourseHistory(DateTime.now()),
+    );
     quotes = FakeQuoteService(latency: const Duration(milliseconds: 400));
   } else {
     // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
