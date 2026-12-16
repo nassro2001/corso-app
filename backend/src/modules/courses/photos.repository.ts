@@ -20,7 +20,7 @@ export class PhotosRepository {
   ): Promise<string> {
     await this.pool.query(
       `DELETE FROM courses.goods_photos
-        WHERE owner_id = $1 AND course_id IS NULL
+        WHERE owner_id = $1 AND course_id IS NULL AND quote_request_id IS NULL
           AND created_at < now() - interval '1 day'`,
       [ownerId],
     );
@@ -36,7 +36,7 @@ export class PhotosRepository {
   async countPending(ownerId: string): Promise<number> {
     const { rows } = await this.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM courses.goods_photos
-        WHERE owner_id = $1 AND course_id IS NULL`,
+        WHERE owner_id = $1 AND course_id IS NULL AND quote_request_id IS NULL`,
       [ownerId],
     );
     return Number(rows[0].n);
@@ -46,7 +46,8 @@ export class PhotosRepository {
   async countAttachable(ownerId: string, ids: string[]): Promise<number> {
     const { rows } = await this.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM courses.goods_photos
-        WHERE id = ANY($1::uuid[]) AND owner_id = $2 AND course_id IS NULL`,
+        WHERE id = ANY($1::uuid[]) AND owner_id = $2 AND course_id IS NULL
+          AND quote_request_id IS NULL`,
       [ids, ownerId],
     );
     return Number(rows[0].n);

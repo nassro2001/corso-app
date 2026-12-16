@@ -54,6 +54,10 @@
     {
       "key": "photoId",
       "value": ""
+    },
+    {
+      "key": "quoteId",
+      "value": ""
     }
   ],
   "item": [
@@ -1084,6 +1088,157 @@
             }
           ],
           "body": "{\n  \"statusCode\": 404,\n  \"error\": \"PHOTO_INTROUVABLE\",\n  \"message\": \"Photo introuvable.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "8. Demander un devis",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set(\"quoteId\", pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/devis",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"pickup\": {\n    \"label\": \"Zone 4, Marcory\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Riviera 3\",\n    \"area\": \"Cocody, Abidjan\",\n    \"lat\": 5.3698,\n    \"lng\": -3.9478\n  },\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_5T\",\n  \"trips\": 2,\n  \"handlers\": 2,\n  \"scheduledAt\": \"2026-12-20T08:00:00.000Z\",\n  \"description\": \"Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\\n2e étage sans ascenseur.\",\n  \"photoIds\": []\n}"
+        },
+        "description": "Chargement particulier (déménagement, plusieurs trajets, machine…) que les offres immédiates ne couvrent pas. description : 10 à 1000 caractères, retours à la ligne permis. vehicle : null si le client laisse choisir. trips : 1 à 20 ; handlers : 0 à 10 ; scheduledAt : null = dès que possible. photoIds : envoyées avant (6b), 4 au plus. 5 demandes ouvertes au plus. Enregistre quoteId."
+      },
+      "response": [
+        {
+          "name": "Demande envoyée",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"3c9e7f1a-2b4d-4e6f-8a1c-5d7e9f0b2c4a\",\n  \"status\": \"OPEN\",\n  \"pickup\": {\n    \"label\": \"Zone 4, Marcory\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Riviera 3\",\n    \"area\": \"Cocody, Abidjan\",\n    \"lat\": 5.3698,\n    \"lng\": -3.9478\n  },\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_5T\",\n  \"trips\": 2,\n  \"handlers\": 2,\n  \"scheduledAt\": \"2026-12-20T08:00:00.000Z\",\n  \"description\": \"Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\\n2e étage sans ascenseur.\",\n  \"photoIds\": [],\n  \"createdAt\": \"2026-12-16T11:30:00.000Z\",\n  \"updatedAt\": \"2026-12-16T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Hors zone",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Date passée",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"DATE_PASSEE\",\n  \"message\": \"Cette date est passée. Choisissez une date à venir.\"\n}"
+        },
+        {
+          "name": "Trop de demandes",
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 429,\n  \"error\": \"TROP_DE_DEVIS\",\n  \"message\": \"Vous avez déjà 5 demandes de devis en attente. Retirez-en une pour en envoyer une autre.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "8b. Mes demandes de devis",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/devis",
+        "description": "Les 50 dernières, la plus récente d’abord."
+      },
+      "response": [
+        {
+          "name": "Liste",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"quoteRequests\": [\n    {\n      \"id\": \"3c9e7f1a-2b4d-4e6f-8a1c-5d7e9f0b2c4a\",\n      \"status\": \"OPEN\",\n      \"pickup\": {\n        \"label\": \"Zone 4, Marcory\",\n        \"lat\": 5.2939,\n        \"lng\": -3.9862\n      },\n      \"dropoff\": {\n        \"name\": \"Riviera 3\",\n        \"area\": \"Cocody, Abidjan\",\n        \"lat\": 5.3698,\n        \"lng\": -3.9478\n      },\n      \"goods\": \"FURNITURE\",\n      \"vehicle\": \"TRUCK_5T\",\n      \"trips\": 2,\n      \"handlers\": 2,\n      \"scheduledAt\": \"2026-12-20T08:00:00.000Z\",\n      \"description\": \"Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\\n2e étage sans ascenseur.\",\n      \"photoIds\": [],\n      \"createdAt\": \"2026-12-16T11:30:00.000Z\",\n      \"updatedAt\": \"2026-12-16T11:30:00.000Z\"\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "8c. Retirer une demande de devis",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/devis/{{quoteId}}/annulation",
+        "description": "Possible tant que la demande est ouverte (OPEN)."
+      },
+      "response": [
+        {
+          "name": "Retirée",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"3c9e7f1a-2b4d-4e6f-8a1c-5d7e9f0b2c4a\",\n  \"status\": \"CANCELLED\",\n  \"pickup\": {\n    \"label\": \"Zone 4, Marcory\",\n    \"lat\": 5.2939,\n    \"lng\": -3.9862\n  },\n  \"dropoff\": {\n    \"name\": \"Riviera 3\",\n    \"area\": \"Cocody, Abidjan\",\n    \"lat\": 5.3698,\n    \"lng\": -3.9478\n  },\n  \"goods\": \"FURNITURE\",\n  \"vehicle\": \"TRUCK_5T\",\n  \"trips\": 2,\n  \"handlers\": 2,\n  \"scheduledAt\": \"2026-12-20T08:00:00.000Z\",\n  \"description\": \"Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\\n2e étage sans ascenseur.\",\n  \"photoIds\": [],\n  \"createdAt\": \"2026-12-16T11:30:00.000Z\",\n  \"updatedAt\": \"2026-12-16T11:30:00.000Z\"\n}"
+        },
+        {
+          "name": "Déjà close",
+          "status": "Conflict",
+          "code": 409,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 409,\n  \"error\": \"DEVIS_CLOS\",\n  \"message\": \"Cette demande est déjà retirée ou close.\"\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"DEVIS_INTROUVABLE\",\n  \"message\": \"Demande de devis introuvable.\"\n}"
         }
       ]
     }

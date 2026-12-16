@@ -121,7 +121,8 @@ export class CoursesRepository {
       }
       await client.query(
         `UPDATE courses.goods_photos SET course_id = $1
-          WHERE id = ANY($2::uuid[]) AND owner_id = $3 AND course_id IS NULL`,
+          WHERE id = ANY($2::uuid[]) AND owner_id = $3 AND course_id IS NULL
+            AND quote_request_id IS NULL`,
         [rows[0].id, course.photoIds, course.clientId],
       );
       const withPhotos = await client.query<CourseRow>(

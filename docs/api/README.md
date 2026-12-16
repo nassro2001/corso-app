@@ -43,6 +43,9 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/courses` | oui (client) | Mes commandes (50 dernières) |
 | GET | `/api/courses/:id` | oui (client) | Une commande (404 pour celle d’un autre client) |
 | POST | `/api/courses/:id/annulation` | oui (client) | Annuler jusqu’au chargement |
+| POST | `/api/devis` | oui (client) | Demander un devis (chargement particulier, plusieurs trajets) ; 5 demandes ouvertes au plus |
+| GET | `/api/devis` | oui (client) | Mes demandes de devis (50 dernières) |
+| POST | `/api/devis/:id/annulation` | oui (client) | Retirer une demande encore ouverte |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
 

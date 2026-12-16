@@ -75,6 +75,11 @@ export class CoursesAccountDeletion
         'DELETE FROM courses.goods_photos WHERE owner_id = $1',
         [userId],
       );
+      // Demandes de devis : rien d'engagé, tout est effacé (photos comprises).
+      await client.query(
+        'DELETE FROM courses.quote_requests WHERE client_id = $1',
+        [userId],
+      );
       await client.query(
         `UPDATE courses.courses
             SET pickup_label = 'Adresse effacée', dropoff_name = 'Adresse effacée',

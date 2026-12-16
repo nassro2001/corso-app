@@ -702,6 +702,134 @@
         ]
       }
     },
+    "/api/devis": {
+      "post": {
+        "description": "Le client décrit son chargement (10 à 1000 caractères), le trajet, le nombre de trajets et la date. Les transporteurs répondent avec un prix. 5 demandes ouvertes au plus.",
+        "operationId": "QuotesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Demande envoyée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE, HORS_ZONE (chargement ou livraison hors de Côte d’Ivoire), DATE_PASSEE, ou PHOTO_INTROUVABLE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "429": {
+            "description": "TROP_DE_DEVIS : déjà 5 demandes ouvertes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demander un devis",
+        "tags": [
+          "Devis"
+        ]
+      },
+      "get": {
+        "description": "Les 50 dernières, de la plus récente à la plus ancienne.",
+        "operationId": "QuotesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes demandes de devis",
+        "tags": [
+          "Devis"
+        ]
+      }
+    },
+    "/api/devis/{id}/annulation": {
+      "post": {
+        "description": "Possible tant que la demande est ouverte (OPEN).",
+        "operationId": "QuotesController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Demande retirée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "DEVIS_INTROUVABLE (y compris la demande d’un autre client)."
+          },
+          "409": {
+            "description": "DEVIS_CLOS : demande déjà retirée ou close."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une demande de devis",
+        "tags": [
+          "Devis"
+        ]
+      }
+    },
     "/api/offres": {
       "post": {
         "description": "Calcule le trajet, puis le prix de chaque transporteur disponible avec SES propres tarifs (CORSO n’impose pas de prix). Seuls les transporteurs vérifiés, à moins de 50 km du chargement et avec un véhicule assez grand sont proposés. Les offres sont enregistrées 15 min : la commande en désigne une par son id, le prix ne vient jamais de l’appli.",
@@ -1544,6 +1672,233 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "CreateQuoteBody": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "object",
+            "example": {
+              "label": "Zone 4, Marcory",
+              "lat": 5.2939,
+              "lng": -3.9862
+            }
+          },
+          "dropoff": {
+            "type": "object",
+            "example": {
+              "name": "Riviera 3",
+              "area": "Cocody, Abidjan",
+              "lat": 5.3698,
+              "lng": -3.9478
+            }
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "nullable": true,
+            "example": "TRUCK_5T"
+          },
+          "trips": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 1
+          },
+          "handlers": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 0
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-20T08:00:00.000Z"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000,
+            "example": "Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\n2e étage sans ascenseur."
+          },
+          "photoIds": {
+            "description": "Photos envoyées avant par POST /api/photos (4 au plus).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pickup",
+          "dropoff",
+          "goods",
+          "description"
+        ]
+      },
+      "QuoteDropoff": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Riviera 3"
+          },
+          "area": {
+            "type": "string",
+            "example": "Cocody, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3698
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9478
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "lat",
+          "lng"
+        ]
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3c9e7f1a-2b4d-4e6f-8a1c-5d7e9f0b2c4a"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CANCELLED",
+              "CLOSED"
+            ],
+            "example": "OPEN",
+            "description": "OPEN : les transporteurs peuvent répondre ; CANCELLED : retirée par le client ; CLOSED : devis accepté ou demande expirée."
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PlacePoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/QuoteDropoff"
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "nullable": true,
+            "example": "TRUCK_5T",
+            "description": "Véhicule souhaité ; null si le client laisse choisir."
+          },
+          "trips": {
+            "type": "number",
+            "example": 2
+          },
+          "handlers": {
+            "type": "number",
+            "example": 2
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-20T08:00:00.000Z"
+          },
+          "description": {
+            "type": "string",
+            "example": "Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\n2e étage sans ascenseur."
+          },
+          "photoIds": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-16T11:30:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-16T11:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "pickup",
+          "dropoff",
+          "goods",
+          "vehicle",
+          "trips",
+          "handlers",
+          "scheduledAt",
+          "description",
+          "photoIds",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "QuoteListResponse": {
+        "type": "object",
+        "properties": {
+          "quoteRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteResponse"
+            }
+          }
+        },
+        "required": [
+          "quoteRequests"
         ]
       },
       "PointBody": {
