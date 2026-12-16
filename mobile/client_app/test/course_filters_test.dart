@@ -1,5 +1,6 @@
 import 'package:corso_client/src/home/course_filters.dart';
 import 'package:corso_client/src/home/courses_tab.dart';
+import 'package:corso_client/src/widgets/live_route.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -90,6 +91,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: corsoTheme(),
+          // Course en cours animée en boucle : animations réduites pour
+          // que pumpAndSettle aboutisse.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
           home: Scaffold(
             body: CoursesTab(
               courses: FakeCourseService(
@@ -187,6 +194,15 @@ void main() {
       expect(find.byTooltip('Code copié'), findsNothing);
     });
 
+    testWidgets('only the ongoing course shows the live route', (tester) async {
+      await open(tester);
+      expect(find.byType(LiveRoute), findsOneWidget);
+      expect(
+        find.descendant(of: card('demo-1'), matching: find.byType(LiveRoute)),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('an empty scope offers to show everything', (tester) async {
       tester.view.physicalSize = const Size(390, 844) * 3;
       tester.view.devicePixelRatio = 3;
@@ -194,6 +210,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: corsoTheme(),
+          // Course en cours animée en boucle : animations réduites pour
+          // que pumpAndSettle aboutisse.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
           home: Scaffold(
             body: CoursesTab(
               courses: FakeCourseService(

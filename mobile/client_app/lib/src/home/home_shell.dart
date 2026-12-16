@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../widgets/live_route.dart';
 import '../order/order_draft.dart';
 import '../location/location_service.dart';
 import '../widgets/adaptive.dart';
@@ -263,6 +264,14 @@ class _HomeShellState extends State<HomeShell> {
                           (widget.trip?.follows(_active!.id) ?? false)
                       ? widget.trip!.stateLabel
                       : null,
+                  activeProgress: _active == null
+                      ? 0
+                      : courseProgress(
+                          _active!.state,
+                          phase: (widget.trip?.follows(_active!.id) ?? false)
+                              ? widget.trip!.phase
+                              : null,
+                        ),
                   onOpenActive: _openActive,
                 ),
                 widget.courses == null

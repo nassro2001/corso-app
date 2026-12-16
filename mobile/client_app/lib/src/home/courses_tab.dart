@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../widgets/adaptive.dart';
 import '../widgets/fade_slide_in.dart';
+import '../widgets/live_route.dart';
 import '../order/order_draft.dart';
 import '../order/trip.dart';
 import 'course_filters.dart';
@@ -296,6 +297,12 @@ class _CoursesTabState extends State<CoursesTab> {
       course: c,
       kind: kinds[c.id]!,
       label: _label(c),
+      progress: courseProgress(
+        c.state,
+        phase: (widget.trip?.follows(c.id) ?? false)
+            ? widget.trip!.phase
+            : null,
+      ),
       onTap: () => _open(c),
     );
     if (ongoing.isNotEmpty) {
@@ -876,7 +883,11 @@ class _CourseCard extends StatelessWidget {
     required this.onTap,
     required this.kind,
     this.label,
+    this.progress = 0,
   });
+
+  /// Avancée de la course en cours (petite route animée).
+  final double progress;
 
   /// En cours : encadrée en orange. Programmée : jour du chargement.
   final CourseKind kind;
@@ -918,22 +929,26 @@ class _CourseCard extends StatelessWidget {
             kind == CourseKind.delivered ? CourseState.delivered : c.state,
           );
     // Toute la carte s'ouvre : détail, code, suivi ou annulation.
-    return Material(
-      color: CorsoColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: active ? CorsoColors.orange : CorsoColors.border,
-          width: 2,
+    // En cours : la bordure orange respire doucement.
+    return BreathingBorder(
+      enabled: active,
+      child: Material(
+        color: CorsoColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: active ? CorsoColors.orange : CorsoColors.border,
+            width: 2,
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('course-${c.id}'),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: _content(c, active, chipBg, chipFg),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('course-${c.id}'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: _content(c, active, chipBg, chipFg),
+          ),
         ),
       ),
     );
@@ -993,6 +1008,10 @@ class _CourseCard extends StatelessWidget {
             ),
           ],
         ),
+        if (active) ...[
+          const SizedBox(height: 10),
+          LiveRoute(progress: progress),
+        ],
         const SizedBox(height: 12),
         // Statut à gauche, code de livraison à droite ; passe à la ligne
         // si l'écran est étroit ou le texte agrandi.
