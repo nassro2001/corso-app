@@ -13,6 +13,7 @@ import 'order/destination_screen.dart';
 import 'order/goods_screen.dart';
 import 'order/offers_screen.dart';
 import 'order/order_draft.dart';
+import 'order/pickup_screen.dart';
 import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
 import 'order/tracking_screen.dart';
@@ -99,6 +100,11 @@ GoRouter buildRouter({
           draft: order,
           initialPlaceId: state.extra is String ? state.extra! as String : null,
         ),
+      ),
+      GoRoute(
+        path: '/chargement',
+        builder: (context, state) =>
+            PickupScreen(places: placeSearch, draft: order, location: location),
       ),
       GoRoute(
         path: '/demande',

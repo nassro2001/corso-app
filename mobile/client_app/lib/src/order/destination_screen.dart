@@ -119,6 +119,14 @@ class _DestinationScreenState extends State<DestinationScreen> {
     _focus.requestFocus();
   }
 
+  Future<void> _editPickup() async {
+    _focus.unfocus();
+    await context.push<void>('/chargement');
+    if (!mounted) return;
+    // Distance recalculée depuis le nouveau lieu de chargement.
+    setState(() => _pick = _pick?.from(widget.draft.pickup));
+  }
+
   void _notYet(String what) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -187,8 +195,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                       autofocus: _pick == null,
                       onChanged: _onQuery,
                       onClear: _clear,
-                      onEditOrigin: () =>
-                          _notYet('Le changement du lieu de chargement'),
+                      onEditOrigin: _editPickup,
                     ),
                   ),
                   Expanded(
@@ -249,7 +256,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           item(
-            _PlaceRow(
+            PlaceRow(
               icon: Icons.location_on_outlined,
               iconColor: CorsoColors.orangeDark,
               iconBackground: CorsoColors.orangeSoft,
@@ -258,20 +265,20 @@ class _DestinationScreenState extends State<DestinationScreen> {
               onTap: () => _notYet('Le choix sur la carte'),
             ),
           ),
-          item(const _SectionTitle('Enregistrées')),
+          item(const PlaceSectionTitle('Enregistrées')),
           for (final p in widget.places.saved)
             item(
-              _PlaceRow(
+              PlaceRow(
                 icon: Icons.star_outline_rounded,
                 title: p.label ?? p.name,
                 subtitle: '${p.name} · ${p.area}',
                 onTap: () => _choose(p),
               ),
             ),
-          item(const _SectionTitle('Récentes')),
+          item(const PlaceSectionTitle('Récentes')),
           for (final p in widget.places.recent)
             item(
-              _PlaceRow(
+              PlaceRow(
                 icon: Icons.history_rounded,
                 title: p.name,
                 subtitle: p.area,
@@ -313,7 +320,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         for (final p in _results)
-          _PlaceRow(
+          PlaceRow(
             icon: Icons.location_on_outlined,
             title: p.name,
             subtitle: p.area,
@@ -533,8 +540,8 @@ class _Dot extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class PlaceSectionTitle extends StatelessWidget {
+  const PlaceSectionTitle(this.text, {super.key});
 
   final String text;
 
@@ -555,8 +562,9 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({
+class PlaceRow extends StatelessWidget {
+  const PlaceRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

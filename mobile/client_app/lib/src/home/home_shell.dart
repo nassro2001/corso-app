@@ -142,9 +142,12 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _locate() async {
-    if (widget.draft.pickupFromGps) return;
+    if (widget.draft.pickupFromGps || widget.draft.pickupChosen) return;
     final here = await widget.location.current();
-    if (here != null && mounted) widget.draft.setPickupFromGps(here);
+    // Le client a pu choisir son lieu de chargement pendant la recherche GPS.
+    if (here != null && mounted && !widget.draft.pickupChosen) {
+      widget.draft.setPickupFromGps(here);
+    }
   }
 
   Future<void> _loadProfile() async {

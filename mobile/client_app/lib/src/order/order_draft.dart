@@ -21,12 +21,31 @@ class OrderDraft extends ChangeNotifier {
 
   /// Texte affiché pour le point de chargement.
   String get pickupLabel =>
-      _pickupFromGps ? 'Ma position actuelle' : 'Zone 4, Marcory';
+      _pickupName ??
+      (_pickupFromGps ? 'Ma position actuelle' : 'Zone 4, Marcory');
+  String? _pickupName;
 
-  void setPickupFromGps(LatLng position) => _set(() {
+  /// Le client a choisi lui-même le lieu de chargement : la position GPS
+  /// trouvée au démarrage ne le remplace plus.
+  bool get pickupChosen => _pickupChosen;
+  bool _pickupChosen = false;
+
+  void setPickupFromGps(LatLng position, {bool chosen = false}) => _set(() {
     _pickup = position;
     _destination = _destination?.from(position);
     _pickupFromGps = true;
+    _pickupName = null;
+    _pickupChosen = _pickupChosen || chosen;
+  });
+
+  /// Lieu de chargement choisi dans la liste ou la recherche ; [place] doit
+  /// avoir une position (voir [PlaceSearch.resolve]).
+  void setPickup(Place place) => _set(() {
+    _pickup = place.position!;
+    _destination = _destination?.from(_pickup);
+    _pickupFromGps = false;
+    _pickupName = place.label ?? place.name;
+    _pickupChosen = true;
   });
 
   Place? get destination => _destination;
