@@ -136,11 +136,11 @@ class _HomeTabState extends State<HomeTab> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.08),
+            color: CorsoColors.ink.withValues(alpha: 0.08),
             blurRadius: 24,
             offset: const Offset(0, -8),
           ),
@@ -246,7 +246,7 @@ class _Greeting extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(999),
         boxShadow: _floatingShadow,
       ),
@@ -257,8 +257,8 @@ class _Greeting extends StatelessWidget {
             width: 36,
             height: 36,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: CorsoColors.navy,
+            decoration: BoxDecoration(
+              color: CorsoColors.ink,
               shape: BoxShape.circle,
             ),
             child: p == null
@@ -300,7 +300,7 @@ class _Greeting extends StatelessWidget {
 
 final _floatingShadow = [
   BoxShadow(
-    color: CorsoColors.navy.withValues(alpha: 0.12),
+    color: CorsoColors.ink.withValues(alpha: 0.12),
     blurRadius: 16,
     offset: const Offset(0, 6),
   ),
@@ -329,7 +329,7 @@ class _RoundButton extends StatelessWidget {
         onPressed: onTap,
         tooltip: label,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: CorsoColors.surface,
           foregroundColor: CorsoColors.navy,
           minimumSize: const Size.square(48),
         ),
@@ -349,7 +349,7 @@ class _NearbyTrucks extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(999),
         boxShadow: _floatingShadow,
       ),
@@ -359,7 +359,7 @@ class _NearbyTrucks extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: CorsoColors.success,
               shape: BoxShape.circle,
             ),
@@ -396,7 +396,7 @@ class _RouteBox extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: Colors.white,
+            color: CorsoColors.surface,
             child: InkWell(
               onTap: () => onTap('Le choix du lieu de chargement'),
               child: ConstrainedBox(
@@ -472,10 +472,7 @@ class _RouteBox extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.search_rounded,
-                        color: CorsoColors.orangeDark,
-                      ),
+                      Icon(Icons.search_rounded, color: CorsoColors.orangeDark),
                     ],
                   ),
                 ),
@@ -500,14 +497,14 @@ class _Dot extends StatelessWidget {
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: origin ? CorsoColors.orangeSoft : CorsoColors.navy,
+        color: origin ? CorsoColors.orangeSoft : CorsoColors.ink,
         shape: BoxShape.circle,
       ),
       child: Container(
         width: 8,
         height: 8,
         decoration: BoxDecoration(
-          color: origin ? CorsoColors.orange : Colors.white,
+          color: origin ? CorsoColors.orange : CorsoColors.surface,
           borderRadius: BorderRadius.circular(origin ? 4 : 2),
         ),
       ),
@@ -587,7 +584,7 @@ class _ActiveCourse extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.local_shipping_outlined,
                   color: CorsoColors.orangeDark,
                 ),
@@ -615,10 +612,7 @@ class _ActiveCourse extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: CorsoColors.navy,
-                ),
+                Icon(Icons.chevron_right_rounded, color: CorsoColors.navy),
               ],
             ),
           ),

@@ -47,7 +47,7 @@ class _GoogleMapViewState extends State<GoogleMapView> {
 
   Future<void> _loadIcons() async {
     final pickup = await _dot(CorsoColors.orange);
-    final drop = await _dot(CorsoColors.navy, square: true);
+    final drop = await _dot(CorsoColors.ink, square: true);
     if (mounted) {
       setState(() {
         _pickupIcon = pickup;

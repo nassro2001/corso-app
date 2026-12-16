@@ -145,6 +145,10 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
       title: 'CORSO',
       debugShowCheckedModeBanner: false,
       theme: corsoTheme(),
+      // Mode sombre : suit le réglage du téléphone (pas d'interrupteur dans
+      // l'appli, Apple, Dark Mode).
+      darkTheme: corsoTheme(CorsoPalette.dark),
+      builder: (context, child) => CorsoAppearance(child: child!),
       // Appli en français : calendriers, horloge (24 h), libellés système.
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],

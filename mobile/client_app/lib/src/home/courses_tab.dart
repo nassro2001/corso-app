@@ -115,7 +115,7 @@ class _CoursesTabState extends State<CoursesTab> {
           SnackBar(
             content: Text(e.message),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
         return;
@@ -128,7 +128,9 @@ class _CoursesTabState extends State<CoursesTab> {
   Widget build(BuildContext context) {
     final courses = _courses;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: ColoredBox(
         color: CorsoColors.background,
         child: RefreshIndicator(
@@ -257,7 +259,7 @@ class _CourseCard extends StatelessWidget {
     );
     // Toute la carte s'ouvre : détail, code, suivi ou annulation.
     return Material(
-      color: Colors.white,
+      color: CorsoColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
@@ -455,7 +457,7 @@ class _QuoteCard extends StatelessWidget {
       key: Key('quote-${q.id}'),
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: CorsoColors.border),
       ),
@@ -464,7 +466,7 @@ class _QuoteCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.request_quote_outlined,
                 size: 20,
                 color: CorsoColors.orangeDark,

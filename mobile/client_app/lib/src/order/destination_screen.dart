@@ -105,7 +105,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -156,7 +156,9 @@ class _DestinationScreenState extends State<DestinationScreen> {
       });
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -529,7 +531,7 @@ class _Dot extends StatelessWidget {
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: origin ? CorsoColors.orangeSoft : CorsoColors.navy,
+        color: origin ? CorsoColors.orangeSoft : CorsoColors.ink,
         shape: BoxShape.circle,
       ),
       child: Container(
@@ -574,8 +576,8 @@ class PlaceRow extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.trailing,
-    this.iconColor = CorsoColors.navy,
-    this.iconBackground = CorsoColors.background,
+    this.iconColor,
+    this.iconBackground,
     this.divider = true,
   });
 
@@ -583,8 +585,8 @@ class PlaceRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? trailing;
-  final Color iconColor;
-  final Color iconBackground;
+  final Color? iconColor;
+  final Color? iconBackground;
   final bool divider;
   final VoidCallback onTap;
 
@@ -600,7 +602,7 @@ class PlaceRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           border: divider
-              ? const Border(bottom: BorderSide(color: Color(0xFFF0EEEA)))
+              ? Border(bottom: BorderSide(color: CorsoColors.divider))
               : null,
         ),
         child: Row(
@@ -609,10 +611,10 @@ class PlaceRow extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: iconBackground,
+                color: iconBackground ?? CorsoColors.background,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: iconColor),
+              child: Icon(icon, size: 20, color: iconColor ?? CorsoColors.navy),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -684,11 +686,11 @@ class _PickPanel extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottom + 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.16),
+            color: CorsoColors.ink.withValues(alpha: 0.16),
             blurRadius: 30,
             offset: const Offset(0, -10),
           ),
@@ -704,7 +706,7 @@ class _PickPanel extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: CorsoColors.navy,
+                  color: CorsoColors.ink,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
@@ -795,10 +797,7 @@ class _PickPanel extends StatelessWidget {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
-                  color: CorsoColors.border,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: CorsoColors.border, width: 2),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),

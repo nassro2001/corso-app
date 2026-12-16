@@ -62,7 +62,7 @@ class _AccountTabState extends State<AccountTab> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -81,7 +81,7 @@ class _AccountTabState extends State<AccountTab> {
       context: context,
       showDragHandle: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CorsoColors.surface,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -166,7 +166,7 @@ class _AccountTabState extends State<AccountTab> {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CorsoColors.surface,
       builder: (context) => _EditProfileSheet(profiles: widget.profiles),
     );
     if (changed == true && mounted) {
@@ -181,7 +181,9 @@ class _AccountTabState extends State<AccountTab> {
   Widget build(BuildContext context) {
     final p = widget.profiles.current;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: ColoredBox(
         color: CorsoColors.background,
         child: ListView(
@@ -319,7 +321,7 @@ class _ProfileCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -330,7 +332,7 @@ class _ProfileCard extends StatelessWidget {
               ExcludeSemantics(
                 child: CircleAvatar(
                   radius: 30,
-                  backgroundColor: CorsoColors.navy,
+                  backgroundColor: CorsoColors.ink,
                   child: p == null
                       ? const Icon(Icons.person_outline, color: Colors.white)
                       : Text(
@@ -376,7 +378,7 @@ class _ProfileCard extends StatelessWidget {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
                 foregroundColor: CorsoColors.navy,
-                side: const BorderSide(color: CorsoColors.border, width: 2),
+                side: BorderSide(color: CorsoColors.border, width: 2),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -424,18 +426,18 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: CorsoColors.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
                 indent: 56,
-                color: Color(0xFFF0EEEA),
+                color: CorsoColors.divider,
               ),
             children[i],
           ],
@@ -451,14 +453,17 @@ class _Row extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
-    this.color = CorsoColors.navy,
+    this.color,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
-  final Color color;
+
+  /// Couleur du texte (rouge pour une action destructive) ; par défaut
+  /// celle du mode affiché.
+  final Color? color;
   final VoidCallback? onTap;
 
   @override
@@ -469,10 +474,7 @@ class _Row extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Icon(
-              icon,
-              color: color == CorsoColors.navy ? CorsoColors.orangeDark : color,
-            ),
+            Icon(icon, color: color ?? CorsoColors.orangeDark),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -483,7 +485,7 @@ class _Row extends StatelessWidget {
                     style: CorsoFonts.manrope(
                       size: 17,
                       weight: FontWeight.w700,
-                      color: color,
+                      color: color ?? CorsoColors.navy,
                     ),
                   ),
                   if (subtitle != null)

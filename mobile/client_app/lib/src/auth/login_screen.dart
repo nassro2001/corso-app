@@ -98,7 +98,9 @@ class _LoginScreenState extends State<LoginScreen> {
       color: CorsoColors.navy,
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           child: FillScrollView(
@@ -171,11 +173,11 @@ class _LoginScreenState extends State<LoginScreen> {
               FilledButton(
                 onPressed: _valid && !_sending ? _submit : null,
                 child: _sending
-                    ? const SizedBox.square(
+                    ? SizedBox.square(
                         dimension: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: CorsoColors.navy,
+                          color: CorsoColors.ink,
                         ),
                       )
                     : Text(
@@ -211,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Container(
           height: double.infinity,
           padding: const EdgeInsets.only(left: 14, right: 12),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               right: BorderSide(color: CorsoColors.border, width: 1.5),
             ),
@@ -309,7 +311,7 @@ class _Field extends StatelessWidget {
       height: 56,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: focused ? CorsoColors.orange : CorsoColors.fieldBorder,
@@ -495,7 +497,7 @@ class _RoadPainter extends CustomPainter {
     canvas.drawCircle(
       const Offset(44, 134),
       11,
-      Paint()..color = CorsoColors.navy,
+      Paint()..color = CorsoColors.ink,
     );
     canvas.drawCircle(const Offset(44, 134), 4, Paint()..color = Colors.white);
 
@@ -516,6 +518,7 @@ class _RoadPainter extends CustomPainter {
     // Camion.
     canvas.save();
     canvas.translate(150, 44);
+    // Camion : couleur du texte (bleu nuit en clair, clair en sombre).
     final navy = Paint()..color = CorsoColors.navy;
     canvas.drawRRect(
       RRect.fromRectAndRadius(

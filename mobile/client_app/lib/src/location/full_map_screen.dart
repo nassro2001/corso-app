@@ -47,13 +47,13 @@ class _FullMapScreenState extends State<FullMapScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Position introuvable. Activez la localisation du téléphone '
               'et autorisez CORSO à l\'utiliser.',
             ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
     }
@@ -132,10 +132,10 @@ class _MapButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: CorsoColors.surface,
       shape: const CircleBorder(),
       elevation: 3,
-      shadowColor: CorsoColors.navy.withValues(alpha: 0.3),
+      shadowColor: CorsoColors.ink.withValues(alpha: 0.3),
       child: IconButton(
         onPressed: onTap,
         tooltip: label,
@@ -165,11 +165,11 @@ class _PickupCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.15),
+            color: CorsoColors.ink.withValues(alpha: 0.15),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),

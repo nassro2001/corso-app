@@ -112,7 +112,7 @@ class _SuccessPainter extends CustomPainter {
       canvas.drawPath(
         metric.extractPath(0, metric.length * check),
         Paint()
-          ..color = CorsoColors.navy
+          ..color = CorsoColors.ink
           ..style = PaintingStyle.stroke
           ..strokeWidth = 7
           ..strokeCap = StrokeCap.round

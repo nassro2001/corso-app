@@ -186,7 +186,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -210,7 +210,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
               child: IgnorePointer(
                 child: Center(
                   child: _Pin(
-                    color: pickup ? CorsoColors.orange : CorsoColors.navy,
+                    color: pickup ? CorsoColors.orange : CorsoColors.ink,
                     lifted: _moving,
                   ),
                 ),
@@ -235,7 +235,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: CorsoColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: _shadow,
                       ),
@@ -344,7 +344,7 @@ class _MapPickScreenState extends State<MapPickScreen> {
 
 final _shadow = [
   BoxShadow(
-    color: CorsoColors.navy.withValues(alpha: 0.15),
+    color: CorsoColors.ink.withValues(alpha: 0.15),
     blurRadius: 20,
     offset: const Offset(0, 6),
   ),
@@ -399,10 +399,10 @@ class _RoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: CorsoColors.surface,
       shape: const CircleBorder(),
       elevation: 3,
-      shadowColor: CorsoColors.navy.withValues(alpha: 0.3),
+      shadowColor: CorsoColors.ink.withValues(alpha: 0.3),
       child: IconButton(
         onPressed: onTap,
         tooltip: label,
@@ -442,7 +442,7 @@ class _AddressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(22),
         boxShadow: _shadow,
       ),

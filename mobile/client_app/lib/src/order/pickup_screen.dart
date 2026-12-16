@@ -115,7 +115,7 @@ class _PickupScreenState extends State<PickupScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -124,7 +124,9 @@ class _PickupScreenState extends State<PickupScreen> {
   Widget build(BuildContext context) {
     final query = _query.text.trim();
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -293,10 +295,7 @@ class _SearchField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: 'Chercher une adresse de chargement',
         hintStyle: style.copyWith(color: CorsoColors.placeholder),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: CorsoColors.asphalt,
-        ),
+        prefixIcon: Icon(Icons.search_rounded, color: CorsoColors.asphalt),
         suffixIcon: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => controller.text.isEmpty

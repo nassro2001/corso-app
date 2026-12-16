@@ -26,14 +26,14 @@ enum MobileMoney {
     'Orange',
     'OM',
     Color(0xFFFF7900),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Composez #144*82# si le message ne s\'affiche pas.',
   ),
   mtn(
     'MTN',
     'MoMo',
     Color(0xFFFFCC00),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Validez la demande MTN MoMo reçue par notification.',
   ),
   moov(
@@ -47,7 +47,7 @@ enum MobileMoney {
     'Wave',
     'W',
     Color(0xFF1DC8F2),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Ouvrez Wave et validez le paiement en attente.',
   );
 

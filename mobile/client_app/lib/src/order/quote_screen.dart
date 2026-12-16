@@ -123,7 +123,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
     final vehicle = draft.vehicle;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: CorsoColors.navy,
         centerTitle: false,
@@ -222,8 +222,8 @@ class _QuoteScreenState extends State<QuoteScreen> {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: CorsoColors.surface,
           border: Border(top: BorderSide(color: CorsoColors.border)),
         ),
         child: SafeArea(
@@ -240,7 +240,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(top: 2),
                           child: Icon(
                             Icons.error_outline_rounded,
@@ -269,11 +269,11 @@ class _QuoteScreenState extends State<QuoteScreen> {
                   key: const Key('quote-send'),
                   onPressed: _canSend ? _send : null,
                   child: _sending
-                      ? const SizedBox.square(
+                      ? SizedBox.square(
                           dimension: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: Colors.white,
+                            color: CorsoColors.surface,
                           ),
                         )
                       : Text(
@@ -298,7 +298,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
         if (!didPop) _done();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
@@ -314,7 +314,7 @@ class _QuoteScreenState extends State<QuoteScreen> {
                       color: CorsoColors.orangeSoft,
                       borderRadius: BorderRadius.circular(26),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.request_quote_outlined,
                       color: CorsoColors.orangeDark,
                       size: 40,
@@ -524,7 +524,7 @@ class _Option extends StatelessWidget {
     selected: selected,
     inMutuallyExclusiveGroup: true,
     child: Material(
-      color: selected ? CorsoColors.orangeSoft : Colors.white,
+      color: selected ? CorsoColors.orangeSoft : CorsoColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
@@ -566,7 +566,7 @@ class _Option extends StatelessWidget {
                 ),
               ),
               if (selected)
-                const Icon(
+                Icon(
                   Icons.check_rounded,
                   size: 22,
                   color: CorsoColors.orangeDark,

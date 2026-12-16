@@ -12,7 +12,7 @@ void showNotYet(BuildContext context, String what) {
       SnackBar(
         content: Text('$what arrive à la prochaine étape.'),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: CorsoColors.navy,
+        backgroundColor: CorsoColors.ink,
       ),
     );
 }
@@ -40,8 +40,8 @@ class CarrierAvatar extends StatelessWidget {
             width: size,
             height: size,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: CorsoColors.navy,
+            decoration: BoxDecoration(
+              color: CorsoColors.ink,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -109,11 +109,11 @@ class MapPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
-        color: CorsoColors.navy,
+        color: CorsoColors.ink,
         borderRadius: BorderRadius.circular(999),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.3),
+            color: CorsoColors.ink.withValues(alpha: 0.3),
             blurRadius: 18,
             offset: const Offset(0, 8),
           ),
@@ -141,11 +141,11 @@ class TripSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.08),
+            color: CorsoColors.ink.withValues(alpha: 0.08),
             blurRadius: 24,
             offset: const Offset(0, -8),
           ),
@@ -240,7 +240,7 @@ class OutlineAction extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         foregroundColor: CorsoColors.navy,
-        side: const BorderSide(color: CorsoColors.border, width: 2),
+        side: BorderSide(color: CorsoColors.border, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: CorsoFonts.manrope(size: 15, weight: FontWeight.w700),
       ),

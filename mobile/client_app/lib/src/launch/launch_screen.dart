@@ -200,7 +200,11 @@ class _LaunchScreenState extends State<LaunchScreen>
                   offset: Offset(0, 12 * (1 - textIn)),
                   child: Column(
                     children: [
-                      const CorsoWordmark(size: 48, accent: Colors.white),
+                      const CorsoWordmark(
+                        size: 48,
+                        color: CorsoColors.ink,
+                        accent: Colors.white,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         tagline.toUpperCase(),

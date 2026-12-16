@@ -69,7 +69,7 @@ Future<_Source?> _chooseSource(BuildContext context) {
   return showModalBottomSheet<_Source>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Colors.white,
+    backgroundColor: CorsoColors.surface,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -123,10 +123,10 @@ class GoodsPhotosField extends StatelessWidget {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Ce format de photo n\'est pas pris en charge.'),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
     }
@@ -187,10 +187,10 @@ class _AddTile extends StatelessWidget {
       width: side,
       height: side,
       child: Material(
-        color: Colors.white,
+        color: CorsoColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: CorsoColors.fieldBorder),
+          side: BorderSide(color: CorsoColors.fieldBorder),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -203,7 +203,7 @@ class _AddTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.add_a_photo_outlined,
                   color: CorsoColors.orangeDark,
                   size: 26,
@@ -329,8 +329,8 @@ class _PhotoTile extends StatelessWidget {
                     child: Container(
                       width: 26,
                       height: 26,
-                      decoration: const BoxDecoration(
-                        color: CorsoColors.navy,
+                      decoration: BoxDecoration(
+                        color: CorsoColors.ink,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

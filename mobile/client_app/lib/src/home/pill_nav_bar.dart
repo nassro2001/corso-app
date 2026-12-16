@@ -64,11 +64,11 @@ class CommandNavBar extends StatelessWidget {
             Container(
               height: 72,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: CorsoColors.surface,
                 borderRadius: BorderRadius.circular(26),
                 boxShadow: [
                   BoxShadow(
-                    color: CorsoColors.navy.withValues(alpha: 0.16),
+                    color: CorsoColors.ink.withValues(alpha: 0.16),
                     blurRadius: 30,
                     offset: const Offset(0, 14),
                   ),
@@ -102,7 +102,7 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? CorsoColors.navy : const Color(0xFF8A8986);
+    final color = selected ? CorsoColors.navy : CorsoColors.tabInactive;
     return Semantics(
       button: true,
       selected: selected,
@@ -203,11 +203,7 @@ class _OrderButtonState extends State<_OrderButton> {
                   ),
                 ],
               ),
-              child: const Icon(
-                Icons.add_rounded,
-                size: 34,
-                color: CorsoColors.navy,
-              ),
+              child: Icon(Icons.add_rounded, size: 34, color: CorsoColors.navy),
             ),
           ),
         ),

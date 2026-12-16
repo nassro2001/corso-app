@@ -23,7 +23,9 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: CorsoColors.background,
         body: FillScrollView(
@@ -137,6 +139,7 @@ class _Header extends StatelessWidget {
                     markSize: 40,
                     withTile: false,
                     withRoadHighlight: true,
+                    textColor: CorsoColors.ink,
                     accent: Colors.white,
                     markKey: markKey,
                     showMark: showMark,
@@ -173,7 +176,7 @@ class _ExampleTrip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: CorsoColors.surface,
           borderRadius: BorderRadius.circular(24),
           boxShadow: const [
             BoxShadow(
@@ -229,7 +232,7 @@ class _ExampleTrip extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: CorsoColors.navy,
+                    color: CorsoColors.ink,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -305,7 +308,7 @@ class _Stop extends StatelessWidget {
       height: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: origin ? CorsoColors.orangeSoft : CorsoColors.navy,
+        color: origin ? CorsoColors.orangeSoft : CorsoColors.ink,
         shape: BoxShape.circle,
       ),
       child: Container(
@@ -347,11 +350,11 @@ class _Perk extends StatelessWidget {
         Container(
           width: 22,
           height: 22,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: CorsoColors.orangeSoft,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.check_rounded,
             size: 15,
             color: CorsoColors.orangeDark,

@@ -128,7 +128,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         if (!didPop) _back();
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        value: CorsoColors.isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: Scaffold(
           body: SafeArea(
             child: Column(
@@ -365,7 +367,7 @@ class _Segment extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const ColoredBox(color: CorsoColors.border),
+            ColoredBox(color: CorsoColors.border),
             TweenAnimationBuilder<double>(
               tween: Tween(end: filled ? 1 : 0),
               duration: const Duration(milliseconds: 450),
@@ -532,7 +534,7 @@ class _LabeledFieldState extends State<_LabeledField> {
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: CorsoColors.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: _focus.hasFocus
@@ -606,7 +608,7 @@ class _ChoiceCard extends StatelessWidget {
               curve: Curves.easeOut,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: selected ? CorsoColors.orangeSoft : Colors.white,
+                color: selected ? CorsoColors.orangeSoft : CorsoColors.surface,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: selected ? CorsoColors.orange : CorsoColors.border,
@@ -678,7 +680,7 @@ class _ChoiceCard extends StatelessWidget {
                         color: CorsoColors.orange,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.check_rounded,
                         size: 18,
                         color: CorsoColors.navy,
@@ -713,7 +715,7 @@ class _PrimaryButton extends StatelessWidget {
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 200),
         child: busy
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 key: ValueKey('busy'),
                 dimension: 22,
                 child: CircularProgressIndicator(
@@ -777,7 +779,7 @@ class _Done extends StatelessWidget {
             child: Column(
               children: [
                 _SummaryRow(label: 'Nom', value: fullName),
-                const Divider(height: 24, color: CorsoColors.border),
+                Divider(height: 24, color: CorsoColors.border),
                 _SummaryRow(label: 'Compte', value: account),
               ],
             ),

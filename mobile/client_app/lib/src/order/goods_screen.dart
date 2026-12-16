@@ -61,12 +61,12 @@ class _GoodsScreenState extends State<GoodsScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Cette heure est déjà passée : choisissez-en une autre.',
             ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
       return;
@@ -87,7 +87,7 @@ class _GoodsScreenState extends State<GoodsScreen> {
     final bigText = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: CorsoColors.navy,
         centerTitle: false,
@@ -286,7 +286,7 @@ class _Choice extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? CorsoColors.orangeSoft : Colors.white,
+        color: selected ? CorsoColors.orangeSoft : CorsoColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
@@ -314,7 +314,7 @@ class _Choice extends StatelessWidget {
                   Flexible(child: child),
                   if (selected) ...[
                     const SizedBox(width: 4),
-                    const Icon(
+                    Icon(
                       Icons.check_rounded,
                       size: 18,
                       color: CorsoColors.orangeDark,
@@ -438,8 +438,8 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: CorsoColors.surface,
         border: Border(top: BorderSide(color: CorsoColors.border)),
       ),
       child: SafeArea(

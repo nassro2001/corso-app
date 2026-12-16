@@ -177,7 +177,7 @@ class _CodeScreenState extends State<CodeScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CorsoColors.surface,
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -221,7 +221,9 @@ class _CodeScreenState extends State<CodeScreen> {
     final verified = _status == _Status.verified;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           child: FillScrollView(
@@ -322,7 +324,7 @@ class _CodeScreenState extends State<CodeScreen> {
                     if (_status == _Status.wrong)
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.error_outline_rounded,
                             size: 18,
                             color: CorsoColors.error,
@@ -360,7 +362,7 @@ class _CodeScreenState extends State<CodeScreen> {
                                     children: [
                                       TextSpan(
                                         text: _countdown,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: CorsoColors.navy,
                                           fontWeight: FontWeight.w700,
                                           fontVariations: [
@@ -548,7 +550,7 @@ class _OtpField extends StatelessWidget {
         i == (code.length < length ? code.length : length - 1);
 
     var border = CorsoColors.fieldBorder;
-    var fill = Colors.white;
+    var fill = CorsoColors.surface;
     if (digit.isNotEmpty) border = CorsoColors.navy;
     if (active) border = CorsoColors.orange;
     if (status == _Status.wrong) {

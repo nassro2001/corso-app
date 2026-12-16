@@ -147,7 +147,7 @@ class _SavedPlaceScreenState extends State<SavedPlaceScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -156,11 +156,13 @@ class _SavedPlaceScreenState extends State<SavedPlaceScreen> {
   Widget build(BuildContext context) {
     final place = _place;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: CorsoColors.surface,
           surfaceTintColor: Colors.transparent,
           foregroundColor: CorsoColors.navy,
           centerTitle: false,
@@ -260,10 +262,7 @@ class _SavedPlaceScreenState extends State<SavedPlaceScreen> {
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.location_on_rounded,
-                color: CorsoColors.orangeDark,
-              ),
+              Icon(Icons.location_on_rounded, color: CorsoColors.orangeDark),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -349,8 +348,8 @@ class _SavedPlaceScreenState extends State<SavedPlaceScreen> {
   }
 
   Widget _saveBar() => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: CorsoColors.surface,
       border: Border(top: BorderSide(color: CorsoColors.border)),
     ),
     child: SafeArea(
@@ -380,11 +379,11 @@ class _SavedPlaceScreenState extends State<SavedPlaceScreen> {
               key: const Key('saved-save'),
               onPressed: _canSave ? _save : null,
               child: _busy
-                  ? const SizedBox.square(
+                  ? SizedBox.square(
                       dimension: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.white,
+                        color: CorsoColors.surface,
                       ),
                     )
                   : const Text('Enregistrer l\'adresse'),
@@ -425,10 +424,7 @@ class _SearchField extends StatelessWidget {
       decoration: InputDecoration(
         hintText: 'Chercher l\'adresse',
         hintStyle: style.copyWith(color: CorsoColors.placeholder),
-        prefixIcon: const Icon(
-          Icons.search_rounded,
-          color: CorsoColors.asphalt,
-        ),
+        prefixIcon: Icon(Icons.search_rounded, color: CorsoColors.asphalt),
         suffixIcon: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => controller.text.isEmpty

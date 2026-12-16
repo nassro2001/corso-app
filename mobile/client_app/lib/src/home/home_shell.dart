@@ -182,7 +182,7 @@ class _HomeShellState extends State<HomeShell> {
           content: Text('$what arrive à la prochaine étape.'),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }

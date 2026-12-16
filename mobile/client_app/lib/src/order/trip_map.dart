@@ -159,7 +159,7 @@ class _TripMapPainter extends CustomPainter {
         )
         ..cubicTo(342.5, 302, 330, 313, 330, 313)
         ..close();
-      canvas.drawPath(pin, Paint()..color = CorsoColors.navy);
+      canvas.drawPath(pin, Paint()..color = CorsoColors.ink);
       canvas.drawCircle(
         const Offset(330, 292.5),
         4.5,
@@ -214,13 +214,13 @@ class _TripMapPainter extends CustomPainter {
     canvas.drawShadow(
       Path()
         ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(10))),
-      CorsoColors.navy,
+      CorsoColors.ink,
       6,
       false,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(rect, const Radius.circular(10)),
-      Paint()..color = CorsoColors.navy,
+      Paint()..color = CorsoColors.ink,
     );
     final o = rect.topLeft + const Offset(8, 9);
     canvas.drawRRect(
