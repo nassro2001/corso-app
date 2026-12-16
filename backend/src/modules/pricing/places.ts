@@ -157,8 +157,14 @@ export class GooglePlacesProvider implements PlacesProvider {
       this.logger.warn(`Google Geocoding : ${body.status}`);
       throw new PlacesUnavailable();
     }
+    // Un lieu sans adresse est souvent nommé par son plus code
+    // (« 8XPF+G8R, Abidjan ») : on passe aussi.
+    const plusCode = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]*/;
     const result = (body.results ?? []).find(
-      (r) => r.formatted_address && !r.types?.includes('plus_code'),
+      (r) =>
+        r.formatted_address &&
+        !r.types?.includes('plus_code') &&
+        !plusCode.test(r.formatted_address),
     );
     if (!result) return null;
     const parts = result.address_components ?? [];

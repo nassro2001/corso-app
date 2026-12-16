@@ -92,6 +92,12 @@ describe('GooglePlacesProvider', () => {
               address_components: [],
             },
             {
+              // Réponse réelle d'Abidjan : un lieu nommé par son plus code.
+              formatted_address: "8XPF+G8R, Abidjan, Côte d'Ivoire",
+              types: ['establishment', 'point_of_interest'],
+              address_components: [],
+            },
+            {
               formatted_address: "Rue des Jardins, Abidjan, Côte d'Ivoire",
               types: ['route'],
               address_components: [
