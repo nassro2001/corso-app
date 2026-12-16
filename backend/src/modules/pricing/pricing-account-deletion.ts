@@ -9,7 +9,8 @@ import {
 /**
  * Suppression de compte, part du module Tarification : les demandes et devis
  * jamais commandés sont effacés ; ceux d'une commande gardent leurs montants,
- * positions arrondies à 0,01° (environ 1 km).
+ * positions arrondies à 0,01° (environ 1 km). Les adresses enregistrées sont
+ * effacées.
  */
 @Injectable()
 export class PricingAccountDeletion
@@ -47,6 +48,11 @@ export class PricingAccountDeletion
           [userId],
         );
       }
+      // Adresses enregistrées : rien de comptable, tout est effacé.
+      await client.query(
+        'DELETE FROM pricing.saved_places WHERE user_id = $1',
+        [userId],
+      );
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

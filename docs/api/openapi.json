@@ -1058,6 +1058,170 @@
           "Commande"
         ]
       }
+    },
+    "/api/adresses": {
+      "get": {
+        "description": "Dans l’ordre où elles ont été ajoutées.",
+        "operationId": "SavedPlacesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes adresses enregistrées",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      },
+      "post": {
+        "description": "Nom (1 à 40 caractères), adresse et position. 20 adresses au plus.",
+        "operationId": "SavedPlacesController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSavedPlaceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE, ou HORS_ZONE (hors de Côte d’Ivoire)."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "429": {
+            "description": "TROP_D_ADRESSES : déjà 20 adresses."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer une adresse",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      }
+    },
+    "/api/adresses/{id}": {
+      "patch": {
+        "operationId": "SavedPlacesController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameSavedPlaceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE (y compris celle d’un autre compte)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer une adresse enregistrée",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      },
+      "delete": {
+        "operationId": "SavedPlacesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Supprimée."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une adresse enregistrée",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      }
     }
   },
   "info": {
@@ -2232,6 +2396,104 @@
           "address",
           "lat",
           "lng"
+        ]
+      },
+      "SavedPlaceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5d1c2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "label": {
+            "type": "string",
+            "example": "Entrepôt Yopougon",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "example": "Zone industrielle de Yopougon"
+          },
+          "area": {
+            "type": "string",
+            "example": "Yopougon, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3561
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0742
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "area",
+          "lat",
+          "lng"
+        ]
+      },
+      "SavedPlaceListResponse": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedPlaceResponse"
+            }
+          }
+        },
+        "required": [
+          "places"
+        ]
+      },
+      "AddSavedPlaceBody": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Entrepôt Yopougon",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "example": "Zone industrielle de Yopougon"
+          },
+          "area": {
+            "type": "string",
+            "example": "Yopougon, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3561
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0742
+          }
+        },
+        "required": [
+          "label",
+          "name",
+          "lat",
+          "lng"
+        ]
+      },
+      "RenameSavedPlaceBody": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Maison",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "label"
         ]
       }
     }

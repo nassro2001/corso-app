@@ -58,6 +58,10 @@
     {
       "key": "quoteId",
       "value": ""
+    },
+    {
+      "key": "savedPlaceId",
+      "value": ""
     }
   ],
   "item": [
@@ -716,6 +720,171 @@
             }
           ],
           "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5d. Mes adresses enregistrées",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/adresses",
+        "description": "Dans l’ordre d’ajout."
+      },
+      "response": [
+        {
+          "name": "Liste",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"places\": [\n    {\n      \"id\": \"5d1c2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\n      \"label\": \"Entrepôt Yopougon\",\n      \"name\": \"Zone industrielle de Yopougon\",\n      \"area\": \"Yopougon, Abidjan\",\n      \"lat\": 5.3561,\n      \"lng\": -4.0742\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "5e. Enregistrer une adresse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  pm.collectionVariables.set(\"savedPlaceId\", pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/adresses",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Entrepôt Yopougon\",\n  \"name\": \"Zone industrielle de Yopougon\",\n  \"area\": \"Yopougon, Abidjan\",\n  \"lat\": 5.3561,\n  \"lng\": -4.0742\n}"
+        },
+        "description": "label : 1 à 40 caractères. Position en Côte d’Ivoire. 20 adresses au plus. Enregistre savedPlaceId."
+      },
+      "response": [
+        {
+          "name": "Enregistrée",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"5d1c2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\n  \"label\": \"Entrepôt Yopougon\",\n  \"name\": \"Zone industrielle de Yopougon\",\n  \"area\": \"Yopougon, Abidjan\",\n  \"lat\": 5.3561,\n  \"lng\": -4.0742\n}"
+        },
+        {
+          "name": "Hors zone",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Trop d’adresses",
+          "status": "Too Many Requests",
+          "code": 429,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 429,\n  \"error\": \"TROP_D_ADRESSES\",\n  \"message\": \"Vous avez déjà 20 adresses. Supprimez-en une pour en ajouter une autre.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5f. Renommer une adresse",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/adresses/{{savedPlaceId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Maison\"\n}"
+        },
+        "description": "label : 1 à 40 caractères."
+      },
+      "response": [
+        {
+          "name": "Renommée",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"id\": \"5d1c2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f\",\n  \"label\": \"Maison\",\n  \"name\": \"Zone industrielle de Yopougon\",\n  \"area\": \"Yopougon, Abidjan\",\n  \"lat\": 5.3561,\n  \"lng\": -4.0742\n}"
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"ADRESSE_INTROUVABLE\",\n  \"message\": \"Adresse enregistrée introuvable.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "5g. Supprimer une adresse",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/adresses/{{savedPlaceId}}"
+      },
+      "response": [
+        {
+          "name": "Supprimée",
+          "status": "No Content",
+          "code": 204,
+          "header": [],
+          "body": ""
+        },
+        {
+          "name": "Introuvable",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"ADRESSE_INTROUVABLE\",\n  \"message\": \"Adresse enregistrée introuvable.\"\n}"
         }
       ]
     },

@@ -36,6 +36,10 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | GET | `/api/lieux/adresse?lat=…&lng=…` | oui | Adresse d’un point choisi sur la carte (géocodage inverse) ; 404 `ADRESSE_INTROUVABLE`, 400 `HORS_ZONE` |
+| GET | `/api/adresses` | oui | Mes adresses enregistrées |
+| POST | `/api/adresses` | oui | Enregistrer une adresse (nom, adresse, position) ; 20 au plus |
+| PATCH | `/api/adresses/:id` | oui | Renommer une adresse enregistrée |
+| DELETE | `/api/adresses/:id` | oui | Supprimer une adresse enregistrée |
 | POST | `/api/offres` | oui (client) | Offres des transporteurs disponibles, chacun à son prix ; valables 15 min |
 | POST | `/api/photos` | oui (client) | Envoyer une photo de la marchandise (image brute, 2 Mo max) ; renvoie son `id` |
 | GET | `/api/photos/:id` | oui (client) | Voir une de mes photos (404 pour celle d’un autre client) |
