@@ -10,6 +10,7 @@ import '../order/order_draft.dart';
 import '../order/trip.dart';
 import 'course_filters.dart';
 import 'course_sheet.dart';
+import '../order/trip_widgets.dart';
 import 'vehicle_visuals.dart';
 
 /// Onglet « Courses » : les commandes du client, en cours puis passées.
@@ -1021,22 +1022,33 @@ class _CourseCard extends StatelessWidget {
               ),
             ),
             if (active || kind == CourseKind.scheduled)
-              Text.rich(
-                TextSpan(
-                  text: 'Code de livraison ',
-                  children: [
-                    TextSpan(
-                      text: c.deliveryCode,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Code de livraison ',
+                        children: [
+                          TextSpan(
+                            text: c.deliveryCode,
+                            style: CorsoFonts.manrope(
+                              size: 13,
+                              weight: FontWeight.w800,
+                              color: CorsoColors.navy,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
                       style: CorsoFonts.manrope(
                         size: 13,
-                        weight: FontWeight.w800,
-                        color: CorsoColors.navy,
-                        letterSpacing: 1.5,
+                        color: CorsoColors.asphalt,
                       ),
                     ),
-                  ],
-                ),
-                style: CorsoFonts.manrope(size: 13, color: CorsoColors.asphalt),
+                  ),
+                  CopyCodeButton(code: c.deliveryCode, size: 18),
+                ],
               ),
           ],
         ),

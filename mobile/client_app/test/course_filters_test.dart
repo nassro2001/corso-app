@@ -2,6 +2,7 @@ import 'package:corso_client/src/home/course_filters.dart';
 import 'package:corso_client/src/home/courses_tab.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Onglet Courses : statuts, période et recherche.
@@ -155,6 +156,35 @@ void main() {
       await tester.tap(find.byKey(const Key('courses-clear')));
       await tester.pumpAndSettle();
       expect(find.textContaining('résultat'), findsNothing);
+    });
+
+    testWidgets('the copy icon puts the delivery code on the clipboard', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await open(tester);
+      final code = sampleCourseHistory(DateTime.now()).first.deliveryCode;
+      await tester.tap(find.byKey(const Key('copy-delivery-code')).first);
+      await tester.pump();
+      expect(copied, code);
+      expect(find.byTooltip('Code copié'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.byTooltip('Code copié'), findsNothing);
     });
 
     testWidgets('an empty scope offers to show everything', (tester) async {

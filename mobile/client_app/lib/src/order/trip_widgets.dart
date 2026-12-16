@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import 'trip.dart';
 
@@ -74,16 +78,24 @@ class CarrierAvatar extends StatelessWidget {
   }
 }
 
-/// « 4 7 2 9 » en grand, orange foncé.
+/// « 4 7 2 9 » en grand, orange foncé, suivi du bouton pour le copier.
 class DeliveryCodeText extends StatelessWidget {
-  const DeliveryCodeText(this.code, {super.key, this.size = 22});
+  const DeliveryCodeText(
+    this.code, {
+    super.key,
+    this.size = 22,
+    this.copyable = true,
+  });
 
   final String code;
   final double size;
 
+  /// Bouton « Copier » à droite du code.
+  final bool copyable;
+
   @override
   Widget build(BuildContext context) {
-    return Semantics(
+    final text = Semantics(
       label: 'Code de livraison ${code.split('').join(' ')}',
       excludeSemantics: true,
       child: Text(
@@ -92,6 +104,74 @@ class DeliveryCodeText extends StatelessWidget {
           size: size,
           color: CorsoColors.orangeDark,
           letterSpacing: size * 0.3,
+        ),
+      ),
+    );
+    if (!copyable) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        text,
+        CopyCodeButton(code: code),
+      ],
+    );
+  }
+}
+
+/// Copie le code de livraison, pour le coller dans un message au
+/// destinataire. L'icône devient une coche un instant : « Copié ».
+class CopyCodeButton extends StatefulWidget {
+  const CopyCodeButton({super.key, required this.code, this.size = 20});
+
+  final String code;
+  final double size;
+
+  @override
+  State<CopyCodeButton> createState() => _CopyCodeButtonState();
+}
+
+class _CopyCodeButtonState extends State<CopyCodeButton> {
+  bool _copied = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    HapticFeedback.lightImpact();
+    if (!mounted) return;
+    setState(() => _copied = true);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      'Code copié',
+      Directionality.of(context),
+    );
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const Key('copy-delivery-code'),
+      tooltip: _copied ? 'Code copié' : 'Copier le code',
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      onPressed: _copy,
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, a) =>
+            ScaleTransition(scale: a, child: child),
+        child: Icon(
+          _copied ? Icons.check_rounded : Icons.copy_rounded,
+          key: ValueKey(_copied),
+          size: widget.size,
+          color: _copied ? CorsoColors.successText : CorsoColors.asphalt,
         ),
       ),
     );
