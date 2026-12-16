@@ -106,6 +106,44 @@ describe('Recherche d’adresse (e2e)', () => {
       .expect(401);
   });
 
+  it('names a point chosen on the map', async () => {
+    const auth = `Bearer ${(await login(newPhone())).accessToken}`;
+    const found = await api()
+      .get('/api/lieux/adresse')
+      .query({ lat: 5.3364, lng: -4.0267 })
+      .set('Authorization', auth)
+      .expect(200);
+    expect(found.body).toEqual({
+      name: 'Rue des Jardins',
+      area: 'Cocody, Abidjan',
+      address: "Rue des Jardins, Abidjan, Côte d'Ivoire",
+      lat: 5.3364,
+      lng: -4.0267,
+    });
+
+    const abroad = await api()
+      .get('/api/lieux/adresse')
+      .query({ lat: 5.6037, lng: -0.187 })
+      .set('Authorization', auth)
+      .expect(400);
+    expect(abroad.body.error).toBe('HORS_ZONE');
+    const nowhere = await api()
+      .get('/api/lieux/adresse')
+      .query({ lat: 4.5, lng: -5.0 })
+      .set('Authorization', auth)
+      .expect(404);
+    expect(nowhere.body.error).toBe('ADRESSE_INTROUVABLE');
+    await api()
+      .get('/api/lieux/adresse')
+      .query({ lat: 'nord' })
+      .set('Authorization', auth)
+      .expect(400);
+    await api()
+      .get('/api/lieux/adresse')
+      .query({ lat: 5.3364, lng: -4.0267 })
+      .expect(401);
+  });
+
   it('says when the search is unavailable', async () => {
     const auth = `Bearer ${(await login(newPhone())).accessToken}`;
     fakePlaces.down = true;
@@ -139,5 +177,16 @@ const fakePlaces = {
     return id.includes('accra')
       ? { id, address: 'Accra, Ghana', lat: 5.6037, lng: -0.187 }
       : { id, address: 'Vridi, Abidjan', lat: 5.2605, lng: -4.002 };
+  },
+  async reverse(at: { lat: number }) {
+    if (this.down) throw new PlacesUnavailable();
+    // En mer, au large : rien.
+    return at.lat < 5
+      ? null
+      : {
+          name: 'Rue des Jardins',
+          area: 'Cocody, Abidjan',
+          address: "Rue des Jardins, Abidjan, Côte d'Ivoire",
+        };
   },
 };

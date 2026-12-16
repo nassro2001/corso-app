@@ -639,6 +639,83 @@
       ]
     },
     {
+      "name": "5c. Adresse d’un point de la carte",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/lieux/adresse?lat=5.3364&lng=-4.0267",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lieux",
+            "adresse"
+          ],
+          "query": [
+            {
+              "key": "lat",
+              "value": "5.3364"
+            },
+            {
+              "key": "lng",
+              "value": "-4.0267"
+            }
+          ]
+        },
+        "description": "Géocodage inverse pour « Choisir sur la carte » : l’adresse la plus proche du point (rue, sinon quartier). Point hors de Côte d’Ivoire : HORS_ZONE."
+      },
+      "response": [
+        {
+          "name": "Adresse",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"name\": \"Rue des Jardins\",\n  \"area\": \"Cocody, Abidjan\",\n  \"address\": \"Rue des Jardins, Abidjan, Côte d'Ivoire\",\n  \"lat\": 5.3364,\n  \"lng\": -4.0267\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Aucune adresse",
+          "status": "Not Found",
+          "code": 404,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 404,\n  \"error\": \"ADRESSE_INTROUVABLE\",\n  \"message\": \"Aucune adresse connue à cet endroit.\"\n}"
+        },
+        {
+          "name": "Recherche indisponible",
+          "status": "Service Unavailable",
+          "code": 503,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 503,\n  \"error\": \"RECHERCHE_INDISPONIBLE\",\n  \"message\": \"La recherche d'adresse est momentanément indisponible. Réessayez dans un instant.\"\n}"
+        }
+      ]
+    },
+    {
       "name": "6. Offres des transporteurs",
       "event": [
         {

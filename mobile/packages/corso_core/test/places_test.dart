@@ -39,4 +39,14 @@ void main() {
   test('saved places carry the customer label', () {
     expect(places.saved.first.label, 'Entrepôt Yopougon');
   });
+
+  test('a map point is named after the nearest known place', () async {
+    final port = places.byId('port')!.position!;
+    final near = LatLng(port.lat + 0.001, port.lng);
+    final point = await places.reverse(near);
+    expect(point.name, startsWith('Près de '));
+    expect(point.position, near);
+    expect(point.id, mapPointId(near));
+    expect(point.km, isNotNull);
+  });
 }

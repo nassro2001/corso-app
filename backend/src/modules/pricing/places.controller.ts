@@ -84,6 +84,33 @@ class PlaceLocationResponse {
   lng: number;
 }
 
+const reverseSchema = z
+  .object({
+    lat: coordinate.min(-90).max(90),
+    lng: coordinate.min(-180).max(180),
+  })
+  .strict();
+
+class PlaceAddressResponse {
+  @ApiProperty({ type: String, example: 'Rue des Jardins' })
+  name: string;
+
+  @ApiProperty({ type: String, example: 'Cocody, Abidjan' })
+  area: string;
+
+  @ApiProperty({
+    type: String,
+    example: "Rue des Jardins, Abidjan, Côte d'Ivoire",
+  })
+  address: string;
+
+  @ApiProperty({ type: Number, example: 5.3364 })
+  lat: number;
+
+  @ApiProperty({ type: Number, example: -4.0267 })
+  lng: number;
+}
+
 const unavailable = () =>
   new ServiceUnavailableException({
     error: 'RECHERCHE_INDISPONIBLE',
@@ -135,6 +162,44 @@ export class PlacesController {
       if (error instanceof PlacesUnavailable) throw unavailable();
       throw error;
     }
+  }
+
+  @Get('adresse')
+  @ApiOperation({
+    summary: 'Adresse d’un point de la carte',
+    description:
+      "Géocodage inverse : l'adresse la plus proche du point choisi sur la carte (« Choisir sur la carte »). " +
+      'Point hors de Côte d’Ivoire : HORS_ZONE.',
+  })
+  @ApiQuery({ name: 'lat', example: 5.3364 })
+  @ApiQuery({ name: 'lng', example: -4.0267 })
+  @ApiOkResponse({ type: PlaceAddressResponse })
+  @ApiBadRequestResponse({ description: 'REQUETE_INVALIDE ou HORS_ZONE.' })
+  @ApiUnauthorizedResponse({ description: 'NON_AUTHENTIFIE.' })
+  @ApiNotFoundResponse({ description: 'ADRESSE_INTROUVABLE.' })
+  @ApiServiceUnavailableResponse({ description: 'RECHERCHE_INDISPONIBLE.' })
+  async reverse(@Query() query: unknown): Promise<PlaceAddressResponse> {
+    const at = parseBody(reverseSchema, query);
+    if (!inIvoryCoast(at)) {
+      throw new BadRequestException({
+        error: 'HORS_ZONE',
+        message: "CORSO livre uniquement en Côte d'Ivoire.",
+      });
+    }
+    let address;
+    try {
+      address = await this.places.reverse(at);
+    } catch (error) {
+      if (error instanceof PlacesUnavailable) throw unavailable();
+      throw error;
+    }
+    if (!address) {
+      throw new NotFoundException({
+        error: 'ADRESSE_INTROUVABLE',
+        message: 'Aucune adresse connue à cet endroit.',
+      });
+    }
+    return { ...address, lat: at.lat, lng: at.lng };
   }
 
   @Get(':id')

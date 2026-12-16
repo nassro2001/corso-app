@@ -819,6 +819,63 @@
         ]
       }
     },
+    "/api/lieux/adresse": {
+      "get": {
+        "description": "Géocodage inverse : l'adresse la plus proche du point choisi sur la carte (« Choisir sur la carte »). Point hors de Côte d’Ivoire : HORS_ZONE.",
+        "operationId": "PlacesController_reverse",
+        "parameters": [
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -4.0267
+            }
+          },
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.3364
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceAddressResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adresse d’un point de la carte",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
     "/api/lieux/{id}": {
       "get": {
         "description": "Adresse complète et coordonnées GPS d'une suggestion (même « session » que la recherche).",
@@ -1761,6 +1818,38 @@
         },
         "required": [
           "suggestions"
+        ]
+      },
+      "PlaceAddressResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Rue des Jardins"
+          },
+          "area": {
+            "type": "string",
+            "example": "Cocody, Abidjan"
+          },
+          "address": {
+            "type": "string",
+            "example": "Rue des Jardins, Abidjan, Côte d'Ivoire"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3364
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0267
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "address",
+          "lat",
+          "lng"
         ]
       },
       "PlaceLocationResponse": {

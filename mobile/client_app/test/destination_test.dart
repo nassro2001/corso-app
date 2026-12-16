@@ -1,4 +1,5 @@
 import 'package:corso_client/src/location/location_service.dart';
+import 'package:corso_client/src/location/map_pick_screen.dart';
 import 'package:corso_client/src/order/order_draft.dart';
 import 'package:corso_client/src/router.dart';
 import 'package:corso_core/corso_core.dart';
@@ -142,4 +143,114 @@ void main() {
     expect(draft.pickupLabel, 'Ma position actuelle');
     expect(draft.pickup, const LatLng(5.30, -4.00));
   });
+
+  testWidgets('the destination can be placed on the map', (tester) async {
+    final draft = OrderDraft();
+    await open(tester, draft: draft);
+    await tester.tap(find.text('Choisir sur la carte'));
+    await settle(tester);
+    expect(
+      find.text('Placez le repère sur le lieu de livraison'),
+      findsOneWidget,
+    );
+    // Le point de départ (Zone 4) est nommé d'après le lieu le plus proche.
+    final first = tester
+        .widget<Text>(find.byKey(const Key('map-pick-address')))
+        .data!;
+    expect(first, startsWith('Près de '));
+
+    // La carte glisse : le bouton attend l'adresse du nouveau point.
+    await tester.drag(
+      find.byKey(const Key('map-pick-surface')),
+      const Offset(-300, 400),
+    );
+    await settle(tester);
+    expect(find.text('Livrer ici'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('map-pick-confirm')));
+    await settle(tester);
+
+    expect(find.text('Où livrer ?'), findsOneWidget);
+    expect(find.text('Continuer'), findsOneWidget);
+    await tester.tap(find.text('Continuer'));
+    await settle(tester);
+    expect(draft.destination!.id, startsWith('carte:'));
+    expect(draft.destination!.position, isNot(defaultPickup));
+  });
+
+  testWidgets('the pickup can be placed on the map', (tester) async {
+    final draft = OrderDraft();
+    await open(tester, draft: draft);
+    await tester.tap(find.text('Modifier'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('pickup-on-map')));
+    await settle(tester);
+    expect(find.text('Charger ici'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const Key('map-pick-surface')),
+      const Offset(200, -200),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('map-pick-confirm')));
+    await settle(tester);
+    expect(find.text('Où livrer ?'), findsOneWidget);
+    expect(draft.pickupChosen, isTrue);
+    expect(draft.pickupLabel, startsWith('Près de '));
+    expect(draft.pickup, isNot(defaultPickup));
+  });
+
+  testWidgets('a map point without address can still be used', (tester) async {
+    final draft = OrderDraft();
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final router = buildRouter(
+      auth: FakeAuthService(latency: Duration.zero),
+      profiles: FakeProfileService(latency: Duration.zero),
+      places: _NoAddress(),
+      draft: draft,
+      initialLocation: '/accueil',
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: corsoTheme(), routerConfig: router),
+    );
+    await settle(tester);
+    router.push(
+      '/carte/choisir',
+      extra: (MapPickPurpose.destination, defaultPickup),
+    );
+    await settle(tester);
+    expect(find.text('Point choisi sur la carte'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('map-pick-confirm')))
+          .onPressed,
+      isNotNull,
+    );
+
+    // Hors de Côte d'Ivoire : pas de bouton.
+    router.pop();
+    await settle(tester);
+    router.push(
+      '/carte/choisir',
+      extra: (MapPickPurpose.destination, const LatLng(5.6, -0.19)),
+    );
+    await settle(tester);
+    expect(find.text('Hors zone'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('map-pick-confirm')))
+          .onPressed,
+      isNull,
+    );
+  });
+}
+
+class _NoAddress extends FakePlaceSearch {
+  @override
+  Future<Place> reverse(LatLng at) async => throw const ApiException(
+    statusCode: 503,
+    code: 'RECHERCHE_INDISPONIBLE',
+    message: 'Indisponible',
+  );
 }

@@ -77,4 +77,79 @@ describe('GooglePlacesProvider', () => {
       new GooglePlacesProvider('cle', fetchFn).search('port', 'session-123'),
     ).rejects.toBeInstanceOf(PlacesUnavailable);
   });
+
+  it('names a map point by its street, skipping plus codes', async () => {
+    let url = '';
+    const fetchFn = (async (u: string) => {
+      url = u;
+      return new Response(
+        JSON.stringify({
+          status: 'OK',
+          results: [
+            {
+              formatted_address: '8FJ2+WQ Abidjan',
+              types: ['plus_code'],
+              address_components: [],
+            },
+            {
+              formatted_address: "Rue des Jardins, Abidjan, Côte d'Ivoire",
+              types: ['route'],
+              address_components: [
+                { long_name: 'Rue des Jardins', types: ['route'] },
+                { long_name: 'Cocody', types: ['sublocality', 'political'] },
+                { long_name: 'Abidjan', types: ['locality', 'political'] },
+              ],
+            },
+          ],
+        }),
+      );
+    }) as unknown as typeof fetch;
+    const found = await new GooglePlacesProvider('cle', fetchFn).reverse({
+      lat: 5.3364,
+      lng: -4.0267,
+    });
+    expect(found).toEqual({
+      name: 'Rue des Jardins',
+      area: 'Cocody, Abidjan',
+      address: "Rue des Jardins, Abidjan, Côte d'Ivoire",
+    });
+    expect(url).toContain('latlng=5.3364%2C-4.0267');
+    expect(url).toContain('language=fr');
+  });
+
+  it('falls back to the district, and to nothing', async () => {
+    const reply = (body: unknown) =>
+      (async () =>
+        new Response(JSON.stringify(body))) as unknown as typeof fetch;
+    const district = await new GooglePlacesProvider(
+      'cle',
+      reply({
+        status: 'OK',
+        results: [
+          {
+            formatted_address: "Treichville, Abidjan, Côte d'Ivoire",
+            types: ['sublocality'],
+            address_components: [
+              { long_name: 'Treichville', types: ['sublocality'] },
+              { long_name: 'Abidjan', types: ['locality'] },
+            ],
+          },
+        ],
+      }),
+    ).reverse({ lat: 5.29, lng: -4.0 });
+    expect(district).toMatchObject({ name: 'Treichville', area: 'Abidjan' });
+
+    const none = await new GooglePlacesProvider(
+      'cle',
+      reply({ status: 'ZERO_RESULTS', results: [] }),
+    ).reverse({ lat: 5.29, lng: -4.0 });
+    expect(none).toBeNull();
+
+    await expect(
+      new GooglePlacesProvider(
+        'cle',
+        reply({ status: 'REQUEST_DENIED' }),
+      ).reverse({ lat: 5.29, lng: -4.0 }),
+    ).rejects.toBeInstanceOf(PlacesUnavailable);
+  });
 });

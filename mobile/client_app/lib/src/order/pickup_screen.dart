@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../location/location_service.dart';
+import '../location/map_pick_screen.dart';
 import 'destination_screen.dart';
 import 'order_draft.dart';
 
@@ -93,6 +94,17 @@ class _PickupScreenState extends State<PickupScreen> {
       return;
     }
     widget.draft.setPickupFromGps(here, chosen: true);
+    context.pop();
+  }
+
+  Future<void> _pickOnMap() async {
+    FocusScope.of(context).unfocus();
+    final place = await context.push<Place>(
+      '/carte/choisir',
+      extra: (MapPickPurpose.pickup, widget.draft.pickup),
+    );
+    if (place == null || !mounted) return;
+    widget.draft.setPickup(place);
     context.pop();
   }
 
@@ -190,6 +202,14 @@ class _PickupScreenState extends State<PickupScreen> {
           title: _locating ? 'Recherche de votre position…' : 'Ma position',
           subtitle: 'Le camion vient là où vous êtes',
           onTap: _useMyPosition,
+        ),
+        PlaceRow(
+          key: const Key('pickup-on-map'),
+          icon: Icons.location_on_outlined,
+          iconColor: CorsoColors.orangeDark,
+          iconBackground: CorsoColors.orangeSoft,
+          title: 'Choisir sur la carte',
+          onTap: _pickOnMap,
         ),
         if (widget.places.saved.isNotEmpty) ...[
           const PlaceSectionTitle('Enregistrées'),

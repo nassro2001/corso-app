@@ -115,7 +115,16 @@ abstract interface class PlaceSearch {
   /// Lieu choisi, avec sa position et sa distance. Lève [ApiException].
   Future<Place> resolve(Place place);
   Place? byId(String id);
+
+  /// Point choisi sur la carte, nommé par l'adresse la plus proche. Lève
+  /// [ApiException] (`HORS_ZONE`, `ADRESSE_INTROUVABLE`,
+  /// `RECHERCHE_INDISPONIBLE`, `RESEAU`).
+  Future<Place> reverse(LatLng at);
 }
+
+/// Identifiant d'un point posé sur la carte.
+String mapPointId(LatLng at) =>
+    'carte:${at.lat.toStringAsFixed(5)},${at.lng.toStringAsFixed(5)}';
 
 /// En attendant Google Places : quelques lieux d'Abidjan avec leurs vraies
 /// coordonnées ; distances estimées depuis Zone 4, Marcory.
@@ -202,6 +211,23 @@ class FakePlaceSearch implements PlaceSearch {
 
   @override
   Future<Place> resolve(Place place) async => place;
+
+  /// Sans Google : « Près de » le lieu connu le plus proche.
+  @override
+  Future<Place> reverse(LatLng at) async {
+    final nearest = _places.reduce(
+      (a, b) =>
+          estimateRoadKm(at, a.position!) <= estimateRoadKm(at, b.position!)
+          ? a
+          : b,
+    );
+    return Place.at(
+      id: mapPointId(at),
+      name: 'Près de ${nearest.name}',
+      area: nearest.area,
+      position: at,
+    );
+  }
 
   @override
   Future<List<Place>> search(String query) async {
@@ -321,5 +347,24 @@ class ApiPlaceSearch implements PlaceSearch {
       ..insert(0, resolved);
     if (_recent.length > 5) _recent.removeLast();
     return resolved;
+  }
+
+  @override
+  Future<Place> reverse(LatLng at) async {
+    final query = Uri(
+      queryParameters: {'lat': '${at.lat}', 'lng': '${at.lng}'},
+    ).query;
+    final body = await session.authorized(
+      (token) => api.get('/lieux/adresse?$query', bearer: token),
+    );
+    final place = Place(
+      id: mapPointId(at),
+      name: body['name'] as String,
+      area: body['area'] as String? ?? '',
+      position: at,
+      km: (estimateRoadKm(origin(), at) * 10).round() / 10,
+    );
+    _known[place.id] = place;
+    return place;
   }
 }

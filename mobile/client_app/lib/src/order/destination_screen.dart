@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../location/map_pick_screen.dart';
 import 'order_draft.dart';
 import 'trip_map.dart';
 
@@ -127,16 +128,19 @@ class _DestinationScreenState extends State<DestinationScreen> {
     setState(() => _pick = _pick?.from(widget.draft.pickup));
   }
 
-  void _notYet(String what) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$what arrive à la prochaine étape.'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
-        ),
-      );
+  Future<void> _pickOnMap() async {
+    _focus.unfocus();
+    final place = await context.push<Place>(
+      '/carte/choisir',
+      extra: (
+        MapPickPurpose.destination,
+        _pick?.position ?? widget.draft.pickup,
+      ),
+    );
+    if (place == null || !mounted) return;
+    ++_searchId;
+    _query.text = place.name;
+    setState(() => _pick = place.from(widget.draft.pickup));
   }
 
   @override
@@ -262,7 +266,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
               iconBackground: CorsoColors.orangeSoft,
               title: 'Choisir sur la carte',
               divider: false,
-              onTap: () => _notYet('Le choix sur la carte'),
+              onTap: _pickOnMap,
             ),
           ),
           item(const PlaceSectionTitle('Enregistrées')),

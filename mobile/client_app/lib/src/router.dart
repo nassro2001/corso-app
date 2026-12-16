@@ -8,6 +8,7 @@ import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
 import 'location/full_map_screen.dart';
 import 'location/location_service.dart';
+import 'location/map_pick_screen.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
 import 'order/goods_screen.dart';
@@ -100,6 +101,22 @@ GoRouter buildRouter({
           draft: order,
           initialPlaceId: state.extra is String ? state.extra! as String : null,
         ),
+      ),
+      GoRoute(
+        path: '/carte/choisir',
+        // `extra` : (pour quoi, où commencer). Renvoie le lieu choisi.
+        builder: (context, state) {
+          final (purpose, start) = state.extra is (MapPickPurpose, LatLng)
+              ? state.extra! as (MapPickPurpose, LatLng)
+              : (MapPickPurpose.destination, order.pickup);
+          return MapPickScreen(
+            places: placeSearch,
+            location: location,
+            start: start,
+            purpose: purpose,
+            googleMaps: googleMaps,
+          );
+        },
       ),
       GoRoute(
         path: '/chargement',
