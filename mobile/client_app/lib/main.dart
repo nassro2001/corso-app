@@ -9,6 +9,7 @@ import 'src/notifications/trip_alerts.dart';
 import 'src/order/order_draft.dart';
 import 'src/order/trip.dart';
 import 'src/router.dart';
+import 'src/settings/appearance.dart';
 
 /// `--dart-define=CORSO_DEMO=true` : appli de démonstration sans serveur
 /// (faux services, code 123456).
@@ -53,10 +54,14 @@ void main() {
     notifier: LocalNotifier(),
     prefs: SharedPreferencesAsync(),
   )..attach();
+  // Apparence choisie dans Compte (automatique par défaut).
+  final appearance = AppearanceSettings(prefs: SharedPreferencesAsync())
+    ..load();
   runApp(
     CorsoClientApp(
       trip: trip,
       alerts: alerts,
+      appearance: appearance,
       auth: auth,
       profiles: profiles,
       offers: offers,
@@ -84,7 +89,11 @@ class CorsoClientApp extends StatefulWidget {
     this.googleMaps = false,
     this.trip,
     this.alerts,
+    this.appearance,
   });
+
+  /// Apparence choisie dans Compte ; par défaut, suit le téléphone.
+  final AppearanceSettings? appearance;
 
   /// Course suivie ; par défaut une nouvelle (tests).
   final TripController? trip;
@@ -133,6 +142,9 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     alerts: widget.alerts,
   );
 
+  late final AppearanceSettings _appearance =
+      widget.appearance ?? AppearanceSettings();
+
   @override
   void dispose() {
     _router.dispose();
@@ -141,14 +153,25 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _appearance,
+      builder: (context, _) => _app(),
+    );
+  }
+
+  Widget _app() {
     return MaterialApp.router(
       title: 'CORSO',
       debugShowCheckedModeBanner: false,
       theme: corsoTheme(),
-      // Mode sombre : suit le réglage du téléphone (pas d'interrupteur dans
-      // l'appli, Apple, Dark Mode).
+      // Mode sombre : suit le téléphone par défaut ; le client peut forcer
+      // clair ou sombre dans Compte › Apparence.
       darkTheme: corsoTheme(CorsoPalette.dark),
-      builder: (context, child) => CorsoAppearance(child: child!),
+      themeMode: _appearance.mode,
+      builder: (context, child) => AppearanceScope(
+        settings: _appearance,
+        child: CorsoAppearance(child: child!),
+      ),
       // Appli en français : calendriers, horloge (24 h), libellés système.
       locale: const Locale('fr', 'FR'),
       supportedLocales: const [Locale('fr', 'FR')],

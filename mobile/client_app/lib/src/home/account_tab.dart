@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../notifications/trip_alerts.dart';
+import '../settings/appearance.dart';
 import '../widgets/adaptive.dart';
 
 /// Onglet Compte : profil (modifiable), adresses enregistrées, déconnexion,
@@ -256,6 +257,35 @@ class _AccountTabState extends State<AccountTab> {
                 ),
               ),
             ],
+            if (AppearanceScope.maybeOf(context) case final appearance?) ...[
+              const SizedBox(height: 24),
+              const _SectionTitle('Apparence'),
+              _Group(
+                children: [
+                  for (final (mode, icon, title, subtitle) in const [
+                    (
+                      ThemeMode.system,
+                      Icons.brightness_auto_outlined,
+                      'Automatique',
+                      'Comme le téléphone',
+                    ),
+                    (ThemeMode.light, Icons.light_mode_outlined, 'Clair', null),
+                    (ThemeMode.dark, Icons.dark_mode_outlined, 'Sombre', null),
+                  ])
+                    _Row(
+                      key: Key('appearance-${mode.name}'),
+                      icon: icon,
+                      title: title,
+                      subtitle: subtitle,
+                      selected: appearance.mode == mode,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        appearance.setMode(mode);
+                      },
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 24),
             _Group(
               children: [
@@ -455,7 +485,11 @@ class _Row extends StatelessWidget {
     this.subtitle,
     this.color,
     this.onTap,
+    this.selected,
   });
+
+  /// Choix dans une liste : coche quand `true` ; `null` : ligne simple.
+  final bool? selected;
 
   final IconData icon;
   final String title;
@@ -499,6 +533,8 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
+            if (selected == true)
+              Icon(Icons.check_rounded, color: CorsoColors.orangeDark),
           ],
         ),
       ),
@@ -506,7 +542,12 @@ class _Row extends StatelessWidget {
     if (onTap == null) return row;
     return InkWell(
       onTap: onTap,
-      child: Semantics(button: true, child: row),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: selected != null,
+        child: row,
+      ),
     );
   }
 }

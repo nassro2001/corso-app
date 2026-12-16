@@ -135,6 +135,11 @@ void main() {
     final auth = FakeAuthService(latency: Duration.zero, loggedIn: true);
     await open(tester, auth);
     await tapOn(tester, find.byKey(const ValueKey('tab-Compte')));
+    // Sous la section Apparence : on fait défiler jusqu'à la ligne.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-account')),
+      200,
+    );
     await tapOn(tester, find.byKey(const Key('logout')));
     await tapOn(tester, find.widgetWithText(TextButton, 'Se déconnecter'));
     expect(auth.isLoggedIn, isFalse);
