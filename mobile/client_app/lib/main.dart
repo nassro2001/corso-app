@@ -20,6 +20,7 @@ void main() {
   final ProfileService profiles;
   final OfferService offers;
   final CourseService courses;
+  final QuoteService quotes;
   PlaceSearch? places;
   // Partagé avec l'écran Adresse (point de chargement de la recherche).
   final draft = OrderDraft();
@@ -28,6 +29,7 @@ void main() {
     profiles = FakeProfileService();
     offers = FakeOfferService(latency: const Duration(milliseconds: 400));
     courses = FakeCourseService(latency: const Duration(milliseconds: 400));
+    quotes = FakeQuoteService(latency: const Duration(milliseconds: 400));
   } else {
     // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
     // vu depuis l'émulateur : http://10.0.2.2:3001/api).
@@ -37,6 +39,7 @@ void main() {
     profiles = ApiProfileService(api: api, session: session);
     offers = ApiOfferService(api: api, session: session);
     courses = ApiCourseService(api: api, session: session);
+    quotes = ApiQuoteService(api: api, session: session);
     places = ApiPlaceSearch(
       api: api,
       session: session,
@@ -58,6 +61,7 @@ void main() {
       profiles: profiles,
       offers: offers,
       courses: courses,
+      quotes: quotes,
       places: places,
       draft: draft,
       location: DeviceLocationService(),
@@ -73,6 +77,7 @@ class CorsoClientApp extends StatefulWidget {
     required this.profiles,
     this.offers,
     this.courses,
+    this.quotes,
     this.places,
     this.draft,
     this.location = const FakeLocationService(),
@@ -96,6 +101,9 @@ class CorsoClientApp extends StatefulWidget {
   /// Par défaut : commandes de démonstration (tests).
   final CourseService? courses;
 
+  /// Par défaut : devis de démonstration (tests).
+  final QuoteService? quotes;
+
   /// Par défaut : lieux d'exemple (tests, démonstration).
   final PlaceSearch? places;
   final OrderDraft? draft;
@@ -116,6 +124,7 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     profiles: widget.profiles,
     offers: widget.offers,
     courses: widget.courses,
+    quotes: widget.quotes,
     places: widget.places,
     draft: widget.draft,
     location: widget.location,

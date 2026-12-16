@@ -2,7 +2,9 @@ import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/adaptive.dart';
 import '../widgets/fade_slide_in.dart';
+import '../order/order_draft.dart';
 import '../order/trip.dart';
 import 'course_sheet.dart';
 import 'vehicle_visuals.dart';
@@ -14,11 +16,15 @@ class CoursesTab extends StatefulWidget {
     required this.courses,
     required this.bottomInset,
     required this.onOrder,
+    this.quotes,
     this.refresh = 0,
     this.trip,
   });
 
   final CourseService courses;
+
+  /// Demandes de devis encore ouvertes, en tête de liste.
+  final QuoteService? quotes;
 
   /// Place laissée en bas pour la barre de navigation flottante.
   final double bottomInset;
@@ -38,6 +44,7 @@ class CoursesTab extends StatefulWidget {
 
 class _CoursesTabState extends State<CoursesTab> {
   List<Course>? _courses;
+  List<QuoteRequest> _quotes = const [];
   String? _error;
 
   @override
@@ -60,8 +67,14 @@ class _CoursesTabState extends State<CoursesTab> {
   bool _isOngoing(Course c) => c.state.isActive && !_deliveredHere(c);
 
   Future<void> _load() async {
+    // Devis : une erreur ne cache pas la liste des courses.
+    final quotes = widget.quotes?.mine().then<List<QuoteRequest>?>(
+      (l) => l,
+      onError: (Object _) => null,
+    );
     try {
       final courses = await widget.courses.mine();
+      final open = await quotes;
       if (mounted) {
         setState(() {
           // En cours d'abord (ordre du serveur conservé dans chaque groupe).
@@ -69,12 +82,46 @@ class _CoursesTabState extends State<CoursesTab> {
             ...courses.where(_isOngoing),
             ...courses.where((c) => !_isOngoing(c)),
           ];
+          if (open != null) {
+            _quotes = [
+              for (final q in open)
+                if (q.state == QuoteState.open) q,
+            ];
+          }
           _error = null;
         });
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
+  }
+
+  Future<void> _withdraw(QuoteRequest q) async {
+    final ok = await confirm(
+      context,
+      title: 'Retirer cette demande ?',
+      message:
+          'Les transporteurs ne pourront plus y répondre. '
+          'Vous pourrez en envoyer une nouvelle.',
+      confirmLabel: 'Retirer',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    try {
+      await widget.quotes!.withdraw(q.id);
+    } on ApiException catch (e) {
+      if (e.code != 'DEVIS_CLOS' && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: CorsoColors.navy,
+          ),
+        );
+        return;
+      }
+    }
+    await _load();
   }
 
   @override
@@ -113,7 +160,7 @@ class _CoursesTabState extends State<CoursesTab> {
                     child: CircularProgressIndicator(color: CorsoColors.orange),
                   ),
                 )
-              else if (courses.isEmpty)
+              else if (courses.isEmpty && _quotes.isEmpty)
                 _Message(
                   icon: Icons.local_shipping_outlined,
                   title: 'Aucune commande pour l\'instant',
@@ -127,6 +174,11 @@ class _CoursesTabState extends State<CoursesTab> {
                   ),
                 )
               else ...[
+                for (final q in _quotes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _QuoteCard(quote: q, onWithdraw: () => _withdraw(q)),
+                  ),
                 for (final (i, c) in courses.indexed)
                   FadeSlideIn(
                     delay: FadeSlideIn.step(i),
@@ -378,6 +430,90 @@ class _Message extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           action,
+        ],
+      ),
+    );
+  }
+}
+
+/// Demande de devis en attente : les transporteurs n'ont pas encore répondu.
+class _QuoteCard extends StatelessWidget {
+  const _QuoteCard({required this.quote, required this.onWithdraw});
+
+  final QuoteRequest quote;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = quote;
+    final details = [
+      q.goods.shortLabel,
+      q.trips == 1 ? '1 trajet' : '${q.trips} trajets',
+      q.scheduledAt == null ? 'dès que possible' : formatWhen(q.scheduledAt!),
+    ].join(' · ');
+    return Container(
+      key: Key('quote-${q.id}'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CorsoColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.request_quote_outlined,
+                size: 20,
+                color: CorsoColors.orangeDark,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Devis demandé · ${q.state.label}',
+                  style: CorsoFonts.manrope(
+                    size: 15,
+                    weight: FontWeight.w700,
+                    color: CorsoColors.orangeDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              'Vers ${q.dropoffName}',
+              style: CorsoFonts.manrope(
+                size: 17,
+                weight: FontWeight.w800,
+                color: CorsoColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              details,
+              style: CorsoFonts.manrope(size: 15, color: CorsoColors.asphalt),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: Key('quote-withdraw-${q.id}'),
+              onPressed: onWithdraw,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(64, 44),
+                foregroundColor: CorsoColors.error,
+              ),
+              child: const Text('Retirer la demande'),
+            ),
+          ),
         ],
       ),
     );

@@ -149,6 +149,12 @@ void main() {
     await tester.tap(find.byKey(const Key('see-offers')));
     await tester.pumpAndSettle();
     expect(find.text('Aucun transporteur disponible'), findsOneWidget);
+    // Un devis reste possible : les transporteurs répondront plus tard.
+    await tester.tap(find.byKey(const Key('ask-quote-empty')));
+    await tester.pumpAndSettle();
+    expect(find.text('Demander un devis'), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour aux offres'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('offers-edit')));
     await tester.pumpAndSettle();
     expect(find.text('Votre demande'), findsOneWidget);

@@ -25,6 +25,7 @@ class HomeShell extends StatefulWidget {
     this.location = const FakeLocationService(),
     this.googleMaps = false,
     this.courses,
+    this.quotes,
     this.trip,
     this.places,
     this.alerts,
@@ -35,6 +36,9 @@ class HomeShell extends StatefulWidget {
 
   /// Commandes du client (onglet Courses).
   final CourseService? courses;
+
+  /// Demandes de devis (onglet Courses).
+  final QuoteService? quotes;
 
   /// Course suivie par l'appli (bandeau « course en cours », liste).
   final TripController? trip;
@@ -272,6 +276,7 @@ class _HomeShellState extends State<HomeShell> {
                     : _BelowStatusBar(
                         CoursesTab(
                           courses: widget.courses!,
+                          quotes: widget.quotes,
                           bottomInset: navSpace,
                           refresh: _coursesRefresh,
                           trip: widget.trip,

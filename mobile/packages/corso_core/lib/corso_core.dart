@@ -7,6 +7,7 @@ export 'src/auth/session.dart';
 export 'src/auth/contact_format.dart';
 export 'src/corso_theme.dart';
 export 'src/courses/course.dart';
+export 'src/courses/quotes.dart';
 export 'src/places/places.dart';
 export 'src/pricing/offers.dart';
 export 'src/pricing/pricing.dart';

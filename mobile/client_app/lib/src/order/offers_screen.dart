@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../home/vehicle_visuals.dart';
 import 'order_draft.dart';
 import 'trip.dart';
-import 'trip_widgets.dart';
 
 enum OfferSort {
   price('Prix'),
@@ -221,7 +220,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 ),
               ),
             )
-          else if (offers.isEmpty)
+          else if (offers.isEmpty) ...[
             _Notice(
               icon: Icons.local_shipping_outlined,
               title: 'Aucun transporteur disponible',
@@ -231,8 +230,25 @@ class _OffersScreenState extends State<OffersScreen> {
               actionKey: const Key('offers-edit'),
               action: 'Modifier ma demande',
               onAction: () => context.pop(),
-            )
-          else ...[
+            ),
+            // Personne de libre : un devis laisse les transporteurs répondre
+            // plus tard.
+            Center(
+              child: TextButton(
+                key: const Key('ask-quote-empty'),
+                onPressed: () => context.push('/devis'),
+                style: TextButton.styleFrom(
+                  foregroundColor: CorsoColors.orangeDark,
+                  minimumSize: const Size(48, 48),
+                  textStyle: CorsoFonts.manrope(
+                    size: 16,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                child: const Text('Demander un devis'),
+              ),
+            ),
+          ] else ...[
             if (bigText) ...[const SizedBox(height: 8), payLater],
             const SizedBox(height: 16),
             if (offers.length > 1) ...[
@@ -266,7 +282,7 @@ class _OffersScreenState extends State<OffersScreen> {
             ),
             TextButton(
               key: const Key('ask-quote'),
-              onPressed: () => showNotYet(context, 'Le devis sur demande'),
+              onPressed: () => context.push('/devis'),
               style: TextButton.styleFrom(
                 foregroundColor: CorsoColors.orangeDark,
                 minimumSize: const Size(48, 48),

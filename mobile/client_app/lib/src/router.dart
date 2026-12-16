@@ -17,6 +17,7 @@ import 'order/order_draft.dart';
 import 'order/pickup_screen.dart';
 import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
+import 'order/quote_screen.dart';
 import 'order/tracking_screen.dart';
 import 'order/trip.dart';
 import 'notifications/trip_alerts.dart';
@@ -28,6 +29,7 @@ GoRouter buildRouter({
   PlaceSearch? places,
   OfferService? offers,
   CourseService? courses,
+  QuoteService? quotes,
   OrderDraft? draft,
   TripController? trip,
   TripAlerts? alerts,
@@ -38,6 +40,7 @@ GoRouter buildRouter({
   final placeSearch = places ?? FakePlaceSearch();
   final offerService = offers ?? FakeOfferService();
   final courseService = courses ?? FakeCourseService();
+  final quoteService = quotes ?? FakeQuoteService();
   final order = draft ?? OrderDraft();
   final course = trip ?? TripController();
   return GoRouter(
@@ -83,6 +86,7 @@ GoRouter buildRouter({
           location: location,
           googleMaps: googleMaps,
           courses: courseService,
+          quotes: quoteService,
           trip: course,
           places: placeSearch,
           alerts: alerts,
@@ -142,6 +146,17 @@ GoRouter buildRouter({
           offers: offerService,
           courses: courseService,
           trip: course,
+        ),
+      ),
+      GoRoute(
+        path: '/devis',
+        // Sans adresse choisie (redémarrage), on revient à la saisie.
+        redirect: (context, state) =>
+            order.destination == null ? '/adresse' : null,
+        builder: (context, state) => QuoteScreen(
+          draft: order,
+          quotes: quoteService,
+          courses: courseService,
         ),
       ),
       GoRoute(
