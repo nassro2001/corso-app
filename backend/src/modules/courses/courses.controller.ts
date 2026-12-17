@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -41,6 +42,7 @@ import {
 } from './course.dto.js';
 import { canTransition, CourseStatus } from './course-status.js';
 import { CoursesRepository } from './courses.repository.js';
+import { PhotosRepository } from './photos.repository.js';
 
 /** Statuts depuis lesquels le client peut encore annuler (avant chargement). */
 const CANCELLABLE = Object.values(CourseStatus).filter((s) =>
@@ -69,6 +71,7 @@ export class CoursesController {
   constructor(
     @Inject(CoursesRepository) private readonly courses: CoursesRepository,
     @Inject(OfferBook) private readonly offers: OfferBook,
+    @Inject(PhotosRepository) private readonly photos: PhotosRepository,
   ) {}
 
   @Post()
@@ -82,7 +85,10 @@ export class CoursesController {
   })
   @ApiBody({ type: CreateCourseBody })
   @ApiCreatedResponse({ type: CourseResponse, description: 'Commande créée.' })
-  @ApiBadRequestResponse({ description: 'REQUETE_INVALIDE.' })
+  @ApiBadRequestResponse({
+    description:
+      "REQUETE_INVALIDE, ou PHOTO_INTROUVABLE (photo expirée, d'un autre client ou déjà utilisée).",
+  })
   @ApiNotFoundResponse({ description: 'OFFRE_INTROUVABLE.' })
   @ApiGoneResponse({ description: 'OFFRE_EXPIREE : redemander les offres.' })
   @ApiConflictResponse({
@@ -97,6 +103,16 @@ export class CoursesController {
   ): Promise<CourseResponse> {
     requireClient(user);
     const input = parseBody(createCourseSchema, body);
+    if (
+      input.photoIds.length &&
+      (await this.photos.countAttachable(user.userId, input.photoIds)) !==
+        input.photoIds.length
+    ) {
+      throw new BadRequestException({
+        error: 'PHOTO_INTROUVABLE',
+        message: "Une photo a expiré ou n'existe pas. Ajoutez-la de nouveau.",
+      });
+    }
     const taken = await this.offers.take(input.offerId, user.userId);
 
     if (taken === 'OFFRE_DEJA_COMMANDEE' || taken === 'DEMANDE_DEJA_UTILISEE') {
@@ -149,6 +165,7 @@ export class CoursesController {
         durationS: taken.durationS,
         scheduledAt: taken.scheduledAt,
         deliveryCode: randomInt(0, 10_000).toString().padStart(4, '0'),
+        photoIds: input.photoIds,
       });
       return toCourseResponse(row);
     } catch (error) {

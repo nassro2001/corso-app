@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -24,14 +26,14 @@ enum MobileMoney {
     'Orange',
     'OM',
     Color(0xFFFF7900),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Composez #144*82# si le message ne s\'affiche pas.',
   ),
   mtn(
     'MTN',
     'MoMo',
     Color(0xFFFFCC00),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Validez la demande MTN MoMo reçue par notification.',
   ),
   moov(
@@ -45,7 +47,7 @@ enum MobileMoney {
     'Wave',
     'W',
     Color(0xFF1DC8F2),
-    CorsoColors.navy,
+    CorsoColors.ink,
     'Ouvrez Wave et validez le paiement en attente.',
   );
 
@@ -138,6 +140,9 @@ class TripController extends ChangeNotifier {
   late VehicleCategory vehicle;
   late int price;
 
+  /// Photos de la marchandise, gardées sur le téléphone pour le suivi.
+  List<Uint8List> photos = const [];
+
   /// Temps estimé pour arriver au chargement.
   int pickupMinutes = 0;
   DateTime? scheduledAt;
@@ -207,6 +212,7 @@ class TripController extends ChangeNotifier {
     );
     scheduledAt = draft.scheduledAt;
     price = offer.price;
+    photos = [for (final p in draft.photos) p.bytes];
     _carrier = null;
     _deliveredAt = null;
     _cancelled = false;

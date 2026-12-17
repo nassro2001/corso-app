@@ -9,7 +9,10 @@ import {
   NoPlacesProvider,
   PLACES_PROVIDER,
 } from './places.js';
+import { ItineraryController } from './itinerary.controller.js';
 import { PlacesController } from './places.controller.js';
+import { SavedPlacesController } from './saved-places.controller.js';
+import { SavedPlacesRepository } from './saved-places.repository.js';
 import {
   CachedRouteProvider,
   EstimatedRouteProvider,
@@ -19,12 +22,18 @@ import {
 
 // Offres : le prix de chaque transporteur, avec ses propres tarifs (itinéraire
 // Google Routes si GOOGLE_MAPS_API_KEY est renseignée, sinon estimation
-// locale), et recherche d'adresse.
+// locale), recherche d'adresse et adresses enregistrées.
 @Module({
   imports: [CarriersModule, IdentityModule],
-  controllers: [OffersController, PlacesController],
+  controllers: [
+    OffersController,
+    ItineraryController,
+    PlacesController,
+    SavedPlacesController,
+  ],
   providers: [
     OfferBook,
+    SavedPlacesRepository,
     PricingAccountDeletion,
     {
       provide: ROUTE_PROVIDER,

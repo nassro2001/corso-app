@@ -55,7 +55,8 @@ class CorsoMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 120, size.height / 120);
     final white = Paint()..color = Colors.white;
-    final navy = Paint()..color = CorsoColors.navy;
+    // Sur la tuile orange : bleu nuit fixe, en clair comme en sombre.
+    final navy = Paint()..color = CorsoColors.ink;
 
     if (withTile) {
       canvas.drawRRect(
@@ -75,7 +76,7 @@ class CorsoMarkPainter extends CustomPainter {
       118 / 34,
       false,
       Paint()
-        ..color = CorsoColors.navy
+        ..color = CorsoColors.ink
         ..style = PaintingStyle.stroke
         ..strokeWidth = 15,
     );
@@ -149,19 +150,21 @@ class CorsoWordmark extends StatelessWidget {
   const CorsoWordmark({
     super.key,
     this.size = 26,
-    this.color = CorsoColors.navy,
+    this.color,
     this.accent = CorsoColors.orange,
   });
 
   final double size;
-  final Color color;
+
+  /// Par défaut, la couleur du texte du mode affiché.
+  final Color? color;
   final Color accent;
 
   @override
   Widget build(BuildContext context) {
     final style = CorsoFonts.sairaItalic(
       size: size,
-      color: color,
+      color: color ?? CorsoColors.navy,
       letterSpacing: size * 0.02,
     );
     return Text.rich(
@@ -188,7 +191,7 @@ class CorsoLogo extends StatelessWidget {
     this.textSize = 26,
     this.withTile = true,
     this.withRoadHighlight = false,
-    this.textColor = CorsoColors.navy,
+    this.textColor,
     this.accent = CorsoColors.orange,
     this.markKey,
     this.showMark = true,
@@ -198,7 +201,7 @@ class CorsoLogo extends StatelessWidget {
   final double textSize;
   final bool withTile;
   final bool withRoadHighlight;
-  final Color textColor;
+  final Color? textColor;
   final Color accent;
 
   /// Permet de mesurer la position de la marque (animation de lancement).

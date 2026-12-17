@@ -112,7 +112,9 @@ class _PaymentsTabState extends State<PaymentsTab> {
     final total = done.fold<int>(0, (sum, r) => sum + r.$1.price);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: ColoredBox(
         color: CorsoColors.background,
         child: RefreshIndicator(
@@ -210,7 +212,7 @@ class _Total extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           decoration: BoxDecoration(
-            color: CorsoColors.navy,
+            color: CorsoColors.ink,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
@@ -279,18 +281,18 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: CorsoColors.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
                 indent: 16,
-                color: Color(0xFFF0EEEA),
+                color: CorsoColors.divider,
               ),
             children[i],
           ],
@@ -394,10 +396,7 @@ class _PaymentRow extends StatelessWidget {
               ),
               if (!big) ...[const SizedBox(width: 12), price],
               const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: CorsoColors.fieldBorder,
-              ),
+              Icon(Icons.chevron_right_rounded, color: CorsoColors.fieldBorder),
             ],
           ),
         ),
@@ -416,7 +415,7 @@ class _HowYouPay extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -506,7 +505,7 @@ class _Note extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(

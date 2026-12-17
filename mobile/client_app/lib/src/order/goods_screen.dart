@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../home/vehicle_visuals.dart';
 import '../widgets/adaptive.dart';
+import 'goods_photos.dart';
 import 'order_draft.dart';
 
 extension on GoodsType {
@@ -26,9 +27,18 @@ extension on GoodsType {
 /// instead of requiring text entry »). Le camion dessiné grandit avec le
 /// poids : c'est lui qui répond à « quel véhicule me faut-il ? ».
 class GoodsScreen extends StatefulWidget {
-  const GoodsScreen({super.key, required this.draft});
+  const GoodsScreen({
+    super.key,
+    required this.draft,
+    required this.courses,
+    this.photoPicker = systemPhotoPicker,
+  });
 
   final OrderDraft draft;
+
+  /// Envoi des photos de la marchandise.
+  final CourseService courses;
+  final PhotoPicker photoPicker;
 
   @override
   State<GoodsScreen> createState() => _GoodsScreenState();
@@ -51,12 +61,12 @@ class _GoodsScreenState extends State<GoodsScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Cette heure est déjà passée : choisissez-en une autre.',
             ),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
       return;
@@ -77,7 +87,7 @@ class _GoodsScreenState extends State<GoodsScreen> {
     final bigText = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: CorsoColors.navy,
         centerTitle: false,
@@ -206,6 +216,20 @@ class _GoodsScreenState extends State<GoodsScreen> {
           const SizedBox(height: 28),
           const _Title('Aide pour charger et décharger'),
           _Helpers(count: draft.handlers, onChanged: (n) => draft.handlers = n),
+          const SizedBox(height: 28),
+          const _Title('Photos de la marchandise'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'Facultatif. Le transporteur voit ce qu\'il va charger.',
+              style: CorsoFonts.manrope(size: 15, color: CorsoColors.asphalt),
+            ),
+          ),
+          GoodsPhotosField(
+            draft: draft,
+            courses: widget.courses,
+            picker: widget.photoPicker,
+          ),
         ],
       ),
       bottomNavigationBar: _BottomBar(
@@ -262,7 +286,7 @@ class _Choice extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? CorsoColors.orangeSoft : Colors.white,
+        color: selected ? CorsoColors.orangeSoft : CorsoColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
           side: BorderSide(
@@ -290,7 +314,7 @@ class _Choice extends StatelessWidget {
                   Flexible(child: child),
                   if (selected) ...[
                     const SizedBox(width: 4),
-                    const Icon(
+                    Icon(
                       Icons.check_rounded,
                       size: 18,
                       color: CorsoColors.orangeDark,
@@ -414,8 +438,8 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: CorsoColors.surface,
         border: Border(top: BorderSide(color: CorsoColors.border)),
       ),
       child: SafeArea(

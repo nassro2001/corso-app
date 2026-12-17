@@ -162,7 +162,7 @@ class _VehiclePainter extends CustomPainter {
           ];
     for (final x in wheels) {
       final c = Offset(x, ground + 1.5);
-      canvas.drawCircle(c, 3.2, Paint()..color = CorsoColors.navy);
+      canvas.drawCircle(c, 3.2, Paint()..color = CorsoColors.ink);
       canvas.drawCircle(
         c,
         3.2,

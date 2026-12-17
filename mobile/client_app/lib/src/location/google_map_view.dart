@@ -16,7 +16,15 @@ class GoogleMapView extends StatefulWidget {
     this.zoom = 15,
     this.interactive = true,
     this.bottomPadding = 0,
+    this.route,
+    this.traffic = false,
   });
+
+  /// Tracé de la route à dessiner en orange ; la caméra l'englobe.
+  final List<LatLng>? route;
+
+  /// Couche trafic de Google (gratuite) : vert, orange, rouge sur les rues.
+  final bool traffic;
 
   final LatLng center;
   final LatLng? destination;
@@ -47,7 +55,7 @@ class _GoogleMapViewState extends State<GoogleMapView> {
 
   Future<void> _loadIcons() async {
     final pickup = await _dot(CorsoColors.orange);
-    final drop = await _dot(CorsoColors.navy, square: true);
+    final drop = await _dot(CorsoColors.ink, square: true);
     if (mounted) {
       setState(() {
         _pickupIcon = pickup;
@@ -61,7 +69,8 @@ class _GoogleMapViewState extends State<GoogleMapView> {
     super.didUpdateWidget(old);
     if (old.center.lat != widget.center.lat ||
         old.center.lng != widget.center.lng ||
-        old.destination != widget.destination) {
+        old.destination != widget.destination ||
+        old.route != widget.route) {
       _frame();
     }
   }
@@ -76,20 +85,23 @@ class _GoogleMapViewState extends State<GoogleMapView> {
       );
       return;
     }
-    final a = widget.center;
+    // Tout le tracé à l'écran, pas seulement les deux bouts.
+    final all = [widget.center, d, ...?widget.route];
+    var south = all.first.lat, north = south;
+    var west = all.first.lng, east = west;
+    for (final p in all) {
+      if (p.lat < south) south = p.lat;
+      if (p.lat > north) north = p.lat;
+      if (p.lng < west) west = p.lng;
+      if (p.lng > east) east = p.lng;
+    }
     c.animateCamera(
       gm.CameraUpdate.newLatLngBounds(
         gm.LatLngBounds(
-          southwest: gm.LatLng(
-            a.lat < d.lat ? a.lat : d.lat,
-            a.lng < d.lng ? a.lng : d.lng,
-          ),
-          northeast: gm.LatLng(
-            a.lat > d.lat ? a.lat : d.lat,
-            a.lng > d.lng ? a.lng : d.lng,
-          ),
+          southwest: gm.LatLng(south, west),
+          northeast: gm.LatLng(north, east),
         ),
-        64,
+        56,
       ),
     );
   }
@@ -107,6 +119,32 @@ class _GoogleMapViewState extends State<GoogleMapView> {
       onMapCreated: (c) {
         _controller = c;
         if (destination != null) _frame();
+      },
+      trafficEnabled: widget.traffic,
+      polylines: {
+        if (widget.route case final route? when route.length > 1) ...{
+          // Liseré blanc sous le trait orange : lisible sur le trafic.
+          gm.Polyline(
+            polylineId: const gm.PolylineId('trajet-fond'),
+            points: [for (final p in route) _g(p)],
+            color: Colors.white,
+            width: 9,
+            jointType: gm.JointType.round,
+            startCap: gm.Cap.roundCap,
+            endCap: gm.Cap.roundCap,
+            zIndex: 1,
+          ),
+          gm.Polyline(
+            polylineId: const gm.PolylineId('trajet'),
+            points: [for (final p in route) _g(p)],
+            color: CorsoColors.orange,
+            width: 5,
+            jointType: gm.JointType.round,
+            startCap: gm.Cap.roundCap,
+            endCap: gm.Cap.roundCap,
+            zIndex: 2,
+          ),
+        },
       },
       markers: {
         gm.Marker(

@@ -105,7 +105,9 @@ class _RatingScreenState extends State<RatingScreen> {
     final trip = widget.trip;
     final name = trip.carrier?.shortName ?? 'le chauffeur';
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           child: AnimatedSwitcher(
@@ -376,7 +378,7 @@ class _Star extends StatelessWidget {
               child: Icon(
                 on ? Icons.star_rounded : Icons.star_outline_rounded,
                 size: 48,
-                color: on ? CorsoColors.orange : const Color(0xFFC9C6C0),
+                color: on ? CorsoColors.orange : CorsoColors.fieldBorder,
               ),
             ),
           ),
@@ -405,10 +407,10 @@ class _Chip extends StatelessWidget {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: on ? CorsoColors.navy : Colors.white,
+            color: on ? CorsoColors.ink : CorsoColors.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: on ? CorsoColors.navy : CorsoColors.border,
+              color: on ? CorsoColors.ink : CorsoColors.border,
               width: 2,
             ),
           ),
@@ -456,7 +458,7 @@ class _TipButton extends StatelessWidget {
           height: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? CorsoColors.orangeSoft : Colors.white,
+            color: on ? CorsoColors.orangeSoft : CorsoColors.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: on ? CorsoColors.orange : CorsoColors.border,
@@ -505,7 +507,7 @@ class _Thanks extends StatelessWidget {
                   color: CorsoColors.orange,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_rounded,
                   size: 48,
                   color: CorsoColors.navy,

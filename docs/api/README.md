@@ -35,11 +35,22 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | DELETE | `/api/moi` | oui (client) | Supprimer mon compte (définitif) ; 409 `COURSE_EN_COURS` si une course est en cours |
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
+| GET | `/api/lieux/adresse?lat=…&lng=…` | oui | Adresse d’un point choisi sur la carte (géocodage inverse) ; 404 `ADRESSE_INTROUVABLE`, 400 `HORS_ZONE` |
+| GET | `/api/itineraire?fromLat=…&fromLng=…&toLat=…&toLng=…` | oui | Trajet réel pour la carte : distance, durée avec trafic, minutes de bouchons, tracé (`polyline`) ; estimation sans Google ; 400 `HORS_ZONE` |
+| GET | `/api/adresses` | oui | Mes adresses enregistrées |
+| POST | `/api/adresses` | oui | Enregistrer une adresse (nom, adresse, position) ; 20 au plus |
+| PATCH | `/api/adresses/:id` | oui | Renommer une adresse enregistrée |
+| DELETE | `/api/adresses/:id` | oui | Supprimer une adresse enregistrée |
 | POST | `/api/offres` | oui (client) | Offres des transporteurs disponibles, chacun à son prix ; valables 15 min |
-| POST | `/api/courses` | oui (client) | Commander l’offre choisie (aucun paiement à la commande) |
+| POST | `/api/photos` | oui (client) | Envoyer une photo de la marchandise (image brute, 2 Mo max) ; renvoie son `id` |
+| GET | `/api/photos/:id` | oui (client) | Voir une de mes photos (404 pour celle d’un autre client) |
+| POST | `/api/courses` | oui (client) | Commander l’offre choisie (aucun paiement à la commande) ; `photoIds` facultatif (4 max) |
 | GET | `/api/courses` | oui (client) | Mes commandes (50 dernières) |
 | GET | `/api/courses/:id` | oui (client) | Une commande (404 pour celle d’un autre client) |
 | POST | `/api/courses/:id/annulation` | oui (client) | Annuler jusqu’au chargement |
+| POST | `/api/devis` | oui (client) | Demander un devis (chargement particulier, plusieurs trajets) ; 5 demandes ouvertes au plus |
+| GET | `/api/devis` | oui (client) | Mes demandes de devis (50 dernières) |
+| POST | `/api/devis/:id/annulation` | oui (client) | Retirer une demande encore ouverte |
 
 Les erreurs ont toujours la même forme : `{ "statusCode", "error", "message" }`. Le champ `error` est un code stable (`CODE_INVALIDE`, `TROP_DE_DEMANDES`, `SESSION_INVALIDE`…) que l'appli utilise pour afficher le bon message.
 
@@ -81,7 +92,9 @@ En attendant l'appli transporteur, `npm run db:seed:dev` (dans `backend/`) crée
 
 Sans clé, le serveur estime la distance (vol d'oiseau × 1,4, environ 3,2 min par km en ville) : tout fonctionne gratuitement en développement, et la réponse indique `routeSource: "estimation"`. Avec `GOOGLE_MAPS_API_KEY` dans `backend/.env` (clé restreinte à « Routes API »), la distance et la durée viennent de Google Routes (`routeSource: "google"`), avec repli sur l'estimation si Google ne répond pas. Les itinéraires sont gardés 10 min : changer le nombre de manutentionnaires ne refait pas payer d'appel à Google.
 
-La recherche d'adresse (`/api/lieux`) passe aussi par le serveur : la clé Google n'est jamais dans l'appli. Sans clé, elle répond 503 `RECHERCHE_INDISPONIBLE`. L'appli envoie un jeton de session (le même pour la recherche et le choix du lieu) pour que Google facture la recherche entière et non chaque frappe. Les tests automatiques n'appellent jamais Google (clé retirée dans `vitest.config.e2e.ts`).
+La recherche d'adresse (`/api/lieux`) passe aussi par le serveur : la clé Google n'est jamais dans l'appli. Sans clé, elle répond 503 `RECHERCHE_INDISPONIBLE`. L'appli envoie un jeton de session (le même pour la recherche et le choix du lieu) pour que Google facture la recherche entière et non chaque frappe. Le point choisi sur la carte (`/api/lieux/adresse`) utilise la Geocoding API de Google : elle doit être activée sur la même clé. Les tests automatiques n'appellent jamais Google (clé retirée dans `vitest.config.e2e.ts`).
+
+Le trajet affiché sur la carte (`/api/itineraire`) et celui des offres viennent du même appel Google Routes (trafic du moment, palier « Pro »), gardé 10 min en cache : afficher le trajet puis demander les offres ne coûte qu'un appel. Le tracé (`polyline`) et la durée sans trafic sont des champs de base, sans surcoût. Le trafic en couleur sur la carte vient de la couche trafic gratuite du SDK Google Maps de l'appli. Demander le trafic portion par portion à Routes (`TRAFFIC_ON_POLYLINE`) ferait passer chaque appel au palier « Enterprise », plus cher : ce n'est volontairement pas utilisé.
 
 La carte de l'appli Android a sa propre clé, restreinte à l'appli : dans `mobile/client_app/android/local.properties`, ligne `MAPS_API_KEY=…` (fichier jamais commité).
 

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../home/vehicle_visuals.dart';
 import 'order_draft.dart';
 import 'trip.dart';
-import 'trip_widgets.dart';
 
 enum OfferSort {
   price('Prix'),
@@ -96,6 +95,7 @@ class _OffersScreenState extends State<OffersScreen> {
         pickupLabel: draft.pickupLabel,
         destination: draft.destination!,
         landmark: draft.landmark,
+        photoIds: draft.photoIds,
       );
       if (!mounted) return;
       widget.trip.start(
@@ -128,7 +128,7 @@ class _OffersScreenState extends State<OffersScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -159,7 +159,7 @@ class _OffersScreenState extends State<OffersScreen> {
     return Scaffold(
       backgroundColor: CorsoColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: CorsoColors.surface,
         surfaceTintColor: Colors.transparent,
         foregroundColor: CorsoColors.navy,
         centerTitle: false,
@@ -220,7 +220,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 ),
               ),
             )
-          else if (offers.isEmpty)
+          else if (offers.isEmpty) ...[
             _Notice(
               icon: Icons.local_shipping_outlined,
               title: 'Aucun transporteur disponible',
@@ -230,8 +230,25 @@ class _OffersScreenState extends State<OffersScreen> {
               actionKey: const Key('offers-edit'),
               action: 'Modifier ma demande',
               onAction: () => context.pop(),
-            )
-          else ...[
+            ),
+            // Personne de libre : un devis laisse les transporteurs répondre
+            // plus tard.
+            Center(
+              child: TextButton(
+                key: const Key('ask-quote-empty'),
+                onPressed: () => context.push('/devis'),
+                style: TextButton.styleFrom(
+                  foregroundColor: CorsoColors.orangeDark,
+                  minimumSize: const Size(48, 48),
+                  textStyle: CorsoFonts.manrope(
+                    size: 16,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                child: const Text('Demander un devis'),
+              ),
+            ),
+          ] else ...[
             if (bigText) ...[const SizedBox(height: 8), payLater],
             const SizedBox(height: 16),
             if (offers.length > 1) ...[
@@ -265,7 +282,7 @@ class _OffersScreenState extends State<OffersScreen> {
             ),
             TextButton(
               key: const Key('ask-quote'),
-              onPressed: () => showNotYet(context, 'Le devis sur demande'),
+              onPressed: () => context.push('/devis'),
               style: TextButton.styleFrom(
                 foregroundColor: CorsoColors.orangeDark,
                 minimumSize: const Size(48, 48),
@@ -282,8 +299,8 @@ class _OffersScreenState extends State<OffersScreen> {
       bottomNavigationBar: offers.isEmpty
           ? null
           : DecoratedBox(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: CorsoColors.surface,
                 border: Border(top: BorderSide(color: CorsoColors.border)),
               ),
               child: SafeArea(
@@ -300,7 +317,7 @@ class _OffersScreenState extends State<OffersScreen> {
                             ? null
                             : () => _order(chosen),
                         child: _ordering
-                            ? const SizedBox.square(
+                            ? SizedBox.square(
                                 dimension: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
@@ -405,7 +422,7 @@ class _SortControl extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: const Color(0xFFE7E4DE),
+          color: CorsoColors.fill,
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -427,7 +444,12 @@ class _SortControl extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       decoration: BoxDecoration(
-                        color: s == value ? Colors.white : null,
+                        // Comme iOS : en sombre, le segment choisi est plus clair que le rail.
+                        color: s == value
+                            ? (CorsoColors.isDark
+                                  ? const Color(0xFF3A4757)
+                                  : CorsoColors.surface)
+                            : null,
                         borderRadius: BorderRadius.circular(11),
                       ),
                       child: Text(
@@ -493,7 +515,7 @@ class _OfferCard extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: Colors.white,
+        color: CorsoColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
@@ -549,7 +571,7 @@ class _OfferCard extends StatelessWidget {
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  const WidgetSpan(
+                                  WidgetSpan(
                                     alignment: PlaceholderAlignment.middle,
                                     child: Icon(
                                       Icons.star_rounded,
@@ -570,14 +592,14 @@ class _OfferCard extends StatelessWidget {
                       ),
                     ),
                     if (selected)
-                      const Icon(
+                      Icon(
                         Icons.check_circle_rounded,
                         color: CorsoColors.orangeDark,
                       ),
                   ],
                 ),
                 if (selected) ...[
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 12),
                     child: Divider(height: 1, color: CorsoColors.border),
                   ),

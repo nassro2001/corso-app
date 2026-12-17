@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import 'goods_photos.dart';
 import 'order_draft.dart';
 import 'trip.dart';
 import 'trip_map.dart';
@@ -225,13 +226,14 @@ class _TrackingScreenState extends State<TrackingScreen> {
             'Préparez la marchandise. Vous paierez une fois qu\'elle sera '
             'chargée dans le camion.',
           ),
+          _Photos(trip.photos),
         ],
       ),
       TripPhase.loading => _Payment(trip: trip),
       TripPhase.paying => Column(
         children: [
           const SizedBox(height: 8),
-          const SizedBox.square(
+          SizedBox.square(
             dimension: 56,
             child: CircularProgressIndicator(
               strokeWidth: 5,
@@ -263,7 +265,7 @@ class _TrackingScreenState extends State<TrackingScreen> {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.verified_user_outlined,
                   size: 20,
                   color: CorsoColors.success,
@@ -324,10 +326,44 @@ class _TrackingScreenState extends State<TrackingScreen> {
             label: 'Partager le suivi avec le destinataire',
             onTap: () => showNotYet(context, 'Le partage du suivi'),
           ),
+          _Photos(trip.photos),
         ],
       ),
       TripPhase.delivered => _Delivered(trip: trip),
     };
+  }
+}
+
+/// « Votre marchandise » : les photos ajoutées dans Votre demande.
+class _Photos extends StatelessWidget {
+  const _Photos(this.photos);
+
+  final List<Uint8List> photos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (photos.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Votre marchandise',
+              style: CorsoFonts.manrope(
+                size: 17,
+                weight: FontWeight.w800,
+                color: CorsoColors.navy,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          GoodsPhotoStrip(photos: photos),
+        ],
+      ),
+    );
   }
 }
 
@@ -390,7 +426,7 @@ class _RoundButton extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.15),
+            color: CorsoColors.ink.withValues(alpha: 0.15),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -400,7 +436,7 @@ class _RoundButton extends StatelessWidget {
         onPressed: onTap,
         tooltip: label,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: CorsoColors.surface,
           foregroundColor: CorsoColors.navy,
           minimumSize: const Size.square(48),
         ),
@@ -457,7 +493,7 @@ class _Steps extends StatelessWidget {
                       weight: i == current ? FontWeight.w800 : FontWeight.w600,
                       color: i <= current
                           ? CorsoColors.navy
-                          : const Color(0xFF8A8986),
+                          : CorsoColors.tabInactive,
                     ),
                   ),
                 ],
@@ -637,7 +673,7 @@ class _OperatorTile extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           height: 76,
           decoration: BoxDecoration(
-            color: selected ? CorsoColors.orangeSoft : Colors.white,
+            color: selected ? CorsoColors.orangeSoft : CorsoColors.surface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: selected ? CorsoColors.orange : CorsoColors.border,
@@ -715,7 +751,7 @@ class _Delivered extends StatelessWidget {
                 color: CorsoColors.orange,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_rounded,
                 size: 40,
                 color: CorsoColors.navy,

@@ -1,4 +1,6 @@
 import 'package:corso_client/main.dart';
+import 'package:corso_client/src/notifications/trip_alerts.dart';
+import 'package:corso_client/src/order/trip.dart';
 import 'package:corso_core/corso_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,10 +102,44 @@ void main() {
     expect(find.textContaining('Il vous reste 4 essais'), findsOneWidget);
   });
 
+  testWidgets('course alerts can be turned off in Compte', (tester) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final trip = TripController();
+    final notifier = FakeNotifier();
+    final alerts = TripAlerts(trip: trip, notifier: notifier);
+    await alerts.attach();
+    addTearDown(alerts.dispose);
+    await tester.pumpWidget(
+      CorsoClientApp(
+        auth: FakeAuthService(latency: Duration.zero, loggedIn: true),
+        profiles: withProfile(),
+        trip: trip,
+        alerts: alerts,
+      ),
+    );
+    await wait(tester, 4000);
+    await tapOn(tester, find.byKey(const ValueKey('tab-Compte')));
+    expect(find.text('Étapes de la course'), findsOneWidget);
+    expect(alerts.enabled, isTrue);
+    await tapOn(tester, find.byKey(const Key('trip-alerts')));
+    expect(alerts.enabled, isFalse);
+    // Rallumer demande l'autorisation du système (une seule fois).
+    await tapOn(tester, find.byKey(const Key('trip-alerts')));
+    expect(alerts.enabled, isTrue);
+    expect(notifier.permissionRequests, 1);
+  });
+
   testWidgets('logout from Compte goes back to Bienvenue', (tester) async {
     final auth = FakeAuthService(latency: Duration.zero, loggedIn: true);
     await open(tester, auth);
     await tapOn(tester, find.byKey(const ValueKey('tab-Compte')));
+    // Sous la section Apparence : on fait défiler jusqu'à la ligne.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-account')),
+      200,
+    );
     await tapOn(tester, find.byKey(const Key('logout')));
     await tapOn(tester, find.widgetWithText(TextButton, 'Se déconnecter'));
     expect(auth.isLoggedIn, isFalse);

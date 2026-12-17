@@ -8,15 +8,20 @@ import 'auth/welcome_screen.dart';
 import 'launch/launch_screen.dart';
 import 'location/full_map_screen.dart';
 import 'location/location_service.dart';
+import 'location/map_pick_screen.dart';
 import 'home/home_shell.dart';
 import 'order/destination_screen.dart';
 import 'order/goods_screen.dart';
 import 'order/offers_screen.dart';
 import 'order/order_draft.dart';
+import 'order/pickup_screen.dart';
 import 'order/rating_screen.dart';
 import 'order/search_screen.dart';
+import 'home/saved_place_screen.dart';
+import 'order/quote_screen.dart';
 import 'order/tracking_screen.dart';
 import 'order/trip.dart';
+import 'notifications/trip_alerts.dart';
 import 'profile/profile_setup_screen.dart';
 
 GoRouter buildRouter({
@@ -25,8 +30,11 @@ GoRouter buildRouter({
   PlaceSearch? places,
   OfferService? offers,
   CourseService? courses,
+  QuoteService? quotes,
+  RouteService? routes,
   OrderDraft? draft,
   TripController? trip,
+  TripAlerts? alerts,
   LocationService location = const FakeLocationService(),
   bool googleMaps = false,
   String initialLocation = '/',
@@ -34,6 +42,7 @@ GoRouter buildRouter({
   final placeSearch = places ?? FakePlaceSearch();
   final offerService = offers ?? FakeOfferService();
   final courseService = courses ?? FakeCourseService();
+  final quoteService = quotes ?? FakeQuoteService();
   final order = draft ?? OrderDraft();
   final course = trip ?? TripController();
   return GoRouter(
@@ -79,8 +88,10 @@ GoRouter buildRouter({
           location: location,
           googleMaps: googleMaps,
           courses: courseService,
+          quotes: quoteService,
           trip: course,
           places: placeSearch,
+          alerts: alerts,
         ),
       ),
       GoRoute(
@@ -97,15 +108,40 @@ GoRouter buildRouter({
         builder: (context, state) => DestinationScreen(
           places: placeSearch,
           draft: order,
+          // Sans service de trajet : l'estimation suffit.
+          routes: routes,
+          googleMaps: googleMaps,
           initialPlaceId: state.extra is String ? state.extra! as String : null,
         ),
+      ),
+      GoRoute(
+        path: '/carte/choisir',
+        // `extra` : (pour quoi, où commencer). Renvoie le lieu choisi.
+        builder: (context, state) {
+          final (purpose, start) = state.extra is (MapPickPurpose, LatLng)
+              ? state.extra! as (MapPickPurpose, LatLng)
+              : (MapPickPurpose.destination, order.pickup);
+          return MapPickScreen(
+            places: placeSearch,
+            location: location,
+            start: start,
+            purpose: purpose,
+            googleMaps: googleMaps,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/chargement',
+        builder: (context, state) =>
+            PickupScreen(places: placeSearch, draft: order, location: location),
       ),
       GoRoute(
         path: '/demande',
         // Sans adresse choisie (redémarrage), on revient à la saisie.
         redirect: (context, state) =>
             order.destination == null ? '/adresse' : null,
-        builder: (context, state) => GoodsScreen(draft: order),
+        builder: (context, state) =>
+            GoodsScreen(draft: order, courses: courseService),
       ),
       GoRoute(
         path: '/offres',
@@ -115,6 +151,22 @@ GoRouter buildRouter({
           offers: offerService,
           courses: courseService,
           trip: course,
+        ),
+      ),
+      GoRoute(
+        path: '/adresses/nouvelle',
+        builder: (context, state) =>
+            SavedPlaceScreen(places: placeSearch, start: order.pickup),
+      ),
+      GoRoute(
+        path: '/devis',
+        // Sans adresse choisie (redémarrage), on revient à la saisie.
+        redirect: (context, state) =>
+            order.destination == null ? '/adresse' : null,
+        builder: (context, state) => QuoteScreen(
+          draft: order,
+          quotes: quoteService,
+          courses: courseService,
         ),
       ),
       GoRoute(

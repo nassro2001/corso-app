@@ -16,6 +16,15 @@ export interface PlaceLocation {
   lng: number;
 }
 
+/** Adresse d'un point de la carte (géocodage inverse). */
+export interface PlaceAddress {
+  /** « Rue des Jardins » ou le quartier si la rue n'a pas de nom */
+  name: string;
+  /** « Cocody, Abidjan » */
+  area: string;
+  address: string;
+}
+
 export const PLACES_PROVIDER = Symbol('PLACES_PROVIDER');
 
 export interface PlacesProvider {
@@ -27,6 +36,8 @@ export interface PlacesProvider {
     near?: LatLng,
   ): Promise<PlaceSuggestion[]>;
   locate(id: string, session: string): Promise<PlaceLocation | null>;
+  /** Adresse la plus proche de [at] ; `null` si Google n'en connaît pas. */
+  reverse(at: LatLng): Promise<PlaceAddress | null>;
 }
 
 export class PlacesUnavailable extends Error {}
@@ -120,6 +131,59 @@ export class GooglePlacesProvider implements PlacesProvider {
     };
   }
 
+  /**
+   * Geocoding API (adresse d'un point). Les codes « plus code » (« 7GXH+2Q »)
+   * ne parlent à personne : on prend la première vraie adresse.
+   */
+  async reverse(at: LatLng): Promise<PlaceAddress | null> {
+    const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
+    url.searchParams.set('latlng', `${at.lat},${at.lng}`);
+    url.searchParams.set('language', 'fr');
+    // Geocoding attend la clé dans l'adresse ; elle n'est jamais journalisée.
+    url.searchParams.set('key', this.apiKey);
+    const response = await this.call(url.toString(), {});
+    const body = (await response.json()) as {
+      status?: string;
+      results?: {
+        formatted_address?: string;
+        types?: string[];
+        address_components?: {
+          long_name: string;
+          types: string[];
+        }[];
+      }[];
+    };
+    if (body.status && !['OK', 'ZERO_RESULTS'].includes(body.status)) {
+      this.logger.warn(`Google Geocoding : ${body.status}`);
+      throw new PlacesUnavailable();
+    }
+    // Un lieu sans adresse est souvent nommé par son plus code
+    // (« 8XPF+G8R, Abidjan ») : on passe aussi.
+    const plusCode = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]*/;
+    const result = (body.results ?? []).find(
+      (r) =>
+        r.formatted_address &&
+        !r.types?.includes('plus_code') &&
+        !plusCode.test(r.formatted_address),
+    );
+    if (!result) return null;
+    const parts = result.address_components ?? [];
+    const part = (...types: string[]) =>
+      parts.find((p) => types.some((t) => p.types.includes(t)))?.long_name;
+    const street = part('route');
+    const number = part('street_number');
+    const district = part('neighborhood', 'sublocality', 'sublocality_level_1');
+    const city = part('locality', 'administrative_area_level_2');
+    const name =
+      (street && (number ? `${number} ${street}` : street)) ??
+      district ??
+      result.formatted_address!.split(',')[0].trim();
+    const area = [district, city]
+      .filter((p, i, all) => p && p !== name && all.indexOf(p) === i)
+      .join(', ');
+    return { name, area, address: result.formatted_address! };
+  }
+
   private async call(url: string, init: RequestInit): Promise<Response> {
     let response: Response;
     try {
@@ -152,6 +216,9 @@ export class NoPlacesProvider implements PlacesProvider {
     throw new PlacesUnavailable();
   }
   async locate(): Promise<PlaceLocation | null> {
+    throw new PlacesUnavailable();
+  }
+  async reverse(): Promise<PlaceAddress | null> {
     throw new PlacesUnavailable();
   }
 }

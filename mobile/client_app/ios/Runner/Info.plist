@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>CORSO utilise l’appareil photo pour photographier la marchandise à transporter.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CORSO ouvre vos photos pour que vous choisissiez celles de la marchandise à transporter.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>CORSO utilise votre position pour proposer le lieu de chargement et trouver les transporteurs proches.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

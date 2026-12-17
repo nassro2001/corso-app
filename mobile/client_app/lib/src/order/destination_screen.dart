@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../location/google_map_view.dart';
+import '../location/map_pick_screen.dart';
 import 'order_draft.dart';
 import 'trip_map.dart';
 
@@ -16,10 +18,18 @@ class DestinationScreen extends StatefulWidget {
     required this.places,
     required this.draft,
     this.initialPlaceId,
+    this.routes,
+    this.googleMaps = false,
   });
 
   final PlaceSearch places;
   final OrderDraft draft;
+
+  /// Trajet réel (route et trafic) ; sans lui, l'estimation reste affichée.
+  final RouteService? routes;
+
+  /// Vraie carte Google pour l'aperçu (désactivée dans les tests).
+  final bool googleMaps;
 
   /// Adresse déjà choisie (raccourci de l'Accueil).
   final String? initialPlaceId;
@@ -40,6 +50,10 @@ class _DestinationScreenState extends State<DestinationScreen> {
   final _panelKey = GlobalKey();
   double _panelHeight = 0;
   int _searchId = 0;
+
+  /// Trajet réel du lieu choisi, et pour quel couple de points.
+  RouteInfo? _route;
+  String? _routeKey;
 
   @override
   void initState() {
@@ -104,7 +118,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -119,21 +133,51 @@ class _DestinationScreenState extends State<DestinationScreen> {
     _focus.requestFocus();
   }
 
-  void _notYet(String what) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$what arrive à la prochaine étape.'),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: CorsoColors.navy,
-        ),
-      );
+  Future<void> _editPickup() async {
+    _focus.unfocus();
+    await context.push<void>('/chargement');
+    if (!mounted) return;
+    // Distance recalculée depuis le nouveau lieu de chargement.
+    setState(() => _pick = _pick?.from(widget.draft.pickup));
+  }
+
+  Future<void> _pickOnMap() async {
+    _focus.unfocus();
+    final place = await context.push<Place>(
+      '/carte/choisir',
+      extra: (
+        MapPickPurpose.destination,
+        _pick?.position ?? widget.draft.pickup,
+      ),
+    );
+    if (place == null || !mounted) return;
+    ++_searchId;
+    _query.text = place.name;
+    setState(() => _pick = place.from(widget.draft.pickup));
+  }
+
+  /// Demande le trajet réel dès qu'un lieu est choisi (ou que le chargement
+  /// change). En cas d'échec, l'estimation reste à l'écran.
+  void _syncRoute() {
+    final to = _pick?.position;
+    final from = widget.draft.pickup;
+    final key = to == null
+        ? null
+        : '${from.lat},${from.lng}>${to.lat},${to.lng}';
+    if (key == _routeKey) return;
+    _routeKey = key;
+    _route = null;
+    final routes = widget.routes;
+    if (key == null || routes == null) return;
+    routes.route(from, to!).then((r) {
+      if (mounted && _routeKey == key) setState(() => _route = r);
+    }, onError: (Object _) {});
   }
 
   @override
   Widget build(BuildContext context) {
     final query = _query.text.trim();
+    _syncRoute();
     if (_pick != null) {
       // Mesure le panneau après l'affichage : l'aperçu prend le reste.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -144,7 +188,9 @@ class _DestinationScreenState extends State<DestinationScreen> {
       });
     }
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -187,8 +233,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                       autofocus: _pick == null,
                       onChanged: _onQuery,
                       onClear: _clear,
-                      onEditOrigin: () =>
-                          _notYet('Le changement du lieu de chargement'),
+                      onEditOrigin: _editPickup,
                     ),
                   ),
                   Expanded(
@@ -222,6 +267,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                       : _PickPanel(
                           key: _panelKey,
                           place: _pick!,
+                          route: _route,
                           landmark: _landmark,
                           onConfirm: () {
                             widget.draft.setDestination(
@@ -249,29 +295,29 @@ class _DestinationScreenState extends State<DestinationScreen> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
           item(
-            _PlaceRow(
+            PlaceRow(
               icon: Icons.location_on_outlined,
               iconColor: CorsoColors.orangeDark,
               iconBackground: CorsoColors.orangeSoft,
               title: 'Choisir sur la carte',
               divider: false,
-              onTap: () => _notYet('Le choix sur la carte'),
+              onTap: _pickOnMap,
             ),
           ),
-          item(const _SectionTitle('Enregistrées')),
+          item(const PlaceSectionTitle('Enregistrées')),
           for (final p in widget.places.saved)
             item(
-              _PlaceRow(
+              PlaceRow(
                 icon: Icons.star_outline_rounded,
                 title: p.label ?? p.name,
                 subtitle: '${p.name} · ${p.area}',
                 onTap: () => _choose(p),
               ),
             ),
-          item(const _SectionTitle('Récentes')),
+          item(const PlaceSectionTitle('Récentes')),
           for (final p in widget.places.recent)
             item(
-              _PlaceRow(
+              PlaceRow(
                 icon: Icons.history_rounded,
                 title: p.name,
                 subtitle: p.area,
@@ -281,7 +327,15 @@ class _DestinationScreenState extends State<DestinationScreen> {
         ],
       );
     }
-    if (_pick != null) return _RoutePreview(panelHeight: _panelHeight);
+    if (_pick != null) {
+      return _RoutePreview(
+        panelHeight: _panelHeight,
+        route: _route,
+        from: widget.draft.pickup,
+        to: _pick!.position,
+        googleMaps: widget.googleMaps,
+      );
+    }
     if (_results.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -313,7 +367,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         for (final p in _results)
-          _PlaceRow(
+          PlaceRow(
             icon: Icons.location_on_outlined,
             title: p.name,
             subtitle: p.area,
@@ -518,7 +572,7 @@ class _Dot extends StatelessWidget {
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: origin ? CorsoColors.orangeSoft : CorsoColors.navy,
+        color: origin ? CorsoColors.orangeSoft : CorsoColors.ink,
         shape: BoxShape.circle,
       ),
       child: Container(
@@ -533,8 +587,8 @@ class _Dot extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class PlaceSectionTitle extends StatelessWidget {
+  const PlaceSectionTitle(this.text, {super.key});
 
   final String text;
 
@@ -555,15 +609,16 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _PlaceRow extends StatelessWidget {
-  const _PlaceRow({
+class PlaceRow extends StatelessWidget {
+  const PlaceRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,
     this.subtitle,
     this.trailing,
-    this.iconColor = CorsoColors.navy,
-    this.iconBackground = CorsoColors.background,
+    this.iconColor,
+    this.iconBackground,
     this.divider = true,
   });
 
@@ -571,8 +626,8 @@ class _PlaceRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final String? trailing;
-  final Color iconColor;
-  final Color iconBackground;
+  final Color? iconColor;
+  final Color? iconBackground;
   final bool divider;
   final VoidCallback onTap;
 
@@ -588,7 +643,7 @@ class _PlaceRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           border: divider
-              ? const Border(bottom: BorderSide(color: Color(0xFFF0EEEA)))
+              ? Border(bottom: BorderSide(color: CorsoColors.divider))
               : null,
         ),
         child: Row(
@@ -597,10 +652,10 @@ class _PlaceRow extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: iconBackground,
+                color: iconBackground ?? CorsoColors.background,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: iconColor),
+              child: Icon(icon, size: 20, color: iconColor ?? CorsoColors.navy),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -655,9 +710,13 @@ class _PickPanel extends StatelessWidget {
     required this.place,
     required this.landmark,
     required this.onConfirm,
+    this.route,
   });
 
   final Place place;
+
+  /// Trajet réel ; tant qu'il manque, l'estimation « ~ » s'affiche.
+  final RouteInfo? route;
   final TextEditingController landmark;
   final VoidCallback onConfirm;
 
@@ -672,11 +731,11 @@ class _PickPanel extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(20, 20, 20, bottom + 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.16),
+            color: CorsoColors.ink.withValues(alpha: 0.16),
             blurRadius: 30,
             offset: const Offset(0, -10),
           ),
@@ -692,7 +751,7 @@ class _PickPanel extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: CorsoColors.navy,
+                  color: CorsoColors.ink,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: const Icon(
@@ -726,28 +785,38 @@ class _PickPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    place.kmLabel,
-                    style: CorsoFonts.manrope(
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: CorsoColors.navy,
+              // Estimation, puis trajet réel en fondu dès qu'il arrive.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Column(
+                  key: ValueKey(route == null),
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      route?.durationLabel ?? place.minutesLabel,
+                      key: const Key('route-duration'),
+                      style: CorsoFonts.manrope(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: CorsoColors.navy,
+                      ),
                     ),
-                  ),
-                  Text(
-                    place.minutesLabel,
-                    style: CorsoFonts.manrope(
-                      size: 13,
-                      color: CorsoColors.asphalt,
+                    Text(
+                      route?.kmLabel ?? place.kmLabel,
+                      style: CorsoFonts.manrope(
+                        size: 13,
+                        color: CorsoColors.asphalt,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
+          if (route?.congested ?? false) ...[
+            const SizedBox(height: 10),
+            _TrafficNote(delayMin: route!.trafficDelayMin!),
+          ],
           const SizedBox(height: 14),
           Text.rich(
             TextSpan(
@@ -783,10 +852,7 @@ class _PickPanel extends StatelessWidget {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(
-                  color: CorsoColors.border,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: CorsoColors.border, width: 2),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -823,9 +889,19 @@ class _PickPanel extends StatelessWidget {
 /// Aperçu du trajet entre le chargement et la livraison, dans l'espace
 /// laissé libre au-dessus du panneau de confirmation.
 class _RoutePreview extends StatelessWidget {
-  const _RoutePreview({required this.panelHeight});
+  const _RoutePreview({
+    required this.panelHeight,
+    required this.from,
+    this.to,
+    this.route,
+    this.googleMaps = false,
+  });
 
   final double panelHeight;
+  final LatLng from;
+  final LatLng? to;
+  final RouteInfo? route;
+  final bool googleMaps;
 
   @override
   Widget build(BuildContext context) {
@@ -843,12 +919,63 @@ class _RoutePreview extends StatelessWidget {
               child: SizedBox(
                 height: free,
                 width: double.infinity,
-                child: const TripMap(routeProgress: 1),
+                child: googleMaps && to != null
+                    ? Semantics(
+                        label: route == null
+                            ? 'Carte du trajet'
+                            : 'Carte du trajet, ${route!.kmLabel}, '
+                                  '${route!.durationLabel} avec le trafic',
+                        excludeSemantics: true,
+                        child: GoogleMapView(
+                          center: from,
+                          destination: to,
+                          route: route?.points,
+                          traffic: true,
+                          interactive: false,
+                        ),
+                      )
+                    : const TripMap(routeProgress: 1),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// « 12 min de bouchons en ce moment » : le trafic pèse sur la durée.
+class _TrafficNote extends StatelessWidget {
+  const _TrafficNote({required this.delayMin});
+
+  final int delayMin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('traffic-note'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: CorsoColors.orangeSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.traffic_rounded, size: 20, color: CorsoColors.orangeDark),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '$delayMin min de bouchons en ce moment, déjà comptées '
+              'dans la durée.',
+              style: CorsoFonts.manrope(
+                size: 15,
+                weight: FontWeight.w600,
+                color: CorsoColors.orangeDark,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

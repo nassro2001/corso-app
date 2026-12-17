@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../widgets/live_route.dart';
 import '../order/order_draft.dart';
 import '../location/location_service.dart';
 import '../widgets/adaptive.dart';
 import '../order/trip.dart';
+import '../notifications/trip_alerts.dart';
 import 'course_sheet.dart';
 import 'courses_tab.dart';
 import 'account_tab.dart';
@@ -24,12 +26,20 @@ class HomeShell extends StatefulWidget {
     this.location = const FakeLocationService(),
     this.googleMaps = false,
     this.courses,
+    this.quotes,
     this.trip,
     this.places,
+    this.alerts,
   });
+
+  /// Alertes de course (réglage dans Compte) ; `null` : pas de réglage.
+  final TripAlerts? alerts;
 
   /// Commandes du client (onglet Courses).
   final CourseService? courses;
+
+  /// Demandes de devis (onglet Courses).
+  final QuoteService? quotes;
 
   /// Course suivie par l'appli (bandeau « course en cours », liste).
   final TripController? trip;
@@ -142,9 +152,12 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _locate() async {
-    if (widget.draft.pickupFromGps) return;
+    if (widget.draft.pickupFromGps || widget.draft.pickupChosen) return;
     final here = await widget.location.current();
-    if (here != null && mounted) widget.draft.setPickupFromGps(here);
+    // Le client a pu choisir son lieu de chargement pendant la recherche GPS.
+    if (here != null && mounted && !widget.draft.pickupChosen) {
+      widget.draft.setPickupFromGps(here);
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -170,7 +183,7 @@ class _HomeShellState extends State<HomeShell> {
           content: Text('$what arrive à la prochaine étape.'),
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-          backgroundColor: CorsoColors.navy,
+          backgroundColor: CorsoColors.ink,
         ),
       );
   }
@@ -251,6 +264,14 @@ class _HomeShellState extends State<HomeShell> {
                           (widget.trip?.follows(_active!.id) ?? false)
                       ? widget.trip!.stateLabel
                       : null,
+                  activeProgress: _active == null
+                      ? 0
+                      : courseProgress(
+                          _active!.state,
+                          phase: (widget.trip?.follows(_active!.id) ?? false)
+                              ? widget.trip!.phase
+                              : null,
+                        ),
                   onOpenActive: _openActive,
                 ),
                 widget.courses == null
@@ -264,6 +285,7 @@ class _HomeShellState extends State<HomeShell> {
                     : _BelowStatusBar(
                         CoursesTab(
                           courses: widget.courses!,
+                          quotes: widget.quotes,
                           bottomInset: navSpace,
                           refresh: _coursesRefresh,
                           trip: widget.trip,
@@ -289,11 +311,12 @@ class _HomeShellState extends State<HomeShell> {
                 _BelowStatusBar(
                   AccountTab(
                     profiles: widget.profiles,
-                    savedPlaces: widget.places?.saved ?? const [],
+                    places: widget.places,
                     contact: _contactLabel(widget.auth.verifiedContact),
                     bottomInset: navSpace,
                     onLogout: _logout,
                     onDeleteAccount: _deleteAccount,
+                    alerts: widget.alerts,
                   ),
                 ),
               ],

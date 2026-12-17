@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../widgets/live_route.dart';
 import '../order/order_draft.dart';
 import '../location/google_map_view.dart';
 import 'city_map.dart';
@@ -20,6 +21,7 @@ class HomeTab extends StatefulWidget {
     this.googleMaps = false,
     this.activeCourse,
     this.activeLabel,
+    this.activeProgress = 0,
     this.onOpenActive,
   });
 
@@ -31,6 +33,9 @@ class HomeTab extends StatefulWidget {
 
   /// Étape vue par l'appli pour cette course, si elle en sait plus.
   final String? activeLabel;
+
+  /// Avancée de la course en cours, de 0 à 1 (petite route animée).
+  final double activeProgress;
   final VoidCallback? onOpenActive;
 
   final CustomerProfile? profile;
@@ -136,11 +141,11 @@ class _HomeTabState extends State<HomeTab> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
-            color: CorsoColors.navy.withValues(alpha: 0.08),
+            color: CorsoColors.ink.withValues(alpha: 0.08),
             blurRadius: 24,
             offset: const Offset(0, -8),
           ),
@@ -166,6 +171,7 @@ class _HomeTabState extends State<HomeTab> {
               _ActiveCourse(
                 course: widget.activeCourse!,
                 label: widget.activeLabel,
+                progress: widget.activeProgress,
                 onTap: widget.onOpenActive,
               ),
               const SizedBox(height: 16),
@@ -246,7 +252,7 @@ class _Greeting extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(999),
         boxShadow: _floatingShadow,
       ),
@@ -257,8 +263,8 @@ class _Greeting extends StatelessWidget {
             width: 36,
             height: 36,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: CorsoColors.navy,
+            decoration: BoxDecoration(
+              color: CorsoColors.ink,
               shape: BoxShape.circle,
             ),
             child: p == null
@@ -300,7 +306,7 @@ class _Greeting extends StatelessWidget {
 
 final _floatingShadow = [
   BoxShadow(
-    color: CorsoColors.navy.withValues(alpha: 0.12),
+    color: CorsoColors.ink.withValues(alpha: 0.12),
     blurRadius: 16,
     offset: const Offset(0, 6),
   ),
@@ -329,7 +335,7 @@ class _RoundButton extends StatelessWidget {
         onPressed: onTap,
         tooltip: label,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white,
+          backgroundColor: CorsoColors.surface,
           foregroundColor: CorsoColors.navy,
           minimumSize: const Size.square(48),
         ),
@@ -349,7 +355,7 @@ class _NearbyTrucks extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CorsoColors.surface,
         borderRadius: BorderRadius.circular(999),
         boxShadow: _floatingShadow,
       ),
@@ -359,7 +365,7 @@ class _NearbyTrucks extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: CorsoColors.success,
               shape: BoxShape.circle,
             ),
@@ -396,7 +402,7 @@ class _RouteBox extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: Colors.white,
+            color: CorsoColors.surface,
             child: InkWell(
               onTap: () => onTap('Le choix du lieu de chargement'),
               child: ConstrainedBox(
@@ -472,10 +478,7 @@ class _RouteBox extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(
-                        Icons.search_rounded,
-                        color: CorsoColors.orangeDark,
-                      ),
+                      Icon(Icons.search_rounded, color: CorsoColors.orangeDark),
                     ],
                   ),
                 ),
@@ -500,14 +503,14 @@ class _Dot extends StatelessWidget {
       height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: origin ? CorsoColors.orangeSoft : CorsoColors.navy,
+        color: origin ? CorsoColors.orangeSoft : CorsoColors.ink,
         shape: BoxShape.circle,
       ),
       child: Container(
         width: 8,
         height: 8,
         decoration: BoxDecoration(
-          color: origin ? CorsoColors.orange : Colors.white,
+          color: origin ? CorsoColors.orange : CorsoColors.surface,
           borderRadius: BorderRadius.circular(origin ? 4 : 2),
         ),
       ),
@@ -565,61 +568,69 @@ class _Shortcut extends StatelessWidget {
 
 /// Bandeau « course en cours » : la retrouver d'un geste depuis l'Accueil.
 class _ActiveCourse extends StatelessWidget {
-  const _ActiveCourse({required this.course, required this.onTap, this.label});
+  const _ActiveCourse({
+    required this.course,
+    required this.onTap,
+    this.label,
+    this.progress = 0,
+  });
 
   final String? label;
+  final double progress;
 
   final Course course;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: CorsoColors.orangeSoft,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('active-course'),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.local_shipping_outlined,
-                  color: CorsoColors.orangeDark,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Course en cours · ${course.dropoff.name}',
-                        style: CorsoFonts.manrope(
-                          size: 15,
-                          weight: FontWeight.w700,
-                          color: CorsoColors.navy,
-                        ),
-                      ),
-                      Text(
-                        label ?? course.state.label,
-                        style: CorsoFonts.manrope(
-                          size: 14,
-                          weight: FontWeight.w600,
-                          color: CorsoColors.orangeDark,
-                        ),
-                      ),
-                    ],
+    return BreathingBorder(
+      radius: 16,
+      child: Material(
+        color: CorsoColors.orangeSoft,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('active-course'),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    color: CorsoColors.orangeDark,
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: CorsoColors.navy,
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Course en cours · ${course.dropoff.name}',
+                          style: CorsoFonts.manrope(
+                            size: 15,
+                            weight: FontWeight.w700,
+                            color: CorsoColors.navy,
+                          ),
+                        ),
+                        Text(
+                          label ?? course.state.label,
+                          style: CorsoFonts.manrope(
+                            size: 14,
+                            weight: FontWeight.w600,
+                            color: CorsoColors.orangeDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        LiveRoute(progress: progress, height: 22),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: CorsoColors.navy),
+                ],
+              ),
             ),
           ),
         ),

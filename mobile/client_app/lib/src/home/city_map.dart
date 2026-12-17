@@ -140,7 +140,7 @@ class _MapPainter extends CustomPainter {
         const Rect.fromLTWH(-15, -10, 30, 20),
         const Radius.circular(6),
       ),
-      Paint()..color = CorsoColors.navy,
+      Paint()..color = CorsoColors.ink,
     );
     final white = Paint()..color = Colors.white;
     canvas.drawRRect(

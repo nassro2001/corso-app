@@ -332,6 +332,58 @@ describe('Commandes (e2e)', () => {
     expect(again.user.id).not.toBe(session.user.id);
   });
 
+  it('attaches goods photos to the order and shows them to the client only', async () => {
+    const auth = `Bearer ${(await login(newPhone())).accessToken}`;
+    const jpeg = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      Buffer.alloc(2000, 7),
+    ]);
+    const upload = (bytes: Buffer, type: string, who = auth) =>
+      api()
+        .post('/api/photos')
+        .set('Authorization', who)
+        .set('Content-Type', type)
+        .send(bytes);
+
+    // Le type annoncé doit correspondre au contenu ; 2 Mo au plus.
+    await upload(Buffer.from('pas une image'), 'image/jpeg')
+      .expect(400)
+      .expect((r) => expect(r.body.error).toBe('PHOTO_INVALIDE'));
+    await upload(jpeg, 'image/png').expect(400);
+    await upload(
+      Buffer.concat([jpeg, Buffer.alloc(2 * 1024 * 1024)]),
+      'image/jpeg',
+    ).expect(413);
+
+    const a = (await upload(jpeg, 'image/jpeg').expect(201)).body.id;
+    const b = (await upload(jpeg, 'image/jpeg').expect(201)).body.id;
+
+    const [first] = await offers(auth);
+    const res = await order(auth, first.id, { photoIds: [a, b] }).expect(201);
+    expect(res.body.photoIds).toEqual([a, b]);
+
+    const photo = await api()
+      .get(`/api/photos/${a}`)
+      .set('Authorization', auth)
+      .buffer(true)
+      .parse((r, done) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200)
+      .expect('Content-Type', 'image/jpeg');
+    expect(Buffer.compare(photo.body as Buffer, jpeg)).toBe(0);
+
+    // Une photo ne sert qu'une fois ; invisible pour un autre client.
+    const [again] = await offers(auth);
+    await order(auth, again.id, { photoIds: [a] })
+      .expect(400)
+      .expect((r) => expect(r.body.error).toBe('PHOTO_INTROUVABLE'));
+    const other = `Bearer ${(await login(newPhone())).accessToken}`;
+    await api().get(`/api/photos/${a}`).set('Authorization', other).expect(404);
+  });
+
   it('requires a session', async () => {
     await api().get('/api/courses').expect(401);
   });

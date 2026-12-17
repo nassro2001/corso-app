@@ -96,7 +96,7 @@ class _SearchScreenState extends State<SearchScreen>
             SnackBar(
               content: Text(e.message),
               behavior: SnackBarBehavior.floating,
-              backgroundColor: CorsoColors.navy,
+              backgroundColor: CorsoColors.ink,
             ),
           );
         return;
@@ -116,7 +116,9 @@ class _SearchScreenState extends State<SearchScreen>
     final size = MediaQuery.sizeOf(context);
     final mapHeight = math.min(420.0, size.height * 0.48);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: CorsoColors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: CorsoColors.background,
         body: ListenableBuilder(
@@ -525,10 +527,7 @@ class _BookedNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.event_available_rounded,
-            color: CorsoColors.orangeDark,
-          ),
+          Icon(Icons.event_available_rounded, color: CorsoColors.orangeDark),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

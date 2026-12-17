@@ -29,12 +29,16 @@ export interface CourseRow {
   cancel_reason: string | null;
   created_at: Date;
   updated_at: Date;
+  /** Photos de la marchandise, dans l'ordre d'envoi. */
+  photo_ids: string[];
 }
 
 const COLUMNS = `id, client_id, offer_id, carrier_name, goods, vehicle, price, handlers,
   pickup_label, pickup_lat, pickup_lng, dropoff_name, dropoff_area,
   dropoff_landmark, dropoff_lat, dropoff_lng, distance_m, duration_s,
-  scheduled_at, delivery_code, status, cancel_reason, created_at, updated_at`;
+  scheduled_at, delivery_code, status, cancel_reason, created_at, updated_at,
+  (SELECT coalesce(array_agg(p.id ORDER BY p.created_at, p.id), '{}')
+     FROM courses.goods_photos p WHERE p.course_id = courses.id) AS photo_ids`;
 
 export interface NewCourse {
   clientId: string;
@@ -58,6 +62,8 @@ export interface NewCourse {
   durationS: number;
   scheduledAt: Date | null;
   deliveryCode: string;
+  /** Photos envoyées avant (POST /api/photos), rattachées à la course. */
+  photoIds: string[];
 }
 
 /** Accès SQL du module (schéma « courses » uniquement). */
@@ -109,8 +115,22 @@ export class CoursesRepository {
          VALUES ($1, $2, 'client'), ($1, $3, 'system')`,
         [rows[0].id, CourseStatus.Created, CourseStatus.Searching],
       );
+      if (course.photoIds.length === 0) {
+        await client.query('COMMIT');
+        return rows[0];
+      }
+      await client.query(
+        `UPDATE courses.goods_photos SET course_id = $1
+          WHERE id = ANY($2::uuid[]) AND owner_id = $3 AND course_id IS NULL
+            AND quote_request_id IS NULL`,
+        [rows[0].id, course.photoIds, course.clientId],
+      );
+      const withPhotos = await client.query<CourseRow>(
+        `SELECT ${COLUMNS} FROM courses.courses WHERE id = $1`,
+        [rows[0].id],
+      );
       await client.query('COMMIT');
-      return rows[0];
+      return withPhotos.rows[0];
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;

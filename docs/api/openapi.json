@@ -443,7 +443,7 @@
             }
           },
           "400": {
-            "description": "REQUETE_INVALIDE."
+            "description": "REQUETE_INVALIDE, ou PHOTO_INTROUVABLE (photo expirée, d'un autre client ou déjà utilisée)."
           },
           "401": {
             "description": "NON_AUTHENTIFIE."
@@ -602,6 +602,234 @@
         ]
       }
     },
+    "/api/photos": {
+      "post": {
+        "description": "Corps : l’image elle-même (pas de JSON), avec Content-Type image/jpeg, image/png ou image/webp ; 2 Mo au plus. Renvoie son identifiant, à passer dans `photoIds` de POST /api/courses (4 photos au plus par commande). Une photo jamais commandée est effacée au bout d’un jour.",
+        "operationId": "PhotosController_upload",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Le fichier image.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Photo enregistrée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "PHOTO_INVALIDE : pas une image JPEG, PNG ou WebP, ou plus de 2 Mo."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "429": {
+            "description": "TROP_DE_PHOTOS : 20 photos en attente de commande au plus."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Envoyer une photo de la marchandise",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/photos/{id}": {
+      "get": {
+        "description": "L’image, telle qu’envoyée. Réservée au client qui l’a envoyée.",
+        "operationId": "PhotosController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "L’image."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "PHOTO_INTROUVABLE (y compris la photo d’un autre client)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Voir une photo",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/devis": {
+      "post": {
+        "description": "Le client décrit son chargement (10 à 1000 caractères), le trajet, le nombre de trajets et la date. Les transporteurs répondent avec un prix. 5 demandes ouvertes au plus.",
+        "operationId": "QuotesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Demande envoyée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE, HORS_ZONE (chargement ou livraison hors de Côte d’Ivoire), DATE_PASSEE, ou PHOTO_INTROUVABLE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          },
+          "429": {
+            "description": "TROP_DE_DEVIS : déjà 5 demandes ouvertes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Demander un devis",
+        "tags": [
+          "Devis"
+        ]
+      },
+      "get": {
+        "description": "Les 50 dernières, de la plus récente à la plus ancienne.",
+        "operationId": "QuotesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "403": {
+            "description": "RESERVE_AUX_CLIENTS."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes demandes de devis",
+        "tags": [
+          "Devis"
+        ]
+      }
+    },
+    "/api/devis/{id}/annulation": {
+      "post": {
+        "description": "Possible tant que la demande est ouverte (OPEN).",
+        "operationId": "QuotesController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Demande retirée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "DEVIS_INTROUVABLE (y compris la demande d’un autre client)."
+          },
+          "409": {
+            "description": "DEVIS_CLOS : demande déjà retirée ou close."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retirer une demande de devis",
+        "tags": [
+          "Devis"
+        ]
+      }
+    },
     "/api/offres": {
       "post": {
         "description": "Calcule le trajet, puis le prix de chaque transporteur disponible avec SES propres tarifs (CORSO n’impose pas de prix). Seuls les transporteurs vérifiés, à moins de 50 km du chargement et avec un véhicule assez grand sont proposés. Les offres sont enregistrées 15 min : la commande en désigne une par son id, le prix ne vient jamais de l’appli.",
@@ -644,6 +872,73 @@
           }
         ],
         "summary": "Obtenir les offres des transporteurs",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
+    "/api/itineraire": {
+      "get": {
+        "description": "Distance, durée avec le trafic du moment, minutes de bouchons et tracé de la route (Google Routes, trajet voiture). Sans Google, renvoie une estimation (source « estimation », tracé null) plutôt qu’une erreur. Point hors de Côte d’Ivoire : HORS_ZONE.",
+        "operationId": "ItineraryController_itinerary",
+        "parameters": [
+          {
+            "name": "toLng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -4.002
+            }
+          },
+          {
+            "name": "toLat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.2605
+            }
+          },
+          {
+            "name": "fromLng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -3.9862
+            }
+          },
+          {
+            "name": "fromLat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.2939
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItineraryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trajet entre deux points",
         "tags": [
           "Commande"
         ]
@@ -719,6 +1014,63 @@
         ]
       }
     },
+    "/api/lieux/adresse": {
+      "get": {
+        "description": "Géocodage inverse : l'adresse la plus proche du point choisi sur la carte (« Choisir sur la carte »). Point hors de Côte d’Ivoire : HORS_ZONE.",
+        "operationId": "PlacesController_reverse",
+        "parameters": [
+          {
+            "name": "lng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -4.0267
+            }
+          },
+          {
+            "name": "lat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.3364
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceAddressResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE."
+          },
+          "503": {
+            "description": "RECHERCHE_INDISPONIBLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adresse d’un point de la carte",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
     "/api/lieux/{id}": {
       "get": {
         "description": "Adresse complète et coordonnées GPS d'une suggestion (même « session » que la recherche).",
@@ -771,6 +1123,170 @@
         "summary": "Position d’une adresse",
         "tags": [
           "Commande"
+        ]
+      }
+    },
+    "/api/adresses": {
+      "get": {
+        "description": "Dans l’ordre où elles ont été ajoutées.",
+        "operationId": "SavedPlacesController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mes adresses enregistrées",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      },
+      "post": {
+        "description": "Nom (1 à 40 caractères), adresse et position. 20 adresses au plus.",
+        "operationId": "SavedPlacesController_add",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddSavedPlaceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE, ou HORS_ZONE (hors de Côte d’Ivoire)."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "429": {
+            "description": "TROP_D_ADRESSES : déjà 20 adresses."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enregistrer une adresse",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      }
+    },
+    "/api/adresses/{id}": {
+      "patch": {
+        "operationId": "SavedPlacesController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameSavedPlaceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPlaceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE (y compris celle d’un autre compte)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renommer une adresse enregistrée",
+        "tags": [
+          "Adresses enregistrées"
+        ]
+      },
+      "delete": {
+        "operationId": "SavedPlacesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Supprimée."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          },
+          "404": {
+            "description": "ADRESSE_INTROUVABLE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer une adresse enregistrée",
+        "tags": [
+          "Adresses enregistrées"
         ]
       }
     }
@@ -1142,6 +1658,17 @@
               "landmark": "Portail 3"
             },
             "description": "Nom, quartier et repère affichés (les coordonnées viennent de la demande)."
+          },
+          "photoIds": {
+            "maxItems": 4,
+            "example": [
+              "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+            ],
+            "description": "Photos de la marchandise envoyées avant par POST /api/photos (4 au plus).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -1296,6 +1823,16 @@
             "example": "4821",
             "description": "Code à donner au chauffeur à la livraison : il libère le paiement. Visible seulement par le client."
           },
+          "photoIds": {
+            "example": [
+              "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+            ],
+            "description": "Photos de la marchandise (GET /api/photos/{id}), dans l'ordre d'envoi ; vide s'il n'y en a pas.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "cancelReason": {
             "type": "string",
             "nullable": true,
@@ -1326,6 +1863,7 @@
           "durationMin",
           "scheduledAt",
           "deliveryCode",
+          "photoIds",
           "createdAt",
           "updatedAt"
         ]
@@ -1353,6 +1891,246 @@
             "maxLength": 200
           }
         }
+      },
+      "PhotoCreatedResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "CreateQuoteBody": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "object",
+            "example": {
+              "label": "Zone 4, Marcory",
+              "lat": 5.2939,
+              "lng": -3.9862
+            }
+          },
+          "dropoff": {
+            "type": "object",
+            "example": {
+              "name": "Riviera 3",
+              "area": "Cocody, Abidjan",
+              "lat": 5.3698,
+              "lng": -3.9478
+            }
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "nullable": true,
+            "example": "TRUCK_5T"
+          },
+          "trips": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 1
+          },
+          "handlers": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "default": 0
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-20T08:00:00.000Z"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000,
+            "example": "Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\n2e étage sans ascenseur."
+          },
+          "photoIds": {
+            "description": "Photos envoyées avant par POST /api/photos (4 au plus).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "pickup",
+          "dropoff",
+          "goods",
+          "description"
+        ]
+      },
+      "QuoteDropoff": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Riviera 3"
+          },
+          "area": {
+            "type": "string",
+            "example": "Cocody, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3698
+          },
+          "lng": {
+            "type": "number",
+            "example": -3.9478
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "lat",
+          "lng"
+        ]
+      },
+      "QuoteResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "3c9e7f1a-2b4d-4e6f-8a1c-5d7e9f0b2c4a"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "CANCELLED",
+              "CLOSED"
+            ],
+            "example": "OPEN",
+            "description": "OPEN : les transporteurs peuvent répondre ; CANCELLED : retirée par le client ; CLOSED : devis accepté ou demande expirée."
+          },
+          "pickup": {
+            "$ref": "#/components/schemas/PlacePoint"
+          },
+          "dropoff": {
+            "$ref": "#/components/schemas/QuoteDropoff"
+          },
+          "goods": {
+            "type": "string",
+            "enum": [
+              "FURNITURE",
+              "MATERIALS",
+              "FOOD",
+              "PARCELS",
+              "APPLIANCES",
+              "OTHER"
+            ],
+            "example": "FURNITURE"
+          },
+          "vehicle": {
+            "type": "string",
+            "enum": [
+              "TRICYCLE",
+              "PICKUP",
+              "VAN",
+              "TRUCK_3_5T",
+              "TRUCK_5T",
+              "TRUCK_10T"
+            ],
+            "nullable": true,
+            "example": "TRUCK_5T",
+            "description": "Véhicule souhaité ; null si le client laisse choisir."
+          },
+          "trips": {
+            "type": "number",
+            "example": 2
+          },
+          "handlers": {
+            "type": "number",
+            "example": 2
+          },
+          "scheduledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-20T08:00:00.000Z"
+          },
+          "description": {
+            "type": "string",
+            "example": "Déménagement 3 pièces : frigo, armoire, lit, 20 cartons.\n2e étage sans ascenseur."
+          },
+          "photoIds": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-16T11:30:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-16T11:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "pickup",
+          "dropoff",
+          "goods",
+          "vehicle",
+          "trips",
+          "handlers",
+          "scheduledAt",
+          "description",
+          "photoIds",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "QuoteListResponse": {
+        "type": "object",
+        "properties": {
+          "quoteRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteResponse"
+            }
+          }
+        },
+        "required": [
+          "quoteRequests"
+        ]
       },
       "PointBody": {
         "type": "object",
@@ -1592,6 +2370,48 @@
           "offers"
         ]
       },
+      "ItineraryResponse": {
+        "type": "object",
+        "properties": {
+          "distanceKm": {
+            "type": "number",
+            "example": 14.2
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 45,
+            "description": "Durée avec le trafic du moment, en minutes."
+          },
+          "trafficDelayMin": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Minutes perdues dans les bouchons (durée avec trafic − durée sans trafic). null sans Google."
+          },
+          "polyline": {
+            "type": "string",
+            "nullable": true,
+            "example": "kxa_@`dxV}AhBoCnEkBzCcAvA",
+            "description": "Tracé de la route au format « encoded polyline » de Google. null sans Google : l’appli dessine alors une ligne simple."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "google",
+              "estimation"
+            ],
+            "example": "google",
+            "description": "google : trajet routier réel, trafic compris. estimation : calcul local quand Google est indisponible."
+          }
+        },
+        "required": [
+          "distanceKm",
+          "durationMin",
+          "trafficDelayMin",
+          "polyline",
+          "source"
+        ]
+      },
       "PlaceSuggestionDoc": {
         "type": "object",
         "properties": {
@@ -1628,6 +2448,38 @@
           "suggestions"
         ]
       },
+      "PlaceAddressResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Rue des Jardins"
+          },
+          "area": {
+            "type": "string",
+            "example": "Cocody, Abidjan"
+          },
+          "address": {
+            "type": "string",
+            "example": "Rue des Jardins, Abidjan, Côte d'Ivoire"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3364
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0267
+          }
+        },
+        "required": [
+          "name",
+          "area",
+          "address",
+          "lat",
+          "lng"
+        ]
+      },
       "PlaceLocationResponse": {
         "type": "object",
         "properties": {
@@ -1653,6 +2505,104 @@
           "address",
           "lat",
           "lng"
+        ]
+      },
+      "SavedPlaceResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "5d1c2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+          },
+          "label": {
+            "type": "string",
+            "example": "Entrepôt Yopougon",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "example": "Zone industrielle de Yopougon"
+          },
+          "area": {
+            "type": "string",
+            "example": "Yopougon, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3561
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0742
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "name",
+          "area",
+          "lat",
+          "lng"
+        ]
+      },
+      "SavedPlaceListResponse": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedPlaceResponse"
+            }
+          }
+        },
+        "required": [
+          "places"
+        ]
+      },
+      "AddSavedPlaceBody": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Entrepôt Yopougon",
+            "maxLength": 40
+          },
+          "name": {
+            "type": "string",
+            "example": "Zone industrielle de Yopougon"
+          },
+          "area": {
+            "type": "string",
+            "example": "Yopougon, Abidjan"
+          },
+          "lat": {
+            "type": "number",
+            "example": 5.3561
+          },
+          "lng": {
+            "type": "number",
+            "example": -4.0742
+          }
+        },
+        "required": [
+          "label",
+          "name",
+          "lat",
+          "lng"
+        ]
+      },
+      "RenameSavedPlaceBody": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Maison",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "label"
         ]
       }
     }

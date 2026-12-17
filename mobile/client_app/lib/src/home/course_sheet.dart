@@ -22,7 +22,7 @@ Future<void> showCourseSheet(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
+    backgroundColor: CorsoColors.surface,
     builder: (_) => _CourseSheet(
       course: course,
       courses: courses,
@@ -101,7 +101,7 @@ class _CourseSheetState extends State<_CourseSheet> {
           SnackBar(
             content: Text(e.message),
             behavior: SnackBarBehavior.floating,
-            backgroundColor: CorsoColors.navy,
+            backgroundColor: CorsoColors.ink,
           ),
         );
     }
@@ -227,7 +227,7 @@ class _CourseSheetState extends State<_CourseSheet> {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
                 foregroundColor: CorsoColors.error,
-                side: const BorderSide(color: CorsoColors.border, width: 2),
+                side: BorderSide(color: CorsoColors.border, width: 2),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -280,7 +280,7 @@ class _StateChip extends StatelessWidget {
   CourseState.cancelled => (CorsoColors.background, CorsoColors.asphalt),
   CourseState.delivered ||
   CourseState.closed => (CorsoColors.successSoft, CorsoColors.successText),
-  CourseState.disputed => (const Color(0xFFFDECEC), CorsoColors.error),
+  CourseState.disputed => (CorsoColors.errorSoft, CorsoColors.error),
   _ => (CorsoColors.orangeSoft, CorsoColors.orangeDark),
 };
 
@@ -298,7 +298,7 @@ class _Line extends StatelessWidget {
       decoration: BoxDecoration(
         border: last
             ? null
-            : const Border(bottom: BorderSide(color: CorsoColors.border)),
+            : Border(bottom: BorderSide(color: CorsoColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

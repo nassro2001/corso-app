@@ -28,6 +28,11 @@ export const createCourseSchema = z
         landmark: label(120).default(''),
       })
       .strict(),
+    photoIds: z
+      .array(z.uuid())
+      .max(4, '4 photos au plus.')
+      .refine((ids) => new Set(ids).size === ids.length, 'Photo en double.')
+      .default([]),
   })
   .strict();
 
@@ -140,6 +145,14 @@ export class CourseResponse {
   })
   deliveryCode: string;
 
+  @ApiProperty({
+    type: [String],
+    example: ['7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c'],
+    description:
+      "Photos de la marchandise (GET /api/photos/{id}), dans l'ordre d'envoi ; vide s'il n'y en a pas.",
+  })
+  photoIds: string[];
+
   @ApiPropertyOptional({ type: String, nullable: true, example: null })
   cancelReason: string | null;
 
@@ -190,6 +203,15 @@ export class CreateCourseBody {
       'Nom, quartier et repère affichés (les coordonnées viennent de la demande).',
   })
   destination: { name: string; area?: string; landmark?: string };
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 4,
+    example: ['7b1f0c2e-5a4d-4e8f-9c3b-1d2e3f4a5b6c'],
+    description:
+      'Photos de la marchandise envoyées avant par POST /api/photos (4 au plus).',
+  })
+  photoIds?: string[];
 }
 
 export class CancelCourseBody {
@@ -223,6 +245,7 @@ export function toCourseResponse(row: CourseRow): CourseResponse {
     scheduledAt: row.scheduled_at?.toISOString() ?? null,
     deliveryCode: row.delivery_code,
     cancelReason: row.cancel_reason,
+    photoIds: row.photo_ids,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
