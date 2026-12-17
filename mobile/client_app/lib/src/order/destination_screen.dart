@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/fade_slide_in.dart';
+import '../location/google_map_view.dart';
 import '../location/map_pick_screen.dart';
 import 'order_draft.dart';
 import 'trip_map.dart';
@@ -17,10 +18,18 @@ class DestinationScreen extends StatefulWidget {
     required this.places,
     required this.draft,
     this.initialPlaceId,
+    this.routes,
+    this.googleMaps = false,
   });
 
   final PlaceSearch places;
   final OrderDraft draft;
+
+  /// Trajet réel (route et trafic) ; sans lui, l'estimation reste affichée.
+  final RouteService? routes;
+
+  /// Vraie carte Google pour l'aperçu (désactivée dans les tests).
+  final bool googleMaps;
 
   /// Adresse déjà choisie (raccourci de l'Accueil).
   final String? initialPlaceId;
@@ -41,6 +50,10 @@ class _DestinationScreenState extends State<DestinationScreen> {
   final _panelKey = GlobalKey();
   double _panelHeight = 0;
   int _searchId = 0;
+
+  /// Trajet réel du lieu choisi, et pour quel couple de points.
+  RouteInfo? _route;
+  String? _routeKey;
 
   @override
   void initState() {
@@ -143,9 +156,28 @@ class _DestinationScreenState extends State<DestinationScreen> {
     setState(() => _pick = place.from(widget.draft.pickup));
   }
 
+  /// Demande le trajet réel dès qu'un lieu est choisi (ou que le chargement
+  /// change). En cas d'échec, l'estimation reste à l'écran.
+  void _syncRoute() {
+    final to = _pick?.position;
+    final from = widget.draft.pickup;
+    final key = to == null
+        ? null
+        : '${from.lat},${from.lng}>${to.lat},${to.lng}';
+    if (key == _routeKey) return;
+    _routeKey = key;
+    _route = null;
+    final routes = widget.routes;
+    if (key == null || routes == null) return;
+    routes.route(from, to!).then((r) {
+      if (mounted && _routeKey == key) setState(() => _route = r);
+    }, onError: (Object _) {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = _query.text.trim();
+    _syncRoute();
     if (_pick != null) {
       // Mesure le panneau après l'affichage : l'aperçu prend le reste.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -235,6 +267,7 @@ class _DestinationScreenState extends State<DestinationScreen> {
                       : _PickPanel(
                           key: _panelKey,
                           place: _pick!,
+                          route: _route,
                           landmark: _landmark,
                           onConfirm: () {
                             widget.draft.setDestination(
@@ -294,7 +327,15 @@ class _DestinationScreenState extends State<DestinationScreen> {
         ],
       );
     }
-    if (_pick != null) return _RoutePreview(panelHeight: _panelHeight);
+    if (_pick != null) {
+      return _RoutePreview(
+        panelHeight: _panelHeight,
+        route: _route,
+        from: widget.draft.pickup,
+        to: _pick!.position,
+        googleMaps: widget.googleMaps,
+      );
+    }
     if (_results.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
@@ -669,9 +710,13 @@ class _PickPanel extends StatelessWidget {
     required this.place,
     required this.landmark,
     required this.onConfirm,
+    this.route,
   });
 
   final Place place;
+
+  /// Trajet réel ; tant qu'il manque, l'estimation « ~ » s'affiche.
+  final RouteInfo? route;
   final TextEditingController landmark;
   final VoidCallback onConfirm;
 
@@ -740,28 +785,38 @@ class _PickPanel extends StatelessWidget {
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    place.kmLabel,
-                    style: CorsoFonts.manrope(
-                      size: 15,
-                      weight: FontWeight.w700,
-                      color: CorsoColors.navy,
+              // Estimation, puis trajet réel en fondu dès qu'il arrive.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: Column(
+                  key: ValueKey(route == null),
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      route?.durationLabel ?? place.minutesLabel,
+                      key: const Key('route-duration'),
+                      style: CorsoFonts.manrope(
+                        size: 15,
+                        weight: FontWeight.w700,
+                        color: CorsoColors.navy,
+                      ),
                     ),
-                  ),
-                  Text(
-                    place.minutesLabel,
-                    style: CorsoFonts.manrope(
-                      size: 13,
-                      color: CorsoColors.asphalt,
+                    Text(
+                      route?.kmLabel ?? place.kmLabel,
+                      style: CorsoFonts.manrope(
+                        size: 13,
+                        color: CorsoColors.asphalt,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
+          if (route?.congested ?? false) ...[
+            const SizedBox(height: 10),
+            _TrafficNote(delayMin: route!.trafficDelayMin!),
+          ],
           const SizedBox(height: 14),
           Text.rich(
             TextSpan(
@@ -834,9 +889,19 @@ class _PickPanel extends StatelessWidget {
 /// Aperçu du trajet entre le chargement et la livraison, dans l'espace
 /// laissé libre au-dessus du panneau de confirmation.
 class _RoutePreview extends StatelessWidget {
-  const _RoutePreview({required this.panelHeight});
+  const _RoutePreview({
+    required this.panelHeight,
+    required this.from,
+    this.to,
+    this.route,
+    this.googleMaps = false,
+  });
 
   final double panelHeight;
+  final LatLng from;
+  final LatLng? to;
+  final RouteInfo? route;
+  final bool googleMaps;
 
   @override
   Widget build(BuildContext context) {
@@ -854,12 +919,63 @@ class _RoutePreview extends StatelessWidget {
               child: SizedBox(
                 height: free,
                 width: double.infinity,
-                child: const TripMap(routeProgress: 1),
+                child: googleMaps && to != null
+                    ? Semantics(
+                        label: route == null
+                            ? 'Carte du trajet'
+                            : 'Carte du trajet, ${route!.kmLabel}, '
+                                  '${route!.durationLabel} avec le trafic',
+                        excludeSemantics: true,
+                        child: GoogleMapView(
+                          center: from,
+                          destination: to,
+                          route: route?.points,
+                          traffic: true,
+                          interactive: false,
+                        ),
+                      )
+                    : const TripMap(routeProgress: 1),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// « 12 min de bouchons en ce moment » : le trafic pèse sur la durée.
+class _TrafficNote extends StatelessWidget {
+  const _TrafficNote({required this.delayMin});
+
+  final int delayMin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('traffic-note'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: CorsoColors.orangeSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.traffic_rounded, size: 20, color: CorsoColors.orangeDark),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '$delayMin min de bouchons en ce moment, déjà comptées '
+              'dans la durée.',
+              style: CorsoFonts.manrope(
+                size: 15,
+                weight: FontWeight.w600,
+                color: CorsoColors.orangeDark,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

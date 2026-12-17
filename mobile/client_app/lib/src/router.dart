@@ -31,6 +31,7 @@ GoRouter buildRouter({
   OfferService? offers,
   CourseService? courses,
   QuoteService? quotes,
+  RouteService? routes,
   OrderDraft? draft,
   TripController? trip,
   TripAlerts? alerts,
@@ -107,6 +108,9 @@ GoRouter buildRouter({
         builder: (context, state) => DestinationScreen(
           places: placeSearch,
           draft: order,
+          // Sans service de trajet : l'estimation suffit.
+          routes: routes,
+          googleMaps: googleMaps,
           initialPlaceId: state.extra is String ? state.extra! as String : null,
         ),
       ),

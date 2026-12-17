@@ -12,6 +12,7 @@ void main() {
     Object? extra,
     OrderDraft? draft,
     LocationService location = const FakeLocationService(),
+    RouteService? routes,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
@@ -21,6 +22,7 @@ void main() {
       profiles: FakeProfileService(latency: Duration.zero),
       draft: draft,
       location: location,
+      routes: routes,
       initialLocation: '/accueil',
     );
     addTearDown(router.dispose);
@@ -54,6 +56,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Continuer'), findsOneWidget);
     expect(find.text(canal.minutesLabel), findsOneWidget);
+  });
+
+  testWidgets('the real route replaces the estimate, with the traffic', (
+    tester,
+  ) async {
+    final routes = FakeRouteService(latency: const Duration(milliseconds: 400));
+    await open(tester, extra: 'port', routes: routes);
+    // Pas encore de trajet réel : l'estimation reste affichée.
+    final port = FakePlaceSearch().byId('port')!;
+    final route = await FakeRouteService().route(
+      defaultPickup,
+      port.position!,
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(route.durationLabel), findsOneWidget);
+    expect(find.text(route.kmLabel), findsOneWidget);
+    expect(find.text(port.kmLabel), findsNothing);
+    if (route.congested) {
+      expect(find.byKey(const Key('traffic-note')), findsOneWidget);
+      expect(
+        find.textContaining('${route.trafficDelayMin} min de bouchons'),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('without the server, the estimate stays', (tester) async {
+    await open(tester, extra: 'port', routes: FakeRouteService(fails: true));
+    final port = FakePlaceSearch().byId('port')!;
+    expect(find.text(port.kmLabel), findsOneWidget);
+    expect(find.text(port.minutesLabel), findsOneWidget);
+    expect(find.byKey(const Key('traffic-note')), findsNothing);
+    expect(find.text('Continuer'), findsOneWidget);
   });
 
   testWidgets('no result gives a hint', (tester) async {

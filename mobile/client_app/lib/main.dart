@@ -22,6 +22,7 @@ void main() {
   final OfferService offers;
   final CourseService courses;
   final QuoteService quotes;
+  final RouteService routes;
   PlaceSearch? places;
   // Partagé avec l'écran Adresse (point de chargement de la recherche).
   final draft = OrderDraft();
@@ -35,6 +36,7 @@ void main() {
       initial: sampleCourseHistory(DateTime.now()),
     );
     quotes = FakeQuoteService(latency: const Duration(milliseconds: 400));
+    routes = FakeRouteService(latency: const Duration(milliseconds: 600));
   } else {
     // Serveur réel : l'API CORSO (API_BASE_URL, par défaut l'ordinateur
     // vu depuis l'émulateur : http://10.0.2.2:3001/api).
@@ -45,6 +47,7 @@ void main() {
     offers = ApiOfferService(api: api, session: session);
     courses = ApiCourseService(api: api, session: session);
     quotes = ApiQuoteService(api: api, session: session);
+    routes = ApiRouteService(api: api, session: session);
     places = ApiPlaceSearch(
       api: api,
       session: session,
@@ -71,6 +74,7 @@ void main() {
       offers: offers,
       courses: courses,
       quotes: quotes,
+      routes: routes,
       places: places,
       draft: draft,
       location: DeviceLocationService(),
@@ -87,6 +91,7 @@ class CorsoClientApp extends StatefulWidget {
     this.offers,
     this.courses,
     this.quotes,
+    this.routes,
     this.places,
     this.draft,
     this.location = const FakeLocationService(),
@@ -116,6 +121,7 @@ class CorsoClientApp extends StatefulWidget {
 
   /// Par défaut : devis de démonstration (tests).
   final QuoteService? quotes;
+  final RouteService? routes;
 
   /// Par défaut : lieux d'exemple (tests, démonstration).
   final PlaceSearch? places;
@@ -138,6 +144,7 @@ class _CorsoClientAppState extends State<CorsoClientApp> {
     offers: widget.offers,
     courses: widget.courses,
     quotes: widget.quotes,
+    routes: widget.routes,
     places: widget.places,
     draft: widget.draft,
     location: widget.location,
