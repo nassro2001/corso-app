@@ -7,8 +7,13 @@ export interface LatLng {
 
 export interface RouteResult {
   distanceKm: number;
+  /** Durée avec le trafic du moment. */
   durationMin: number;
   source: 'google' | 'estimation';
+  /** Durée sans trafic (Google seulement) : l'écart, ce sont les bouchons. */
+  typicalDurationMin?: number;
+  /** Tracé de la route, format « encoded polyline » de Google. */
+  polyline?: string;
 }
 
 export const ROUTE_PROVIDER = Symbol('ROUTE_PROVIDER');
@@ -77,7 +82,10 @@ export class GoogleRoutesProvider implements RouteProvider {
           headers: {
             'Content-Type': 'application/json',
             'X-Goog-Api-Key': this.apiKey,
-            'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration',
+            // Tracé et durée sans trafic : champs de base, sans surcoût
+            // (le trafic sur le tracé, lui, passerait au palier Enterprise).
+            'X-Goog-FieldMask':
+              'routes.distanceMeters,routes.duration,routes.staticDuration,routes.polyline.encodedPolyline',
           },
           body: JSON.stringify({
             origin: point(from),
@@ -92,17 +100,27 @@ export class GoogleRoutesProvider implements RouteProvider {
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = (await response.json()) as {
-        routes?: { distanceMeters?: number; duration?: string }[];
+        routes?: {
+          distanceMeters?: number;
+          duration?: string;
+          staticDuration?: string;
+          polyline?: { encodedPolyline?: string };
+        }[];
       };
       const route = body.routes?.[0];
       if (!route?.distanceMeters) throw new Error('aucun itinéraire');
+      const minutes = (d?: string) =>
+        Math.max(1, Math.round(parseFloat(d ?? '0') / 60));
       return {
         distanceKm: route.distanceMeters / 1000,
-        durationMin: Math.max(
-          1,
-          Math.round(parseFloat(route.duration ?? '0') / 60),
-        ),
+        durationMin: minutes(route.duration),
         source: 'google',
+        ...(route.staticDuration
+          ? { typicalDurationMin: minutes(route.staticDuration) }
+          : {}),
+        ...(route.polyline?.encodedPolyline
+          ? { polyline: route.polyline.encodedPolyline }
+          : {}),
       };
     } catch (error) {
       this.logger.warn(

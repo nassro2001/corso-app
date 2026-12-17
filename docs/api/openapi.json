@@ -877,6 +877,73 @@
         ]
       }
     },
+    "/api/itineraire": {
+      "get": {
+        "description": "Distance, durée avec le trafic du moment, minutes de bouchons et tracé de la route (Google Routes, trajet voiture). Sans Google, renvoie une estimation (source « estimation », tracé null) plutôt qu’une erreur. Point hors de Côte d’Ivoire : HORS_ZONE.",
+        "operationId": "ItineraryController_itinerary",
+        "parameters": [
+          {
+            "name": "toLng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -4.002
+            }
+          },
+          {
+            "name": "toLat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.2605
+            }
+          },
+          {
+            "name": "fromLng",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": -3.9862
+            }
+          },
+          {
+            "name": "fromLat",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "example": 5.2939
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItineraryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "REQUETE_INVALIDE ou HORS_ZONE."
+          },
+          "401": {
+            "description": "NON_AUTHENTIFIE."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Trajet entre deux points",
+        "tags": [
+          "Commande"
+        ]
+      }
+    },
     "/api/lieux": {
       "get": {
         "description": "Suggestions Google Places en Côte d'Ivoire, au plus près de lat/lng si donnés. « session » : jeton choisi par l’appli (8 à 64 caractères), le même pour la recherche et le choix du lieu (facturation Google par session).",
@@ -2301,6 +2368,48 @@
           "routeSource",
           "freeWaitingMinutes",
           "offers"
+        ]
+      },
+      "ItineraryResponse": {
+        "type": "object",
+        "properties": {
+          "distanceKm": {
+            "type": "number",
+            "example": 14.2
+          },
+          "durationMin": {
+            "type": "number",
+            "example": 45,
+            "description": "Durée avec le trafic du moment, en minutes."
+          },
+          "trafficDelayMin": {
+            "type": "number",
+            "nullable": true,
+            "example": 12,
+            "description": "Minutes perdues dans les bouchons (durée avec trafic − durée sans trafic). null sans Google."
+          },
+          "polyline": {
+            "type": "string",
+            "nullable": true,
+            "example": "kxa_@`dxV}AhBoCnEkBzCcAvA",
+            "description": "Tracé de la route au format « encoded polyline » de Google. null sans Google : l’appli dessine alors une ligne simple."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "google",
+              "estimation"
+            ],
+            "example": "google",
+            "description": "google : trajet routier réel, trafic compris. estimation : calcul local quand Google est indisponible."
+          }
+        },
+        "required": [
+          "distanceKm",
+          "durationMin",
+          "trafficDelayMin",
+          "polyline",
+          "source"
         ]
       },
       "PlaceSuggestionDoc": {

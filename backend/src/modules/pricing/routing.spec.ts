@@ -37,7 +37,14 @@ describe('routing', () => {
       calls.push(init);
       return new Response(
         JSON.stringify({
-          routes: [{ distanceMeters: 14_230, duration: '2712s' }],
+          routes: [
+            {
+              distanceMeters: 14_230,
+              duration: '2712s',
+              staticDuration: '1980s',
+              polyline: { encodedPolyline: '_p~iF~ps|U_ulLnnqC' },
+            },
+          ],
         }),
       );
     }) as unknown as typeof fetch;
@@ -45,12 +52,20 @@ describe('routing', () => {
       zone4,
       plateau,
     );
-    expect(r).toEqual({ distanceKm: 14.23, durationMin: 45, source: 'google' });
+    expect(r).toEqual({
+      distanceKm: 14.23,
+      durationMin: 45,
+      typicalDurationMin: 33,
+      polyline: '_p~iF~ps|U_ulLnnqC',
+      source: 'google',
+    });
     const headers = calls[0].headers as Record<string, string>;
     expect(headers['X-Goog-Api-Key']).toBe('cle-test');
+    // Pas de trafic sur le tracé : il ferait passer l'appel en Enterprise.
     expect(headers['X-Goog-FieldMask']).toBe(
-      'routes.distanceMeters,routes.duration',
+      'routes.distanceMeters,routes.duration,routes.staticDuration,routes.polyline.encodedPolyline',
     );
+    expect(calls[0].body as string).not.toContain('extraComputations');
   });
 
   it('falls back to the estimate when Google fails', async () => {

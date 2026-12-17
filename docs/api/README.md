@@ -36,6 +36,7 @@ Variables de la collection : `baseUrl` (par défaut `http://localhost:3001/api`)
 | GET | `/api/lieux?q=…&session=…` | oui | Rechercher une adresse (Google Places, relayé par le serveur) |
 | GET | `/api/lieux/:id?session=…` | oui | Adresse complète et coordonnées GPS d’une suggestion |
 | GET | `/api/lieux/adresse?lat=…&lng=…` | oui | Adresse d’un point choisi sur la carte (géocodage inverse) ; 404 `ADRESSE_INTROUVABLE`, 400 `HORS_ZONE` |
+| GET | `/api/itineraire?fromLat=…&fromLng=…&toLat=…&toLng=…` | oui | Trajet réel pour la carte : distance, durée avec trafic, minutes de bouchons, tracé (`polyline`) ; estimation sans Google ; 400 `HORS_ZONE` |
 | GET | `/api/adresses` | oui | Mes adresses enregistrées |
 | POST | `/api/adresses` | oui | Enregistrer une adresse (nom, adresse, position) ; 20 au plus |
 | PATCH | `/api/adresses/:id` | oui | Renommer une adresse enregistrée |
@@ -92,6 +93,8 @@ En attendant l'appli transporteur, `npm run db:seed:dev` (dans `backend/`) crée
 Sans clé, le serveur estime la distance (vol d'oiseau × 1,4, environ 3,2 min par km en ville) : tout fonctionne gratuitement en développement, et la réponse indique `routeSource: "estimation"`. Avec `GOOGLE_MAPS_API_KEY` dans `backend/.env` (clé restreinte à « Routes API »), la distance et la durée viennent de Google Routes (`routeSource: "google"`), avec repli sur l'estimation si Google ne répond pas. Les itinéraires sont gardés 10 min : changer le nombre de manutentionnaires ne refait pas payer d'appel à Google.
 
 La recherche d'adresse (`/api/lieux`) passe aussi par le serveur : la clé Google n'est jamais dans l'appli. Sans clé, elle répond 503 `RECHERCHE_INDISPONIBLE`. L'appli envoie un jeton de session (le même pour la recherche et le choix du lieu) pour que Google facture la recherche entière et non chaque frappe. Le point choisi sur la carte (`/api/lieux/adresse`) utilise la Geocoding API de Google : elle doit être activée sur la même clé. Les tests automatiques n'appellent jamais Google (clé retirée dans `vitest.config.e2e.ts`).
+
+Le trajet affiché sur la carte (`/api/itineraire`) et celui des offres viennent du même appel Google Routes (trafic du moment, palier « Pro »), gardé 10 min en cache : afficher le trajet puis demander les offres ne coûte qu'un appel. Le tracé (`polyline`) et la durée sans trafic sont des champs de base, sans surcoût. Le trafic en couleur sur la carte vient de la couche trafic gratuite du SDK Google Maps de l'appli. Demander le trafic portion par portion à Routes (`TRAFFIC_ON_POLYLINE`) ferait passer chaque appel au palier « Enterprise », plus cher : ce n'est volontairement pas utilisé.
 
 La carte de l'appli Android a sa propre clé, restreinte à l'appli : dans `mobile/client_app/android/local.properties`, ligne `MAPS_API_KEY=…` (fichier jamais commité).
 

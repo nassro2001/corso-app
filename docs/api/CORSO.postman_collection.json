@@ -889,6 +889,102 @@
       ]
     },
     {
+      "name": "5h. Trajet entre deux points",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/itineraire?fromLat=5.2939&fromLng=-3.9862&toLat=5.2605&toLng=-4.002",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "itineraire"
+          ],
+          "query": [
+            {
+              "key": "fromLat",
+              "value": "5.2939"
+            },
+            {
+              "key": "fromLng",
+              "value": "-3.9862"
+            },
+            {
+              "key": "toLat",
+              "value": "5.2605"
+            },
+            {
+              "key": "toLng",
+              "value": "-4.002"
+            }
+          ]
+        },
+        "description": "Trajet réel entre le chargement et la livraison, pour la carte avant les offres : distance, durée avec le trafic du moment, minutes de bouchons (trafficDelayMin) et tracé de la route (polyline, format « encoded polyline » de Google). Sans Google : estimation (source « estimation », trafficDelayMin et polyline à null). Même cache que les offres. Point hors de Côte d’Ivoire : HORS_ZONE."
+      },
+      "response": [
+        {
+          "name": "Trajet Google avec trafic",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"distanceKm\": 14.2,\n  \"durationMin\": 45,\n  \"trafficDelayMin\": 12,\n  \"polyline\": \"kxa_@`dxV}AhBoCnEkBzCcAvA\",\n  \"source\": \"google\"\n}"
+        },
+        {
+          "name": "Estimation (sans Google)",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"distanceKm\": 4.1,\n  \"durationMin\": 13,\n  \"trafficDelayMin\": null,\n  \"polyline\": null,\n  \"source\": \"estimation\"\n}"
+        },
+        {
+          "name": "Hors de Côte d'Ivoire",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"HORS_ZONE\",\n  \"message\": \"CORSO livre uniquement en Côte d'Ivoire.\"\n}"
+        },
+        {
+          "name": "Coordonnées invalides",
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 400,\n  \"error\": \"REQUETE_INVALIDE\",\n  \"message\": \"Requête invalide.\",\n  \"details\": [\n    {\n      \"field\": \"toLat\",\n      \"message\": \"Invalid input: expected number, received NaN\"\n    }\n  ]\n}"
+        },
+        {
+          "name": "Non connecté",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"statusCode\": 401,\n  \"error\": \"NON_AUTHENTIFIE\",\n  \"message\": \"Connexion requise.\"\n}"
+        }
+      ]
+    },
+    {
       "name": "6. Offres des transporteurs",
       "event": [
         {
